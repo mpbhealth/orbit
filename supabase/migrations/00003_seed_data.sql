@@ -38,7 +38,7 @@ DECLARE
 BEGIN
   -- Create workspace
   INSERT INTO workspaces (id, name, created_by)
-  VALUES (uuid_generate_v4(), 'MPB Health', test_user_id)
+  VALUES (gen_random_uuid(), 'MPB Health', test_user_id)
   RETURNING id INTO ws_id;
 
   -- The workspace trigger will auto-add the user as owner
@@ -46,7 +46,7 @@ BEGIN
   -- Create a board
   INSERT INTO boards (id, workspace_id, name, description, created_by)
   VALUES (
-    uuid_generate_v4(), 
+    gen_random_uuid(), 
     ws_id, 
     'Operations', 
     'Main operations board for tracking tasks and projects',
@@ -84,7 +84,7 @@ BEGIN
   -- Create sample items
   INSERT INTO board_items (id, board_id, group_id, name, position, assignee_id, due_date, created_by)
   VALUES (
-    uuid_generate_v4(),
+    gen_random_uuid(),
     board_id,
     group_todo_id,
     'Review Q4 budget proposal',
@@ -96,7 +96,7 @@ BEGIN
 
   INSERT INTO board_items (id, board_id, group_id, name, position, created_by)
   VALUES (
-    uuid_generate_v4(),
+    gen_random_uuid(),
     board_id,
     group_todo_id,
     'Update team documentation',
@@ -106,7 +106,7 @@ BEGIN
 
   INSERT INTO board_items (id, board_id, group_id, name, position, assignee_id, due_date, created_by)
   VALUES (
-    uuid_generate_v4(),
+    gen_random_uuid(),
     board_id,
     group_progress_id,
     'Implement new onboarding flow',
@@ -118,7 +118,7 @@ BEGIN
 
   INSERT INTO board_items (id, board_id, group_id, name, position, created_by)
   VALUES (
-    uuid_generate_v4(),
+    gen_random_uuid(),
     board_id,
     group_progress_id,
     'Security audit preparation',
@@ -128,7 +128,7 @@ BEGIN
 
   INSERT INTO board_items (id, board_id, group_id, name, position, due_date, created_by)
   VALUES (
-    uuid_generate_v4(),
+    gen_random_uuid(),
     board_id,
     group_done_id,
     'Set up development environment',

@@ -4,7 +4,8 @@
 -- ============================================================================
 -- EXTENSIONS
 -- ============================================================================
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+-- Note: uuid-ossp is already enabled in Supabase, using gen_random_uuid() instead
+-- which is native to PostgreSQL 13+ and doesn't require an extension
 
 -- ============================================================================
 -- ENUMS
@@ -51,7 +52,7 @@ CREATE TABLE profiles (
 
 -- Workspaces
 CREATE TABLE workspaces (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name TEXT NOT NULL,
   created_by UUID NOT NULL REFERENCES auth.users(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
@@ -69,7 +70,7 @@ CREATE TABLE workspace_memberships (
 
 -- Boards
 CREATE TABLE boards (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   workspace_id UUID NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
   description TEXT,
@@ -88,7 +89,7 @@ CREATE TABLE board_memberships (
 
 -- Board Groups (like "To Do", "In Progress", etc.)
 CREATE TABLE board_groups (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   board_id UUID NOT NULL REFERENCES boards(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
   position INTEGER NOT NULL DEFAULT 0,
@@ -98,7 +99,7 @@ CREATE TABLE board_groups (
 
 -- Board Columns (schema per board)
 CREATE TABLE board_columns (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   board_id UUID NOT NULL REFERENCES boards(id) ON DELETE CASCADE,
   key TEXT NOT NULL, -- Stable key for the column
   name TEXT NOT NULL, -- Display name (can be renamed)
@@ -111,7 +112,7 @@ CREATE TABLE board_columns (
 
 -- Board Items (rows/tasks)
 CREATE TABLE board_items (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   board_id UUID NOT NULL REFERENCES boards(id) ON DELETE CASCADE,
   group_id UUID NOT NULL REFERENCES board_groups(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
@@ -135,7 +136,7 @@ CREATE TABLE item_cells (
 
 -- Item Comments
 CREATE TABLE item_comments (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   item_id UUID NOT NULL REFERENCES board_items(id) ON DELETE CASCADE,
   user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE SET NULL,
   body TEXT NOT NULL,
@@ -144,7 +145,7 @@ CREATE TABLE item_comments (
 
 -- Item Attachments
 CREATE TABLE item_attachments (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   item_id UUID NOT NULL REFERENCES board_items(id) ON DELETE CASCADE,
   storage_path TEXT NOT NULL,
   file_name TEXT NOT NULL,
@@ -156,7 +157,7 @@ CREATE TABLE item_attachments (
 
 -- Notifications
 CREATE TABLE notifications (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   workspace_id UUID NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
   user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   type notification_type NOT NULL,
@@ -167,7 +168,7 @@ CREATE TABLE notifications (
 
 -- Activity Log
 CREATE TABLE activity_log (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   workspace_id UUID NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
   actor_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE SET NULL,
   entity_type entity_type NOT NULL,
