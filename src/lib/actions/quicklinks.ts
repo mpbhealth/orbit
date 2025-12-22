@@ -1,194 +1,187 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
-import type { 
-  QuicklinkGalaxy, 
-  Quicklink,
-  QuicklinkOpenBehavior 
-} from "@/types/database.types";
+import { createClient, getUser } from "@/lib/supabase/server";
+
+// ============================================================================
+// TYPES
+// ============================================================================
+
+export interface Quicklink {
+  id: string;
+  galaxy_id: string;
+  label: string;
+  url: string;
+  emoji: string | null;
+  icon_url: string | null;
+  color: string | null;
+  position: number;
+  is_pinned: boolean;
+  open_in: "new_tab" | "same_tab";
+  signal_key: string | null;
+  visit_count: number;
+  last_visited_at: string | null;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface QuicklinkGalaxy {
+  id: string;
+  workspace_id: string;
+  user_id: string | null;
+  name: string;
+  description: string | null;
+  icon: string | null;
+  color: string | null;
+  position: number;
+  is_shared: boolean;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface GalaxyWithLinks extends QuicklinkGalaxy {
+  links: Quicklink[];
+}
 
 // ============================================================================
 // GALAXY ACTIONS
 // ============================================================================
 
-/**
- * Get all galaxies for the current user in a workspace
- */
-export async function getGalaxies(workspaceId: string): Promise<QuicklinkGalaxy[]> {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  
+export async function getGalaxiesWithLinks(workspaceId: string): Promise<GalaxyWithLinks[]> {
+  const user = await getUser();
   if (!user) return [];
-  
-  const { data, error } = await supabase
-    .from("quicklink_galaxies")
-    .select("*")
-    .eq("workspace_id", workspaceId)
-    .eq("owner_id", user.id)
-    .order("position", { ascending: true });
-  
-  if (error) {
-    console.error("Error fetching galaxies:", error);
-    return [];
-  }
-  
-  return data || [];
-}
 
-/**
- * Get all galaxies with their quicklinks
- */
-export async function getGalaxiesWithLinks(workspaceId: string) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  
-  if (!user) return [];
-  
+
+  // Get galaxies for user (personal) and workspace (shared)
   const { data: galaxies, error: galaxiesError } = await supabase
     .from("quicklink_galaxies")
     .select("*")
-    .eq("workspace_id", workspaceId)
-    .eq("owner_id", user.id)
+    .or(`user_id.eq.${user.id},and(workspace_id.eq.${workspaceId},is_shared.eq.true)`)
     .order("position", { ascending: true });
-  
-  if (galaxiesError) {
+
+  if (galaxiesError || !galaxies) {
     console.error("Error fetching galaxies:", galaxiesError);
     return [];
   }
+
+  // Get all quicklinks for these galaxies
+  const galaxyIds = galaxies.map(g => g.id);
   
-  if (!galaxies || galaxies.length === 0) return [];
-  
+  if (galaxyIds.length === 0) {
+    return [];
+  }
+
   const { data: links, error: linksError } = await supabase
     .from("quicklinks")
     .select("*")
-    .eq("workspace_id", workspaceId)
-    .eq("owner_id", user.id)
+    .in("galaxy_id", galaxyIds)
     .order("position", { ascending: true });
-  
+
   if (linksError) {
     console.error("Error fetching quicklinks:", linksError);
-    return galaxies.map((g) => ({ ...g, links: [] }));
   }
-  
-  // Group links by galaxy
-  return galaxies.map((galaxy) => ({
+
+  // Combine galaxies with their links
+  return galaxies.map(galaxy => ({
     ...galaxy,
-    links: (links || []).filter((link) => link.galaxy_id === galaxy.id),
-  }));
+    links: (links || []).filter(link => link.galaxy_id === galaxy.id)
+  })) as GalaxyWithLinks[];
 }
 
-/**
- * Create a new galaxy
- */
 export async function createGalaxy(
   workspaceId: string,
   name: string,
-  icon?: string,
-  color?: string
+  icon: string = "🚀",
+  color: string = "cyan"
 ): Promise<{ success: boolean; galaxy?: QuicklinkGalaxy; error?: string }> {
+  const user = await getUser();
+  if (!user) return { success: false, error: "Unauthorized" };
+
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  
-  if (!user) {
-    return { success: false, error: "Not authenticated" };
-  }
-  
-  // Get the next position
-  const { count } = await supabase
+
+  // Get max position
+  const { data: maxPosData } = await supabase
     .from("quicklink_galaxies")
-    .select("*", { count: "exact", head: true })
-    .eq("workspace_id", workspaceId)
-    .eq("owner_id", user.id);
-  
+    .select("position")
+    .eq("user_id", user.id)
+    .order("position", { ascending: false })
+    .limit(1)
+    .single();
+
+  const position = (maxPosData?.position || 0) + 1;
+
   const { data, error } = await supabase
     .from("quicklink_galaxies")
     .insert({
       workspace_id: workspaceId,
-      owner_id: user.id,
+      user_id: user.id,
       name,
       icon,
       color,
-      position: count || 0,
+      position,
+      is_shared: false,
+      created_by: user.id
     })
     .select()
     .single();
-  
+
   if (error) {
+    console.error("Error creating galaxy:", error);
     return { success: false, error: error.message };
   }
-  
+
   revalidatePath(`/workspaces/${workspaceId}/quicklinks`);
-  
-  return { success: true, galaxy: data };
+  return { success: true, galaxy: data as QuicklinkGalaxy };
 }
 
-/**
- * Update a galaxy
- */
 export async function updateGalaxy(
   galaxyId: string,
-  updates: Partial<Pick<QuicklinkGalaxy, "name" | "icon" | "color" | "is_collapsed">>
+  updates: Partial<Pick<QuicklinkGalaxy, "name" | "icon" | "color" | "description">>
 ): Promise<{ success: boolean; error?: string }> {
+  const user = await getUser();
+  if (!user) return { success: false, error: "Unauthorized" };
+
   const supabase = await createClient();
-  
+
   const { error } = await supabase
     .from("quicklink_galaxies")
     .update(updates)
-    .eq("id", galaxyId);
-  
+    .eq("id", galaxyId)
+    .eq("user_id", user.id);
+
   if (error) {
+    console.error("Error updating galaxy:", error);
     return { success: false, error: error.message };
   }
-  
+
+  revalidatePath("/");
   return { success: true };
 }
 
-/**
- * Reorder galaxies
- */
-export async function reorderGalaxies(
-  updates: { id: string; position: number }[]
-): Promise<{ success: boolean; error?: string }> {
-  const supabase = await createClient();
-  
-  const results = await Promise.all(
-    updates.map(({ id, position }) =>
-      supabase
-        .from("quicklink_galaxies")
-        .update({ position })
-        .eq("id", id)
-    )
-  );
-  
-  const errors = results.filter((r) => r.error);
-  if (errors.length > 0) {
-    return { success: false, error: "Failed to reorder galaxies" };
-  }
-  
-  return { success: true };
-}
-
-/**
- * Delete a galaxy (and all its quicklinks)
- */
 export async function deleteGalaxy(
   galaxyId: string,
   workspaceId: string
 ): Promise<{ success: boolean; error?: string }> {
+  const user = await getUser();
+  if (!user) return { success: false, error: "Unauthorized" };
+
   const supabase = await createClient();
-  
+
   const { error } = await supabase
     .from("quicklink_galaxies")
     .delete()
-    .eq("id", galaxyId);
-  
+    .eq("id", galaxyId)
+    .eq("user_id", user.id);
+
   if (error) {
+    console.error("Error deleting galaxy:", error);
     return { success: false, error: error.message };
   }
-  
+
   revalidatePath(`/workspaces/${workspaceId}/quicklinks`);
-  
   return { success: true };
 }
 
@@ -196,54 +189,6 @@ export async function deleteGalaxy(
 // QUICKLINK ACTIONS
 // ============================================================================
 
-/**
- * Get all quicklinks for a galaxy
- */
-export async function getQuicklinks(galaxyId: string): Promise<Quicklink[]> {
-  const supabase = await createClient();
-  
-  const { data, error } = await supabase
-    .from("quicklinks")
-    .select("*")
-    .eq("galaxy_id", galaxyId)
-    .order("position", { ascending: true });
-  
-  if (error) {
-    console.error("Error fetching quicklinks:", error);
-    return [];
-  }
-  
-  return data || [];
-}
-
-/**
- * Get pinned quicklinks for current user
- */
-export async function getPinnedQuicklinks(workspaceId: string): Promise<Quicklink[]> {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  
-  if (!user) return [];
-  
-  const { data, error } = await supabase
-    .from("quicklinks")
-    .select("*")
-    .eq("workspace_id", workspaceId)
-    .eq("owner_id", user.id)
-    .eq("is_pinned", true)
-    .order("label", { ascending: true });
-  
-  if (error) {
-    console.error("Error fetching pinned quicklinks:", error);
-    return [];
-  }
-  
-  return data || [];
-}
-
-/**
- * Create a new quicklink
- */
 export async function createQuicklink(
   galaxyId: string,
   workspaceId: string,
@@ -252,230 +197,206 @@ export async function createQuicklink(
     url: string;
     emoji?: string;
     color?: string;
-    icon_url?: string;
-    open_in?: QuicklinkOpenBehavior;
-    is_pinned?: boolean;
   }
 ): Promise<{ success: boolean; quicklink?: Quicklink; error?: string }> {
+  const user = await getUser();
+  if (!user) return { success: false, error: "Unauthorized" };
+
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  
-  if (!user) {
-    return { success: false, error: "Not authenticated" };
-  }
-  
-  // Get the next position
-  const { count } = await supabase
+
+  // Get max position
+  const { data: maxPosData } = await supabase
     .from("quicklinks")
-    .select("*", { count: "exact", head: true })
-    .eq("galaxy_id", galaxyId);
-  
+    .select("position")
+    .eq("galaxy_id", galaxyId)
+    .order("position", { ascending: false })
+    .limit(1)
+    .single();
+
+  const position = (maxPosData?.position || 0) + 1;
+
+  // Ensure URL has protocol
+  let url = data.url;
+  if (!url.startsWith("http://") && !url.startsWith("https://")) {
+    url = `https://${url}`;
+  }
+
   const { data: quicklink, error } = await supabase
     .from("quicklinks")
     .insert({
       galaxy_id: galaxyId,
-      workspace_id: workspaceId,
-      owner_id: user.id,
       label: data.label,
-      url: data.url,
-      emoji: data.emoji,
-      color: data.color,
-      icon_url: data.icon_url,
-      open_in: data.open_in || "new_tab",
-      is_pinned: data.is_pinned || false,
-      position: count || 0,
+      url,
+      emoji: data.emoji || "🔗",
+      color: data.color || "cyan",
+      position,
+      is_pinned: false,
+      open_in: "new_tab",
+      visit_count: 0,
+      created_by: user.id
     })
     .select()
     .single();
-  
+
   if (error) {
+    console.error("Error creating quicklink:", error);
     return { success: false, error: error.message };
   }
-  
+
   revalidatePath(`/workspaces/${workspaceId}/quicklinks`);
-  
-  return { success: true, quicklink };
+  return { success: true, quicklink: quicklink as Quicklink };
 }
 
-/**
- * Update a quicklink
- */
 export async function updateQuicklink(
-  quicklinkId: string,
-  updates: Partial<Pick<Quicklink, "label" | "url" | "emoji" | "color" | "icon_url" | "open_in" | "is_pinned">>
+  linkId: string,
+  updates: Partial<Pick<Quicklink, "label" | "url" | "emoji" | "color">>
 ): Promise<{ success: boolean; error?: string }> {
+  const user = await getUser();
+  if (!user) return { success: false, error: "Unauthorized" };
+
   const supabase = await createClient();
-  
+
+  // Ensure URL has protocol if provided
+  if (updates.url && !updates.url.startsWith("http://") && !updates.url.startsWith("https://")) {
+    updates.url = `https://${updates.url}`;
+  }
+
   const { error } = await supabase
     .from("quicklinks")
     .update(updates)
-    .eq("id", quicklinkId);
-  
+    .eq("id", linkId);
+
   if (error) {
+    console.error("Error updating quicklink:", error);
     return { success: false, error: error.message };
   }
-  
+
+  revalidatePath("/");
   return { success: true };
 }
 
-/**
- * Toggle quicklink pinned state
- */
-export async function toggleQuicklinkPinned(
-  quicklinkId: string,
-  isPinned: boolean
-): Promise<{ success: boolean; error?: string }> {
-  const supabase = await createClient();
-  
-  const { error } = await supabase
-    .from("quicklinks")
-    .update({ is_pinned: isPinned })
-    .eq("id", quicklinkId);
-  
-  if (error) {
-    return { success: false, error: error.message };
-  }
-  
-  return { success: true };
-}
-
-/**
- * Reorder quicklinks within a galaxy
- */
-export async function reorderQuicklinks(
-  updates: { id: string; position: number }[]
-): Promise<{ success: boolean; error?: string }> {
-  const supabase = await createClient();
-  
-  const results = await Promise.all(
-    updates.map(({ id, position }) =>
-      supabase
-        .from("quicklinks")
-        .update({ position })
-        .eq("id", id)
-    )
-  );
-  
-  const errors = results.filter((r) => r.error);
-  if (errors.length > 0) {
-    return { success: false, error: "Failed to reorder quicklinks" };
-  }
-  
-  return { success: true };
-}
-
-/**
- * Move quicklink to a different galaxy
- */
-export async function moveQuicklink(
-  quicklinkId: string,
-  newGalaxyId: string
-): Promise<{ success: boolean; error?: string }> {
-  const supabase = await createClient();
-  
-  // Get the next position in the target galaxy
-  const { count } = await supabase
-    .from("quicklinks")
-    .select("*", { count: "exact", head: true })
-    .eq("galaxy_id", newGalaxyId);
-  
-  const { error } = await supabase
-    .from("quicklinks")
-    .update({
-      galaxy_id: newGalaxyId,
-      position: count || 0,
-    })
-    .eq("id", quicklinkId);
-  
-  if (error) {
-    return { success: false, error: error.message };
-  }
-  
-  return { success: true };
-}
-
-/**
- * Delete a quicklink
- */
 export async function deleteQuicklink(
-  quicklinkId: string,
+  linkId: string,
   workspaceId: string
 ): Promise<{ success: boolean; error?: string }> {
+  const user = await getUser();
+  if (!user) return { success: false, error: "Unauthorized" };
+
   const supabase = await createClient();
-  
+
   const { error } = await supabase
     .from("quicklinks")
     .delete()
-    .eq("id", quicklinkId);
-  
+    .eq("id", linkId);
+
   if (error) {
+    console.error("Error deleting quicklink:", error);
     return { success: false, error: error.message };
   }
-  
+
   revalidatePath(`/workspaces/${workspaceId}/quicklinks`);
-  
   return { success: true };
 }
 
-/**
- * Track quicklink visit
- */
-export async function trackQuicklinkVisit(
-  quicklinkId: string
+export async function toggleQuicklinkPinned(
+  linkId: string,
+  isPinned: boolean
 ): Promise<{ success: boolean; error?: string }> {
+  const user = await getUser();
+  if (!user) return { success: false, error: "Unauthorized" };
+
   const supabase = await createClient();
-  
-  const { data: link, error: fetchError } = await supabase
-    .from("quicklinks")
-    .select("visit_count")
-    .eq("id", quicklinkId)
-    .single();
-  
-  if (fetchError || !link) {
-    return { success: false, error: "Quicklink not found" };
-  }
-  
+
   const { error } = await supabase
     .from("quicklinks")
-    .update({
-      visit_count: link.visit_count + 1,
-      last_visited_at: new Date().toISOString(),
-    })
-    .eq("id", quicklinkId);
-  
+    .update({ is_pinned: isPinned })
+    .eq("id", linkId);
+
   if (error) {
+    console.error("Error toggling pin:", error);
     return { success: false, error: error.message };
   }
-  
+
+  revalidatePath("/");
   return { success: true };
 }
 
-/**
- * Search quicklinks
- */
-export async function searchQuicklinks(
-  workspaceId: string,
-  query: string
-): Promise<Quicklink[]> {
+export async function trackQuicklinkVisit(linkId: string): Promise<void> {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  
+
+  await supabase.rpc("increment_quicklink_visit", { link_id: linkId }).catch(() => {
+    // Non-critical, ignore errors
+  });
+}
+
+// ============================================================================
+// PINNED QUICKLINKS (For Dock)
+// ============================================================================
+
+export async function getPinnedQuicklinks(workspaceId: string): Promise<Quicklink[]> {
+  const user = await getUser();
   if (!user) return [];
-  
-  const { data, error } = await supabase
+
+  const supabase = await createClient();
+
+  // Get all galaxies for user
+  const { data: galaxies } = await supabase
+    .from("quicklink_galaxies")
+    .select("id")
+    .or(`user_id.eq.${user.id},and(workspace_id.eq.${workspaceId},is_shared.eq.true)`);
+
+  if (!galaxies || galaxies.length === 0) return [];
+
+  const galaxyIds = galaxies.map(g => g.id);
+
+  // Get pinned links
+  const { data: links, error } = await supabase
     .from("quicklinks")
     .select("*")
-    .eq("workspace_id", workspaceId)
-    .eq("owner_id", user.id)
+    .in("galaxy_id", galaxyIds)
+    .eq("is_pinned", true)
+    .order("position", { ascending: true })
+    .limit(10);
+
+  if (error) {
+    console.error("Error fetching pinned quicklinks:", error);
+    return [];
+  }
+
+  return links as Quicklink[];
+}
+
+export async function searchQuicklinks(workspaceId: string, query: string): Promise<Quicklink[]> {
+  const user = await getUser();
+  if (!user) return [];
+
+  if (!query || query.trim().length === 0) return [];
+
+  const supabase = await createClient();
+
+  // Get all galaxies for user
+  const { data: galaxies } = await supabase
+    .from("quicklink_galaxies")
+    .select("id")
+    .or(`user_id.eq.${user.id},and(workspace_id.eq.${workspaceId},is_shared.eq.true)`);
+
+  if (!galaxies || galaxies.length === 0) return [];
+
+  const galaxyIds = galaxies.map(g => g.id);
+
+  // Search links by label (case-insensitive)
+  const { data: links, error } = await supabase
+    .from("quicklinks")
+    .select("*")
+    .in("galaxy_id", galaxyIds)
     .ilike("label", `%${query}%`)
     .order("visit_count", { ascending: false })
     .limit(10);
-  
+
   if (error) {
     console.error("Error searching quicklinks:", error);
     return [];
   }
-  
-  return data || [];
-}
 
+  return links as Quicklink[];
+}

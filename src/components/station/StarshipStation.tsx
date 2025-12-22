@@ -84,8 +84,8 @@ export function StarshipStation({
         {/* Starship Background */}
         <div className="fixed inset-0 pointer-events-none overflow-hidden">
           <div className="absolute inset-0 orbit-aurora opacity-50" />
-          <div className="absolute top-0 left-1/4 w-96 h-96 bg-cyan-500/5 rounded-full blur-3xl" />
-          <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-violet-500/5 rounded-full blur-3xl" />
+          <div className="absolute top-0 left-1/4 w-96 h-96 bg-primary/5 rounded-full blur-3xl" />
+          <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-secondary/5 rounded-full blur-3xl" />
         </div>
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
@@ -101,14 +101,14 @@ export function StarshipStation({
                 <motion.div
                   animate={{ rotate: [0, 10, -10, 0] }}
                   transition={{ duration: 2, repeat: Infinity, repeatDelay: 3 }}
-                  className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-violet-500/20 border border-cyan-500/30 mb-4"
+                  className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-primary/20 to-secondary/20 border border-primary/30 mb-4"
                 >
-                  <Rocket className="w-8 h-8 text-cyan-400" />
+                  <Rocket className="w-8 h-8 text-primary" />
                 </motion.div>
-                <h1 className="text-3xl font-bold text-white mb-2">
+                <h1 className="text-3xl font-bold text-foreground mb-2">
                   {getGreeting()}, Commander
                 </h1>
-                <p className="text-slate-400">
+                <p className="text-muted-foreground">
                   Your Starship Command Station is ready
                 </p>
               </motion.div>
@@ -123,17 +123,17 @@ export function StarshipStation({
             className="flex items-center justify-between"
           >
             <div className="flex items-center gap-3">
-              <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500/20 to-violet-500/20 border border-white/10">
-                <Sparkles className="w-5 h-5 text-cyan-400" />
+              <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-primary/20 to-secondary/20 border border-border">
+                <Sparkles className="w-5 h-5 text-primary" />
               </div>
               <div>
-                <h2 className="text-lg font-semibold text-white">
+                <h2 className="text-lg font-semibold text-foreground">
                   {station.role_template === "custom" 
                     ? "Command Station" 
                     : `${station.role_template.charAt(0).toUpperCase() + station.role_template.slice(1)} Station`
                   }
                 </h2>
-                <p className="text-sm text-slate-400">
+                <p className="text-sm text-muted-foreground">
                   {new Date().toLocaleDateString("en-US", { 
                     weekday: "long", 
                     month: "long", 
@@ -150,7 +150,7 @@ export function StarshipStation({
                     variant="ghost"
                     size="icon"
                     onClick={handleRefresh}
-                    className="text-slate-400 hover:text-white"
+                    className="text-muted-foreground hover:text-foreground"
                     disabled={isRefreshing}
                   >
                     <RefreshCw className={cn(
@@ -167,7 +167,7 @@ export function StarshipStation({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="text-slate-400 hover:text-white"
+                    className="text-muted-foreground hover:text-foreground"
                   >
                     <Settings className="w-4 h-4" />
                   </Button>

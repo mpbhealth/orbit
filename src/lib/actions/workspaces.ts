@@ -55,7 +55,21 @@ export async function createWorkspace(formData: FormData): Promise<ActionResult<
     return { success: false, error: result.error.errors[0].message };
   }
 
-  const { data, error } = await supabase
+  // Try with admin client first (bypasses RLS), fallback to regular client
+  let adminClient: Awaited<ReturnType<typeof createAdminClient>> | null = null;
+  try {
+    // Only use admin client if service role key is configured
+    if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      adminClient = await createAdminClient();
+    }
+  } catch (e) {
+    console.warn("Admin client not available, using regular client");
+  }
+
+  // Use admin client if available, otherwise use regular authenticated client
+  const client = adminClient || supabase;
+  
+  const { data, error } = await client
     .from("workspaces")
     .insert({
       name: result.data.name,
@@ -65,7 +79,27 @@ export async function createWorkspace(formData: FormData): Promise<ActionResult<
     .single();
 
   if (error) {
+    console.error("Workspace creation error:", error);
     return { success: false, error: error.message };
+  }
+
+  // Ensure user is added as owner (in case trigger didn't fire)
+  // Use admin client if available to bypass RLS for membership creation
+  const membershipClient = adminClient || supabase;
+  const { error: membershipError } = await membershipClient
+    .from("workspace_memberships")
+    .upsert({
+      workspace_id: data.id,
+      user_id: user.id,
+      role: "owner",
+      status: "active",
+    }, {
+      onConflict: "workspace_id,user_id",
+    });
+
+  if (membershipError) {
+    console.error("Membership creation error:", membershipError);
+    // Still return success since workspace was created
   }
 
   revalidatePath("/", "layout");

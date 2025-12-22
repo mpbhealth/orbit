@@ -39,13 +39,13 @@ export function MissionBriefing({ data, config, lastUpdated }: MissionBriefingPr
     return (
       <div className="orbit-panel p-6">
         <div className="flex flex-col items-center justify-center py-8 text-center">
-          <div className="w-12 h-12 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center mb-4">
-            <Sparkles className="w-6 h-6 text-cyan-400" />
+          <div className="w-12 h-12 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center mb-4">
+            <Sparkles className="w-6 h-6 text-primary" />
           </div>
-          <h3 className="text-lg font-semibold text-white mb-2">
+          <h3 className="text-lg font-semibold text-foreground mb-2">
             Generating your briefing...
           </h3>
-          <p className="text-sm text-slate-400 max-w-md">
+          <p className="text-sm text-muted-foreground max-w-md">
             Your AI-powered mission briefing will analyze your tasks, mentions, and deadlines.
           </p>
         </div>
@@ -92,12 +92,12 @@ export function MissionBriefing({ data, config, lastUpdated }: MissionBriefingPr
           {trend && (
             <TrendingUp className={cn(
               "w-4 h-4",
-              trend === "up" ? "text-emerald-400" : "text-rose-400 rotate-180"
+              trend === "up" ? "text-emerald-500 dark:text-emerald-400" : "text-rose-500 dark:text-rose-400 rotate-180"
             )} />
           )}
         </div>
-        <span className="text-2xl font-bold text-white">{value}</span>
-        <span className="text-xs text-slate-400 mt-1">{label}</span>
+        <span className="text-2xl font-bold text-foreground">{value}</span>
+        <span className="text-xs text-muted-foreground mt-1">{label}</span>
       </motion.button>
     );
   };
@@ -112,19 +112,19 @@ export function MissionBriefing({ data, config, lastUpdated }: MissionBriefingPr
           className="orbit-panel p-4"
         >
           <div className="flex items-start gap-3">
-            <div className="flex-shrink-0 w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-500/20 to-violet-500/20 border border-cyan-500/30 flex items-center justify-center">
-              <Sparkles className="w-4 h-4 text-cyan-400" />
+            <div className="flex-shrink-0 w-8 h-8 rounded-lg bg-gradient-to-br from-primary/20 to-secondary/20 border border-primary/30 flex items-center justify-center">
+              <Sparkles className="w-4 h-4 text-primary" />
             </div>
             <div className="flex-1">
               <div className="flex items-center gap-2 mb-1">
-                <span className="text-sm font-medium text-cyan-400">AI Briefing</span>
+                <span className="text-sm font-medium text-primary">AI Briefing</span>
                 {lastUpdated && (
-                  <span className="text-xs text-slate-500">
+                  <span className="text-xs text-muted-foreground">
                     {formatDistanceToNow(new Date(lastUpdated), { addSuffix: true })}
                   </span>
                 )}
               </div>
-              <p className="text-sm text-slate-300 leading-relaxed">
+              <p className="text-sm text-foreground/80 leading-relaxed">
                 {data.summary}
               </p>
             </div>
@@ -195,19 +195,19 @@ export function MissionBriefing({ data, config, lastUpdated }: MissionBriefingPr
             )}
             {expandedSection === "approvals" && (
               <div>
-                <h4 className="text-sm font-semibold text-white mb-3">Pending Approvals</h4>
+                <h4 className="text-sm font-semibold text-foreground mb-3">Pending Approvals</h4>
                 {data.approvals.items.length === 0 ? (
-                  <p className="text-sm text-slate-400">No pending approvals</p>
+                  <p className="text-sm text-muted-foreground">No pending approvals</p>
                 ) : (
                   <div className="space-y-2">
                     {data.approvals.items.map(item => (
                       <div 
                         key={item.id}
-                        className="flex items-center justify-between p-3 rounded-lg bg-white/[0.02] border border-white/5"
+                        className="flex items-center justify-between p-3 rounded-lg bg-muted/30 border border-border/50"
                       >
                         <div>
-                          <p className="text-sm font-medium text-white">{item.name}</p>
-                          <p className="text-xs text-slate-400">
+                          <p className="text-sm font-medium text-foreground">{item.name}</p>
+                          <p className="text-xs text-muted-foreground">
                             Requested by {item.requested_by}
                           </p>
                         </div>
@@ -233,9 +233,9 @@ export function MissionBriefing({ data, config, lastUpdated }: MissionBriefingPr
           className="orbit-panel border-rose-500/20 p-4"
         >
           <div className="flex items-center gap-2 mb-3">
-            <Shield className="w-4 h-4 text-rose-400" />
-            <h4 className="text-sm font-semibold text-rose-400">Risk Radar</h4>
-            <span className="text-xs text-slate-500 ml-auto">
+            <Shield className="w-4 h-4 text-rose-500 dark:text-rose-400" />
+            <h4 className="text-sm font-semibold text-rose-500 dark:text-rose-400">Risk Radar</h4>
+            <span className="text-xs text-muted-foreground ml-auto">
               {data.risks.count} issue{data.risks.count !== 1 ? "s" : ""} detected
             </span>
           </div>
@@ -256,9 +256,9 @@ export function MissionBriefing({ data, config, lastUpdated }: MissionBriefingPr
           className="orbit-panel border-amber-500/20 p-4"
         >
           <div className="flex items-center gap-2 mb-3">
-            <Users className="w-4 h-4 text-amber-400" />
-            <h4 className="text-sm font-semibold text-amber-400">Waiting On You</h4>
-            <span className="text-xs text-slate-500 ml-auto">
+            <Users className="w-4 h-4 text-amber-500 dark:text-amber-400" />
+            <h4 className="text-sm font-semibold text-amber-500 dark:text-amber-400">Waiting On You</h4>
+            <span className="text-xs text-muted-foreground ml-auto">
               {data.waitingOn.count} people
             </span>
           </div>
@@ -266,13 +266,13 @@ export function MissionBriefing({ data, config, lastUpdated }: MissionBriefingPr
             {data.waitingOn.items.slice(0, 3).map(item => (
               <div 
                 key={item.id}
-                className="flex items-center justify-between p-2 rounded-lg bg-white/[0.02]"
+                className="flex items-center justify-between p-2 rounded-lg bg-muted/30"
               >
                 <div>
-                  <p className="text-sm text-white">{item.waiting_for}</p>
-                  <p className="text-xs text-slate-400">{item.name}</p>
+                  <p className="text-sm text-foreground">{item.waiting_for}</p>
+                  <p className="text-xs text-muted-foreground">{item.name}</p>
                 </div>
-                <span className="text-xs text-slate-500">
+                <span className="text-xs text-muted-foreground">
                   {formatDistanceToNow(new Date(item.since), { addSuffix: true })}
                 </span>
               </div>
@@ -295,29 +295,29 @@ function TaskList({
 }) {
   return (
     <div>
-      <h4 className="text-sm font-semibold text-white mb-3">{title}</h4>
+      <h4 className="text-sm font-semibold text-foreground mb-3">{title}</h4>
       {tasks.length === 0 ? (
-        <p className="text-sm text-slate-400">{emptyMessage}</p>
+        <p className="text-sm text-muted-foreground">{emptyMessage}</p>
       ) : (
         <div className="space-y-2">
           {tasks.slice(0, 5).map(task => (
             <div 
               key={task.id}
-              className="flex items-center justify-between p-3 rounded-lg bg-white/[0.02] border border-white/5 hover:border-white/10 transition-colors cursor-pointer group"
+              className="flex items-center justify-between p-3 rounded-lg bg-muted/30 border border-border/50 hover:border-border transition-colors cursor-pointer group"
             >
               <div className="flex items-center gap-3">
                 <div className={cn(
                   "w-2 h-2 rounded-full",
-                  task.status === "done" ? "bg-emerald-400" :
-                  task.status === "in_progress" ? "bg-cyan-400" :
-                  "bg-slate-500"
+                  task.status === "done" ? "bg-emerald-500 dark:bg-emerald-400" :
+                  task.status === "in_progress" ? "bg-primary" :
+                  "bg-muted-foreground"
                 )} />
                 <div>
-                  <p className="text-sm font-medium text-white">{task.name}</p>
-                  <p className="text-xs text-slate-400">{task.board_name}</p>
+                  <p className="text-sm font-medium text-foreground">{task.name}</p>
+                  <p className="text-xs text-muted-foreground">{task.board_name}</p>
                 </div>
               </div>
-              <ArrowRight className="w-4 h-4 text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity" />
+              <ArrowRight className="w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
             </div>
           ))}
         </div>
@@ -330,7 +330,7 @@ function RiskItem({ risk }: { risk: BriefingRiskItem }) {
   const severityStyles = {
     high: "border-rose-500/30 bg-rose-500/5",
     medium: "border-amber-500/30 bg-amber-500/5",
-    low: "border-slate-500/30 bg-slate-500/5",
+    low: "border-border bg-muted/30",
   };
 
   const severityIcon = {
@@ -346,8 +346,8 @@ function RiskItem({ risk }: { risk: BriefingRiskItem }) {
     )}>
       <span className="text-sm">{severityIcon[risk.severity]}</span>
       <div className="flex-1">
-        <p className="text-sm font-medium text-white">{risk.name}</p>
-        <p className="text-xs text-slate-400 mt-0.5">{risk.reason}</p>
+        <p className="text-sm font-medium text-foreground">{risk.name}</p>
+        <p className="text-xs text-muted-foreground mt-0.5">{risk.reason}</p>
       </div>
     </div>
   );

@@ -63,7 +63,7 @@ export function LiveConsoleStrip({ type, stationId }: LiveConsoleStripProps) {
   if (isLoading) {
     return (
       <div className="orbit-panel p-6 min-h-[200px] flex items-center justify-center">
-        <Loader2 className="w-5 h-5 text-cyan-400 animate-spin" />
+        <Loader2 className="w-5 h-5 text-primary animate-spin" />
       </div>
     );
   }
@@ -71,7 +71,7 @@ export function LiveConsoleStrip({ type, stationId }: LiveConsoleStripProps) {
   return (
     <div className="orbit-panel">
       {/* Filter Tabs */}
-      <div className="flex items-center gap-1 p-2 border-b border-white/5">
+      <div className="flex items-center gap-1 p-2 border-b border-border/50">
         {getFilters(type).map(f => (
           <button
             key={f.id}
@@ -79,15 +79,15 @@ export function LiveConsoleStrip({ type, stationId }: LiveConsoleStripProps) {
             className={cn(
               "px-3 py-1.5 text-xs font-medium rounded-lg transition-all",
               filter === f.id
-                ? "bg-white/10 text-white"
-                : "text-slate-400 hover:text-white hover:bg-white/5"
+                ? "bg-muted text-foreground"
+                : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
             )}
           >
             {f.label}
             {f.count !== undefined && (
               <span className={cn(
                 "ml-1.5 px-1.5 py-0.5 rounded text-[10px]",
-                filter === f.id ? "bg-white/20" : "bg-white/5"
+                filter === f.id ? "bg-background/50" : "bg-muted"
               )}>
                 {f.count}
               </span>
@@ -118,11 +118,11 @@ export function LiveConsoleStrip({ type, stationId }: LiveConsoleStripProps) {
 
       {/* View All Footer */}
       {items.length > 0 && (
-        <div className="p-2 border-t border-white/5">
+        <div className="p-2 border-t border-border/50">
           <Button
             variant="ghost"
             size="sm"
-            className="w-full text-slate-400 hover:text-white text-xs"
+            className="w-full text-muted-foreground hover:text-foreground text-xs"
           >
             View all {getTypeLabel(type).toLowerCase()}
             <ChevronRight className="w-3 h-3 ml-1" />
@@ -172,7 +172,7 @@ function ConsoleItemCard({
       transition={{ delay: index * 0.05 }}
       className={cn(
         "group flex items-start gap-3 p-3 rounded-lg",
-        "bg-white/[0.02] hover:bg-white/[0.05]",
+        "bg-muted/30 hover:bg-muted/60",
         "border-l-2 border-transparent",
         "cursor-pointer transition-all",
         item.priority && priorityStyles[item.priority]
@@ -180,43 +180,43 @@ function ConsoleItemCard({
     >
       <div className={cn(
         "flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center",
-        type === "alerts" && "bg-amber-500/10 text-amber-400",
-        type === "queues" && "bg-violet-500/10 text-violet-400",
-        type === "myWork" && "bg-emerald-500/10 text-emerald-400",
+        type === "alerts" && "bg-amber-500/10 text-amber-500 dark:text-amber-400",
+        type === "queues" && "bg-violet-500/10 text-violet-500 dark:text-violet-400",
+        type === "myWork" && "bg-emerald-500/10 text-emerald-500 dark:text-emerald-400",
       )}>
         <Icon className="w-4 h-4" />
       </div>
 
       <div className="flex-1 min-w-0">
         <div className="flex items-start justify-between gap-2">
-          <p className="text-sm font-medium text-white truncate">
+          <p className="text-sm font-medium text-foreground truncate">
             {item.title}
           </p>
           {item.timestamp && (
-            <span className="flex-shrink-0 text-[10px] text-slate-500">
+            <span className="flex-shrink-0 text-[10px] text-muted-foreground">
               {formatDistanceToNow(new Date(item.timestamp), { addSuffix: true })}
             </span>
           )}
         </div>
         {item.subtitle && (
-          <p className="text-xs text-slate-400 truncate mt-0.5">
+          <p className="text-xs text-muted-foreground truncate mt-0.5">
             {item.subtitle}
           </p>
         )}
         {item.status && (
           <span className={cn(
             "inline-block mt-1.5 px-2 py-0.5 rounded text-[10px] font-medium",
-            item.status === "urgent" && "bg-rose-500/20 text-rose-400",
-            item.status === "pending" && "bg-amber-500/20 text-amber-400",
-            item.status === "new" && "bg-cyan-500/20 text-cyan-400",
-            item.status === "in_progress" && "bg-violet-500/20 text-violet-400",
+            item.status === "urgent" && "bg-rose-500/20 text-rose-500 dark:text-rose-400",
+            item.status === "pending" && "bg-amber-500/20 text-amber-500 dark:text-amber-400",
+            item.status === "new" && "bg-cyan-500/20 text-cyan-600 dark:text-cyan-400",
+            item.status === "in_progress" && "bg-violet-500/20 text-violet-500 dark:text-violet-400",
           )}>
             {item.status.replace("_", " ")}
           </span>
         )}
       </div>
 
-      <ArrowRight className="flex-shrink-0 w-4 h-4 text-slate-600 opacity-0 group-hover:opacity-100 transition-opacity" />
+      <ArrowRight className="flex-shrink-0 w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
     </motion.div>
   );
 }
@@ -253,13 +253,13 @@ function EmptyState({ type }: { type: ConsoleType }) {
       )}>
         <Icon className={cn(
           "w-5 h-5",
-          type === "alerts" && "text-amber-400",
-          type === "queues" && "text-violet-400",
-          type === "myWork" && "text-emerald-400",
+          type === "alerts" && "text-amber-500 dark:text-amber-400",
+          type === "queues" && "text-violet-500 dark:text-violet-400",
+          type === "myWork" && "text-emerald-500 dark:text-emerald-400",
         )} />
       </div>
-      <p className="text-sm font-medium text-slate-300">{config.title}</p>
-      <p className="text-xs text-slate-500 mt-1">{config.description}</p>
+      <p className="text-sm font-medium text-foreground">{config.title}</p>
+      <p className="text-xs text-muted-foreground mt-1">{config.description}</p>
     </div>
   );
 }

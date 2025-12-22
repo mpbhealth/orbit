@@ -15,6 +15,7 @@ import { BulkActionToolbar } from "./bulk-action-toolbar";
 import { createItem } from "@/lib/actions/items";
 import { canEditItems } from "@/lib/utils/permissions";
 import { cn } from "@/lib/utils/cn";
+import { useIsMobile } from "@/providers/mobile-provider";
 import type { BoardWithGroups, ItemWithCells } from "@/types/app.types";
 import type { Profile, WorkspaceMembership } from "@/types/database.types";
 
@@ -42,6 +43,7 @@ export function BoardDataTable({
   workspaceRole,
 }: BoardDataTableProps) {
   const router = useRouter();
+  const isMobile = useIsMobile();
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
   const [subitemsByParent, setSubitemsByParent] = useState<Record<string, ItemWithCells[]>>({});
@@ -310,12 +312,19 @@ export function BoardDataTable({
   return (
     <div className="h-full flex flex-col">
       {/* Header row - fixed */}
-      <div className="sticky top-0 z-20 flex border-b bg-muted/50 backdrop-blur-sm">
-        <div className="w-12 shrink-0 flex items-center justify-center">
+      <div className={cn(
+        "sticky top-0 z-20 flex border-b bg-muted/50 backdrop-blur-sm",
+        // Horizontal scroll on mobile
+        isMobile && "overflow-x-auto scrollbar-hide"
+      )}>
+        {/* Checkbox column - sticky on mobile */}
+        <div className={cn(
+          "w-12 shrink-0 flex items-center justify-center",
+          isMobile && "sticky left-0 z-10 bg-muted/50"
+        )}>
           {canEdit && (
             <Checkbox
-              checked={allItemsSelected}
-              indeterminate={someItemsSelected}
+              checked={allItemsSelected ? true : someItemsSelected ? "indeterminate" : false}
               onCheckedChange={(checked) => {
                 if (checked) {
                   selectAllItems();
@@ -323,10 +332,15 @@ export function BoardDataTable({
                   clearSelection();
                 }
               }}
+              className="touch-target"
             />
           )}
         </div>
-        <div className="w-80 shrink-0 px-4 py-2 font-medium text-sm border-r">
+        {/* Item name column - sticky on mobile */}
+        <div className={cn(
+          "shrink-0 px-4 py-2 font-medium text-sm border-r",
+          isMobile ? "w-48 sticky left-12 z-10 bg-muted/50" : "w-80"
+        )}>
           Item
         </div>
         {board.columns.map((column) => (
@@ -346,7 +360,11 @@ export function BoardDataTable({
       {/* Scrollable content */}
       <div 
         ref={parentRef} 
-        className="flex-1 overflow-auto"
+        className={cn(
+          "flex-1 overflow-auto",
+          // Better mobile scrolling
+          isMobile && "scroll-smooth-mobile"
+        )}
         style={{ contain: 'strict' }}
       >
         {shouldVirtualize ? (

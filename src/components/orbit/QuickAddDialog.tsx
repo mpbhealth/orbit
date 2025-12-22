@@ -144,26 +144,26 @@ export function QuickAddDialog({ onClose }: QuickAddDialogProps) {
 
   return (
     <div className="orbit-panel-elevated w-[420px] overflow-hidden orbit-noise">
-      {/* Header with cyan accent line */}
+      {/* Header with accent line */}
       <div className="relative">
-        <div className="absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/40 to-transparent" />
+        <div className="absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/40 dark:via-emerald-400/40 to-transparent" />
         
-        <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.06]">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border/50">
           <div className="flex items-center gap-2 text-sm font-medium">
-            <div className="flex items-center justify-center w-6 h-6 rounded-lg bg-emerald-400/15">
-              <Plus className="w-3.5 h-3.5 text-emerald-400" />
+            <div className="flex items-center justify-center w-6 h-6 rounded-lg bg-emerald-500/15 dark:bg-emerald-400/15">
+              <Plus className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
             </div>
-            <span className="text-slate-200">Quick Add</span>
+            <span className="text-foreground">Quick Add</span>
             {selectedBoard && (
               <>
-                <ArrowRight className="w-3 h-3 text-slate-500" />
-                <span className="text-slate-400">{selectedBoard.name}</span>
+                <ArrowRight className="w-3 h-3 text-muted-foreground" />
+                <span className="text-muted-foreground">{selectedBoard.name}</span>
               </>
             )}
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-white/[0.06] transition-colors text-slate-400 hover:text-slate-200"
+            className="p-1.5 rounded-lg hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
           >
             <X className="w-4 h-4" />
           </button>
@@ -186,9 +186,9 @@ export function QuickAddDialog({ onClose }: QuickAddDialogProps) {
               placeholder="What needs to be done?"
               className={cn(
                 "w-full h-12 px-4 text-lg rounded-xl",
-                "bg-white/[0.03] border border-white/[0.06]",
-                "text-slate-100 placeholder:text-slate-500",
-                "focus:outline-none focus:border-cyan-400/30 focus:ring-2 focus:ring-cyan-400/10",
+                "bg-muted/50 border border-border",
+                "text-foreground placeholder:text-muted-foreground",
+                "focus:outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/10",
                 "transition-all duration-200"
               )}
             />
@@ -208,11 +208,11 @@ export function QuickAddDialog({ onClose }: QuickAddDialogProps) {
                     }}
                     className={cn(
                       "flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm",
-                      "bg-white/[0.03] border border-white/[0.06]",
-                      "text-slate-300 hover:text-slate-100",
-                      "hover:bg-white/[0.06] hover:border-white/10",
+                      "bg-muted/50 border border-border",
+                      "text-muted-foreground hover:text-foreground",
+                      "hover:bg-muted hover:border-border",
                       "transition-all duration-200",
-                      selectedBoard?.id === board.id && "border-cyan-400/40 bg-cyan-400/10 text-cyan-300"
+                      selectedBoard?.id === board.id && "border-primary/40 bg-primary/10 text-primary"
                     )}
                   >
                     <LayoutGrid className="w-3.5 h-3.5" />
@@ -229,8 +229,8 @@ export function QuickAddDialog({ onClose }: QuickAddDialogProps) {
                     key={i}
                     className={cn(
                       "p-2.5 rounded-xl",
-                      "text-slate-500 hover:text-slate-300",
-                      "hover:bg-white/[0.04]",
+                      "text-muted-foreground hover:text-foreground",
+                      "hover:bg-muted",
                       "transition-all duration-200"
                     )}
                   >
@@ -265,8 +265,8 @@ export function QuickAddDialog({ onClose }: QuickAddDialogProps) {
             animate={{ opacity: 1, x: 0 }}
             className="space-y-2"
           >
-            <p className="text-sm text-slate-400 mb-3">
-              Choose a board for "<span className="text-slate-200">{itemName}</span>"
+            <p className="text-sm text-muted-foreground mb-3">
+              Choose a board for "<span className="text-foreground">{itemName}</span>"
             </p>
             {boards.map((board) => (
               <button
@@ -282,17 +282,17 @@ export function QuickAddDialog({ onClose }: QuickAddDialogProps) {
                 }}
                 className={cn(
                   "w-full flex items-center gap-3 p-3 rounded-xl text-left",
-                  "bg-white/[0.02] border border-transparent",
-                  "hover:bg-white/[0.05] hover:border-white/[0.06]",
+                  "bg-muted/30 border border-transparent",
+                  "hover:bg-muted/60 hover:border-border",
                   "transition-all duration-200 group"
                 )}
               >
-                <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-cyan-400/10">
-                  <LayoutGrid className="w-4 h-4 text-cyan-400" />
+                <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-primary/10">
+                  <LayoutGrid className="w-4 h-4 text-primary" />
                 </div>
                 <div>
-                  <div className="font-medium text-slate-200">{board.name}</div>
-                  <div className="text-xs text-slate-500">
+                  <div className="font-medium text-foreground">{board.name}</div>
+                  <div className="text-xs text-muted-foreground">
                     {board.groups.length} group{board.groups.length !== 1 ? "s" : ""}
                   </div>
                 </div>
@@ -307,8 +307,8 @@ export function QuickAddDialog({ onClose }: QuickAddDialogProps) {
             animate={{ opacity: 1, x: 0 }}
             className="space-y-2"
           >
-            <p className="text-sm text-slate-400 mb-3">
-              Choose a group in <span className="text-slate-200">{selectedBoard.name}</span>
+            <p className="text-sm text-muted-foreground mb-3">
+              Choose a group in <span className="text-foreground">{selectedBoard.name}</span>
             </p>
             {selectedBoard.groups.map((group) => (
               <button
@@ -319,13 +319,13 @@ export function QuickAddDialog({ onClose }: QuickAddDialogProps) {
                 }}
                 className={cn(
                   "w-full flex items-center gap-3 p-3 rounded-xl text-left",
-                  "bg-white/[0.02] border border-transparent",
-                  "hover:bg-white/[0.05] hover:border-white/[0.06]",
+                  "bg-muted/30 border border-transparent",
+                  "hover:bg-muted/60 hover:border-border",
                   "transition-all duration-200"
                 )}
               >
-                <div className="w-2.5 h-2.5 rounded-full bg-cyan-400" />
-                <span className="font-medium text-slate-200">{group.name}</span>
+                <div className="w-2.5 h-2.5 rounded-full bg-primary" />
+                <span className="font-medium text-foreground">{group.name}</span>
               </button>
             ))}
           </motion.div>
@@ -333,8 +333,8 @@ export function QuickAddDialog({ onClose }: QuickAddDialogProps) {
       </div>
 
       {/* Footer hint */}
-      <div className="px-4 py-2.5 border-t border-white/[0.06] bg-white/[0.02]">
-        <div className="flex items-center justify-center gap-6 text-xs text-slate-500">
+      <div className="px-4 py-2.5 border-t border-border/50 bg-muted/30">
+        <div className="flex items-center justify-center gap-6 text-xs text-muted-foreground">
           <span className="flex items-center gap-1.5">
             <kbd className="orbit-kbd">Enter</kbd> to continue
           </span>

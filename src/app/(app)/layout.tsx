@@ -5,6 +5,8 @@ import { CommandPalette } from "@/components/layout/command-palette";
 import { KeyboardShortcutsDialog } from "@/components/layout/keyboard-shortcuts-dialog";
 import { CommandDock } from "@/components/orbit/CommandDock";
 import { WorkspaceProvider } from "@/providers/workspace-provider";
+import { MobileProvider } from "@/providers/mobile-provider";
+import { AppShell } from "@/components/layout/app-shell";
 
 /**
  * App layout - includes sidebar, command dock, and workspace context
@@ -23,13 +25,17 @@ export default async function AppLayout({
 
   return (
     <WorkspaceProvider>
-      <div className="flex h-screen overflow-hidden bg-background">
-        <Sidebar />
-        <main className="flex-1 overflow-auto pb-20">{children}</main>
-        <CommandPalette />
-        <KeyboardShortcutsDialog />
-        <CommandDock />
-      </div>
+      <MobileProvider>
+        <AppShell>
+          <Sidebar />
+          <main className="flex-1 overflow-auto pb-20 lg:pb-20 safe-area-bottom">
+            {children}
+          </main>
+          <CommandPalette />
+          <KeyboardShortcutsDialog />
+          <CommandDock />
+        </AppShell>
+      </MobileProvider>
     </WorkspaceProvider>
   );
 }

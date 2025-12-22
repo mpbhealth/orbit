@@ -2,11 +2,12 @@
 
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { ChevronRight, LayoutGrid, Calendar, Kanban } from "lucide-react";
+import { ChevronRight, LayoutGrid, Calendar, Kanban, Menu, Orbit } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { cn } from "@/lib/utils/cn";
+import { useMobile } from "@/providers/mobile-provider";
 
 interface HeaderProps {
   title?: string;
@@ -20,6 +21,7 @@ interface HeaderProps {
 
 export function Header({ title, breadcrumbs, boardId, workspaceId }: HeaderProps) {
   const pathname = usePathname();
+  const { isMobile, isTablet, toggleSidebar } = useMobile();
 
   // Determine current view for board pages
   const isTableView = pathname.endsWith(boardId || "") || pathname.endsWith("/");
@@ -47,26 +49,68 @@ export function Header({ title, breadcrumbs, boardId, workspaceId }: HeaderProps
     },
   ] : [];
 
+  // Truncate breadcrumbs on mobile - show only last 2
+  const displayBreadcrumbs = breadcrumbs && isMobile 
+    ? breadcrumbs.slice(-2) 
+    : breadcrumbs;
+
   return (
-    <header className="flex h-14 items-center justify-between border-b bg-card px-6">
-      <div className="flex items-center gap-2">
+    <header className={cn(
+      "flex h-14 items-center justify-between border-b bg-card",
+      "px-3 sm:px-4 lg:px-6",
+      "safe-area-top"
+    )}>
+      <div className="flex items-center gap-2 min-w-0 flex-1">
+        {/* Hamburger menu for mobile */}
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={toggleSidebar}
+          className="h-10 w-10 flex-shrink-0 lg:hidden"
+          aria-label="Toggle menu"
+        >
+          <Menu className="h-5 w-5" />
+        </Button>
+
+        {/* Mobile logo (shown when no breadcrumbs) */}
+        {isMobile && !breadcrumbs && !title && (
+          <div className="flex items-center gap-2 lg:hidden">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <Orbit className="h-4 w-4" />
+            </div>
+            <span className="font-semibold">Orbit</span>
+          </div>
+        )}
+
         {/* Breadcrumbs */}
-        {breadcrumbs && breadcrumbs.length > 0 && (
-          <nav className="flex items-center gap-1 text-sm">
-            {breadcrumbs.map((crumb, index) => (
-              <div key={index} className="flex items-center gap-1">
+        {displayBreadcrumbs && displayBreadcrumbs.length > 0 && (
+          <nav className="flex items-center gap-1 text-sm min-w-0 overflow-hidden">
+            {/* Show ellipsis on mobile if we truncated */}
+            {isMobile && breadcrumbs && breadcrumbs.length > 2 && (
+              <>
+                <span className="text-muted-foreground">...</span>
+                <ChevronRight className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+              </>
+            )}
+            {displayBreadcrumbs.map((crumb, index) => (
+              <div key={index} className="flex items-center gap-1 min-w-0">
                 {index > 0 && (
-                  <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                  <ChevronRight className="h-4 w-4 text-muted-foreground flex-shrink-0" />
                 )}
                 {crumb.href ? (
                   <Link
                     href={crumb.href}
-                    className="text-muted-foreground hover:text-foreground transition-colors"
+                    className={cn(
+                      "text-muted-foreground hover:text-foreground transition-colors",
+                      "truncate max-w-[100px] sm:max-w-[150px] lg:max-w-none"
+                    )}
                   >
                     {crumb.label}
                   </Link>
                 ) : (
-                  <span className="font-medium">{crumb.label}</span>
+                  <span className="font-medium truncate max-w-[120px] sm:max-w-[200px] lg:max-w-none">
+                    {crumb.label}
+                  </span>
                 )}
               </div>
             ))}
@@ -75,32 +119,37 @@ export function Header({ title, breadcrumbs, boardId, workspaceId }: HeaderProps
 
         {/* Title (if no breadcrumbs) */}
         {!breadcrumbs && title && (
-          <h1 className="text-lg font-semibold">{title}</h1>
+          <h1 className="text-lg font-semibold truncate">{title}</h1>
         )}
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
         {/* View switcher for board pages */}
         {viewLinks.length > 0 && (
           <>
-            <div className="flex items-center rounded-lg border bg-muted/50 p-1">
+            <div className={cn(
+              "flex items-center rounded-lg border bg-muted/50 p-0.5 sm:p-1"
+            )}>
               {viewLinks.map((link) => (
                 <Link key={link.href} href={link.href}>
                   <Button
                     variant={link.active ? "secondary" : "ghost"}
                     size="sm"
                     className={cn(
-                      "gap-2",
+                      "h-8 sm:h-9",
+                      "px-2 sm:px-3",
+                      "gap-1 sm:gap-2",
                       link.active && "bg-background shadow-sm"
                     )}
                   >
                     <link.icon className="h-4 w-4" />
-                    {link.label}
+                    {/* Hide label on small screens */}
+                    <span className="hidden sm:inline">{link.label}</span>
                   </Button>
                 </Link>
               ))}
             </div>
-            <Separator orientation="vertical" className="h-6" />
+            <Separator orientation="vertical" className="h-6 hidden sm:block" />
           </>
         )}
 
@@ -111,3 +160,33 @@ export function Header({ title, breadcrumbs, boardId, workspaceId }: HeaderProps
   );
 }
 
+// Mobile-specific header for pages that need it
+export function MobileHeader({ 
+  title, 
+  showBack = false,
+  onBack 
+}: { 
+  title: string; 
+  showBack?: boolean;
+  onBack?: () => void;
+}) {
+  const { toggleSidebar } = useMobile();
+
+  return (
+    <header className={cn(
+      "flex h-14 items-center gap-3 border-b bg-card px-3",
+      "safe-area-top lg:hidden"
+    )}>
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={showBack ? onBack : toggleSidebar}
+        className="h-10 w-10"
+        aria-label={showBack ? "Go back" : "Toggle menu"}
+      >
+        <Menu className="h-5 w-5" />
+      </Button>
+      <h1 className="text-lg font-semibold truncate">{title}</h1>
+    </header>
+  );
+}

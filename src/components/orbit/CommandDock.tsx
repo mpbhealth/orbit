@@ -11,26 +11,34 @@ import {
   Sparkles,
   Search,
   Focus,
-  Timer,
-  Mic,
   Rocket,
   Briefcase,
   Home,
+  Inbox,
+  MoreHorizontal,
+  LayoutGrid,
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { useWorkspace } from "@/providers/workspace-provider";
 import { useUser } from "@/providers/supabase-provider";
+import { useIsMobile } from "@/providers/mobile-provider";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { QuickAddDialog } from "./QuickAddDialog";
 import { FocusModePanel } from "./FocusModePanel";
 import { AICopilotPanel } from "./AICopilotPanel";
 import { SlashCommandInput } from "./SlashCommandInput";
 import { QuicklinksPanel } from "./QuicklinksPanel";
+import { QueuesPanel } from "./QueuesPanel";
 
 export interface DockAction {
   id: string;
@@ -40,15 +48,18 @@ export interface DockAction {
   glow?: "cyan" | "violet" | "emerald" | "amber" | "rose";
   badge?: number;
   onClick?: () => void;
+  mobileNav?: boolean; // Show in mobile bottom nav
 }
 
 const defaultDockActions: DockAction[] = [
-  { id: "station", icon: Home, label: "Station", shortcut: "G S", glow: "cyan" },
-  { id: "quick-add", icon: Plus, label: "Quick Add", shortcut: "N", glow: "emerald" },
+  { id: "station", icon: Home, label: "Station", shortcut: "G S", glow: "cyan", mobileNav: true },
+  { id: "quick-add", icon: Plus, label: "Quick Add", shortcut: "N", glow: "emerald", mobileNav: true },
+  { id: "queues", icon: Inbox, label: "Queues", shortcut: "Q", glow: "amber" },
   { id: "quicklinks", icon: Rocket, label: "Quicklinks", shortcut: "G Q", glow: "violet" },
   { id: "message", icon: MessageSquare, label: "Messages", shortcut: "M", glow: "cyan" },
-  { id: "inbox", icon: AtSign, label: "Mentions", shortcut: "I", glow: "amber" },
-  { id: "my-work", icon: Briefcase, label: "My Work", shortcut: "G W", glow: "cyan" },
+  { id: "inbox", icon: AtSign, label: "Mentions", shortcut: "I", glow: "amber", mobileNav: true },
+  { id: "my-work", icon: Briefcase, label: "My Work", shortcut: "G W", glow: "cyan", mobileNav: true },
+  { id: "boards", icon: LayoutGrid, label: "Boards", glow: "violet", mobileNav: true },
   { id: "automations", icon: Zap, label: "Automations", shortcut: "A", glow: "violet" },
   { id: "ai-copilot", icon: Sparkles, label: "AI Copilot", shortcut: "⌥⌘K", glow: "violet" },
   { id: "search", icon: Search, label: "Search", shortcut: "⌘K", glow: "cyan" },
@@ -60,9 +71,11 @@ export function CommandDock() {
   const pathname = usePathname();
   const { currentWorkspace } = useWorkspace();
   const { user } = useUser();
+  const isMobile = useIsMobile();
   
   const [activePanel, setActivePanel] = useState<string | null>(null);
   const [showSlashCommand, setShowSlashCommand] = useState(false);
+  const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [mentionCount, setMentionCount] = useState(0);
   const [dockActions, setDockActions] = useState<DockAction[]>(defaultDockActions);
   
@@ -70,18 +83,25 @@ export function CommandDock() {
 
   // Get current page to highlight active action
   const getActiveAction = () => {
-    if (!currentWorkspace) return null;
+    if (!currentWorkspace) {
+      if (pathname.includes("/my-work")) return "my-work";
+      if (pathname.includes("/notifications")) return "inbox";
+      return null;
+    }
     if (pathname.includes("/station")) return "station";
     if (pathname.includes("/quicklinks")) return "quicklinks";
     if (pathname.includes("/messages")) return "message";
     if (pathname.includes("/my-work")) return "my-work";
+    if (pathname.includes("/boards")) return "boards";
     return null;
   };
 
   const activeAction = getActiveAction();
 
-  // Handle keyboard shortcuts
+  // Handle keyboard shortcuts (desktop only)
   useEffect(() => {
+    if (isMobile) return;
+
     const handleKeyDown = (e: KeyboardEvent) => {
       // Cmd+K or Ctrl+K - Open command palette
       if ((e.metaKey || e.ctrlKey) && e.key === "k" && !e.shiftKey && !e.altKey) {
@@ -107,7 +127,6 @@ export function CommandDock() {
       // G shortcuts (go to)
       if (e.key === "g" && !isInputElement(e.target as Element)) {
         e.preventDefault();
-        // Wait for next key
         const handleSecondKey = (e2: KeyboardEvent) => {
           document.removeEventListener("keydown", handleSecondKey);
           if (e2.key === "s" && currentWorkspace) {
@@ -141,7 +160,7 @@ export function CommandDock() {
 
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [currentWorkspace, router, activePanel, showSlashCommand]);
+  }, [currentWorkspace, router, activePanel, showSlashCommand, isMobile]);
 
   const isInputElement = (element: Element) => {
     const tagName = element.tagName.toLowerCase();
@@ -153,6 +172,8 @@ export function CommandDock() {
   };
 
   const handleDockAction = useCallback((actionId: string) => {
+    setShowMoreMenu(false);
+    
     switch (actionId) {
       case "station":
         if (currentWorkspace) {
@@ -161,6 +182,9 @@ export function CommandDock() {
         break;
       case "quick-add":
         setActivePanel(activePanel === "quick-add" ? null : "quick-add");
+        break;
+      case "queues":
+        setActivePanel(activePanel === "queues" ? null : "queues");
         break;
       case "quicklinks":
         setActivePanel(activePanel === "quicklinks" ? null : "quicklinks");
@@ -176,6 +200,11 @@ export function CommandDock() {
       case "my-work":
         router.push("/my-work");
         break;
+      case "boards":
+        if (currentWorkspace) {
+          router.push(`/workspaces/${currentWorkspace.id}/boards`);
+        }
+        break;
       case "automations":
         if (currentWorkspace) {
           router.push(`/workspaces/${currentWorkspace.id}/automations`);
@@ -185,24 +214,16 @@ export function CommandDock() {
         setActivePanel(activePanel === "ai-copilot" ? null : "ai-copilot");
         break;
       case "search":
-        // Trigger the command palette (dispatch custom event)
         document.dispatchEvent(new CustomEvent("open-command-palette"));
         break;
       case "focus":
         setActivePanel(activePanel === "focus" ? null : "focus");
-        break;
-      case "timer":
-        setActivePanel(activePanel === "timer" ? null : "timer");
-        break;
-      case "recorder":
-        // TODO: Implement voice note recording
         break;
     }
   }, [activePanel, currentWorkspace, router]);
 
   // Update mention count from notifications (mock for now)
   useEffect(() => {
-    // This would fetch from notifications table
     setMentionCount(3);
   }, []);
 
@@ -217,6 +238,114 @@ export function CommandDock() {
 
   if (!user) return null;
 
+  // Mobile bottom navigation
+  if (isMobile) {
+    const mobileNavActions = dockActions.filter(a => a.mobileNav);
+    const moreActions = dockActions.filter(a => !a.mobileNav);
+
+    return (
+      <>
+        {/* Active Panel - Full screen on mobile */}
+        <AnimatePresence>
+          {activePanel && (
+            <motion.div
+              initial={{ opacity: 0, y: "100%" }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: "100%" }}
+              transition={{ type: "spring", stiffness: 300, damping: 30 }}
+              className="fixed inset-0 z-50 bg-background"
+            >
+              {activePanel === "quick-add" && (
+                <QuickAddDialog onClose={() => setActivePanel(null)} />
+              )}
+              {activePanel === "quicklinks" && currentWorkspace && (
+                <QuicklinksPanel 
+                  workspaceId={currentWorkspace.id}
+                  onClose={() => setActivePanel(null)}
+                />
+              )}
+              {activePanel === "queues" && currentWorkspace && (
+                <QueuesPanel
+                  workspaceId={currentWorkspace.id}
+                  onClose={() => setActivePanel(null)}
+                />
+              )}
+              {activePanel === "focus" && (
+                <FocusModePanel onClose={() => setActivePanel(null)} />
+              )}
+              {activePanel === "ai-copilot" && (
+                <AICopilotPanel onClose={() => setActivePanel(null)} />
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Mobile Bottom Nav */}
+        <nav className={cn(
+          "fixed bottom-0 left-0 right-0 z-40",
+          "flex items-stretch justify-around",
+          "bg-card/95 backdrop-blur-xl border-t",
+          "safe-area-bottom"
+        )}>
+          {mobileNavActions.map((action) => (
+            <MobileNavItem
+              key={action.id}
+              action={action}
+              isActive={activeAction === action.id}
+              onClick={() => handleDockAction(action.id)}
+            />
+          ))}
+          
+          {/* More menu */}
+          <Popover open={showMoreMenu} onOpenChange={setShowMoreMenu}>
+            <PopoverTrigger asChild>
+              <button
+                className={cn(
+                  "flex flex-col items-center justify-center gap-1",
+                  "flex-1 py-2 px-1 min-h-[60px]",
+                  "text-muted-foreground",
+                  "active:bg-muted/50 transition-colors"
+                )}
+              >
+                <MoreHorizontal className="w-6 h-6" />
+                <span className="text-[10px] font-medium">More</span>
+              </button>
+            </PopoverTrigger>
+            <PopoverContent
+              side="top"
+              align="end"
+              className="w-56 p-2 mb-2"
+            >
+              <div className="grid gap-1">
+                {moreActions.map((action) => (
+                  <button
+                    key={action.id}
+                    onClick={() => handleDockAction(action.id)}
+                    className={cn(
+                      "flex items-center gap-3 w-full px-3 py-2.5 rounded-lg",
+                      "text-sm text-left",
+                      "hover:bg-muted transition-colors",
+                      "min-h-[44px]"
+                    )}
+                  >
+                    <action.icon className="w-5 h-5 text-muted-foreground" />
+                    <span>{action.label}</span>
+                    {action.badge && action.badge > 0 && (
+                      <span className="ml-auto text-xs bg-rose-500 text-white px-1.5 py-0.5 rounded-full">
+                        {action.badge}
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            </PopoverContent>
+          </Popover>
+        </nav>
+      </>
+    );
+  }
+
+  // Desktop dock
   return (
     <TooltipProvider>
       <div className="fixed bottom-0 left-0 right-0 z-50 flex justify-center pointer-events-none pb-4">
@@ -252,6 +381,12 @@ export function CommandDock() {
                   onClose={() => setActivePanel(null)} 
                 />
               )}
+              {activePanel === "queues" && currentWorkspace && (
+                <QueuesPanel
+                  workspaceId={currentWorkspace.id}
+                  onClose={() => setActivePanel(null)}
+                />
+              )}
               {activePanel === "focus" && (
                 <FocusModePanel onClose={() => setActivePanel(null)} />
               )}
@@ -269,15 +404,12 @@ export function CommandDock() {
           animate={{ y: 0 }}
           className="pointer-events-auto"
         >
-          {/* Dock Container with Orbit styling */}
           <div className={cn(
             "relative flex items-center gap-1 px-3 py-2.5",
             "orbit-dock orbit-dock-gradient orbit-noise"
           )}>
-            {/* Inner glow accent line */}
             <div className="absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-cyan-400/30 to-transparent" />
             
-            {/* Dock Actions */}
             <div className="flex items-center gap-1">
               {dockActions.map((action, index) => (
                 <DockItem
@@ -290,10 +422,8 @@ export function CommandDock() {
               ))}
             </div>
 
-            {/* Separator */}
             <div className="w-px h-8 orbit-divider mx-2" />
 
-            {/* Command hint button */}
             <Tooltip>
               <TooltipTrigger asChild>
                 <motion.button
@@ -302,21 +432,18 @@ export function CommandDock() {
                   onClick={() => setShowSlashCommand(true)}
                   className={cn(
                     "flex items-center gap-2 px-3.5 py-2 rounded-xl",
-                    "text-sm text-slate-400 hover:text-slate-200",
-                    "bg-white/[0.03] hover:bg-white/[0.06]",
-                    "border border-white/[0.06] hover:border-white/10",
+                    "text-sm text-muted-foreground hover:text-foreground",
+                    "bg-muted/30 hover:bg-muted/50",
+                    "border border-border/50 hover:border-border",
                     "transition-all duration-200"
                   )}
                 >
-                  <span className="font-mono text-cyan-400/80">/</span>
+                  <span className="font-mono text-primary/80">/</span>
                   <span className="hidden sm:inline font-medium">command</span>
                 </motion.button>
               </TooltipTrigger>
-              <TooltipContent 
-                side="top" 
-                className="orbit-panel-elevated px-3 py-2"
-              >
-                <p className="flex items-center gap-2 text-sm">
+              <TooltipContent side="top" className="orbit-panel-elevated px-3 py-2">
+                <p className="flex items-center gap-2 text-sm text-foreground">
                   Press <kbd className="orbit-kbd">/</kbd> for quick commands
                 </p>
               </TooltipContent>
@@ -325,6 +452,71 @@ export function CommandDock() {
         </motion.div>
       </div>
     </TooltipProvider>
+  );
+}
+
+interface MobileNavItemProps {
+  action: DockAction;
+  isActive: boolean;
+  onClick: () => void;
+}
+
+function MobileNavItem({ action, isActive, onClick }: MobileNavItemProps) {
+  const Icon = action.icon;
+  
+  const activeColorClass: Record<string, string> = {
+    cyan: "text-cyan-500",
+    violet: "text-violet-500",
+    emerald: "text-emerald-500",
+    amber: "text-amber-500",
+    rose: "text-rose-500",
+  };
+
+  return (
+    <button
+      onClick={onClick}
+      className={cn(
+        "flex flex-col items-center justify-center gap-1",
+        "flex-1 py-2 px-1 min-h-[60px]",
+        "relative",
+        "active:bg-muted/50 transition-colors",
+        isActive 
+          ? action.glow ? activeColorClass[action.glow] : "text-primary"
+          : "text-muted-foreground"
+      )}
+    >
+      <div className="relative">
+        <Icon className="w-6 h-6" />
+        {action.badge && action.badge > 0 && (
+          <span className={cn(
+            "absolute -top-1 -right-2",
+            "flex items-center justify-center",
+            "min-w-[16px] h-[16px] px-1",
+            "text-[9px] font-bold text-white",
+            "bg-rose-500 rounded-full"
+          )}>
+            {action.badge > 99 ? "99+" : action.badge}
+          </span>
+        )}
+      </div>
+      <span className="text-[10px] font-medium">{action.label}</span>
+      
+      {/* Active indicator */}
+      {isActive && (
+        <motion.div
+          layoutId="mobile-nav-indicator"
+          className={cn(
+            "absolute top-0 left-1/2 -translate-x-1/2 w-8 h-0.5 rounded-full",
+            action.glow === "cyan" && "bg-cyan-500",
+            action.glow === "violet" && "bg-violet-500",
+            action.glow === "emerald" && "bg-emerald-500",
+            action.glow === "amber" && "bg-amber-500",
+            action.glow === "rose" && "bg-rose-500",
+            !action.glow && "bg-primary"
+          )}
+        />
+      )}
+    </button>
   );
 }
 
@@ -372,7 +564,7 @@ function DockItem({ action, isActive, onClick }: DockItemProps) {
           className={cn(
             "orbit-dock-item",
             "relative flex items-center justify-center w-11 h-11 rounded-xl",
-            "text-slate-400 border border-transparent",
+            "text-muted-foreground border border-transparent",
             "transition-all duration-200",
             action.glow && glowClasses[action.glow],
             action.glow && glowEffects[action.glow],
@@ -381,7 +573,6 @@ function DockItem({ action, isActive, onClick }: DockItemProps) {
         >
           <Icon className="w-5 h-5" strokeWidth={1.75} />
           
-          {/* Badge */}
           {action.badge && action.badge > 0 && (
             <motion.span 
               initial={{ scale: 0 }}
@@ -399,7 +590,6 @@ function DockItem({ action, isActive, onClick }: DockItemProps) {
             </motion.span>
           )}
           
-          {/* Active indicator dot */}
           {isActive && (
             <motion.div
               layoutId="dock-active-indicator"
@@ -410,22 +600,17 @@ function DockItem({ action, isActive, onClick }: DockItemProps) {
                 action.glow === "emerald" && "bg-emerald-400",
                 action.glow === "amber" && "bg-amber-400",
                 action.glow === "rose" && "bg-rose-400",
-                !action.glow && "bg-cyan-400"
+                !action.glow && "bg-primary"
               )}
             />
           )}
         </motion.button>
       </TooltipTrigger>
-      <TooltipContent 
-        side="top" 
-        className="orbit-panel-elevated px-3 py-2"
-      >
+      <TooltipContent side="top" className="orbit-panel-elevated px-3 py-2">
         <div className="flex items-center gap-3">
-          <span className="text-sm font-medium text-slate-200">{action.label}</span>
+          <span className="text-sm font-medium text-foreground">{action.label}</span>
           {action.shortcut && (
-            <kbd className="orbit-kbd">
-              {action.shortcut}
-            </kbd>
+            <kbd className="orbit-kbd">{action.shortcut}</kbd>
           )}
         </div>
       </TooltipContent>

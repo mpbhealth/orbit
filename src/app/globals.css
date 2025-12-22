@@ -12,48 +12,51 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    --background: 210 20% 98%;       /* warm off-white */
+    --foreground: 222.2 47% 11.2%;   /* darker text for better contrast */
 
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card: 0 0% 99%;                /* slightly off-white */
+    --card-foreground: 222.2 47% 11.2%;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
+    --popover: 0 0% 99%;
+    --popover-foreground: 222.2 47% 11.2%;
 
-    --primary: 199 89% 48%;          /* cyan */
+    --primary: 199 89% 42%;          /* slightly darker cyan for light mode */
     --primary-foreground: 210 40% 98%;
 
-    --secondary: 252 83% 57%;        /* violet */
+    --secondary: 252 83% 52%;        /* slightly darker violet for light mode */
     --secondary-foreground: 210 40% 98%;
 
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --muted: 210 30% 94%;
+    --muted-foreground: 215.4 20% 35%;  /* much darker for better contrast (was 46.9%) */
 
-    --accent: 199 89% 48%;
+    --accent: 199 89% 42%;
     --accent-foreground: 210 40% 98%;
 
-    --destructive: 346 87% 55%;
+    --destructive: 346 87% 48%;
     --destructive-foreground: 210 40% 98%;
 
-    --success: 142 76% 36%;
+    --success: 142 76% 32%;
     --success-foreground: 210 40% 98%;
 
-    --warning: 38 92% 50%;
-    --warning-foreground: 222.2 84% 4.9%;
+    --warning: 38 92% 45%;
+    --warning-foreground: 222.2 47% 11.2%;
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 199 89% 48%;
+    --border: 214.3 25% 85%;         /* slightly darker border */
+    --input: 214.3 25% 85%;
+    --ring: 199 89% 42%;
 
     --radius: 1rem;
     
-    /* Orbit Command OS specific */
-    --orbit-glow: 199 89% 60%;
-    --orbit-surface: 0 0% 98%;
-    --orbit-glass: 0 0% 100% / 0.7;
-    --orbit-cyan: 199 89% 58%;
-    --orbit-violet: 252 83% 66%;
+    /* Orbit Command OS specific - light mode */
+    --orbit-glow: 199 89% 45%;
+    --orbit-surface: 210 20% 97%;
+    --orbit-glass: 0 0% 100% / 0.85;
+    --orbit-cyan: 199 89% 42%;
+    --orbit-violet: 252 83% 52%;
+    --orbit-text-primary: 222.2 47% 11.2%;
+    --orbit-text-secondary: 215.4 20% 35%;
+    --orbit-text-tertiary: 215.4 15% 50%;
   }
 
   .dark {
@@ -87,14 +90,17 @@
     --warning: 38 92% 60%;
     --warning-foreground: 222 47% 6%;
 
-    --border: 0 0% 100% / 0.10;      /* white/10 */
-    --input: 0 0% 100% / 0.10;
+    --border: 0 0% 100% / 0.12;      /* white/12 - slightly more visible */
+    --input: 0 0% 100% / 0.12;
     --ring: 199 89% 58%;
     
     /* Orbit Command OS dark specific */
     --orbit-glow: 199 89% 50%;
     --orbit-surface: 222.2 84% 6%;
     --orbit-glass: 222.2 84% 8% / 0.8;
+    --orbit-text-primary: 210 40% 98%;
+    --orbit-text-secondary: 215 20% 75%;
+    --orbit-text-tertiary: 215 15% 55%;
   }
 }
 
@@ -161,7 +167,7 @@
 
 /* === GRADIENTS === */
 
-/* Orbit Aurora - hero panels, dock backdrop */
+/* Orbit Aurora - hero panels, dock backdrop (dark mode default) */
 .orbit-aurora {
   background: linear-gradient(135deg, 
     rgba(34, 211, 238, 0.20) 0%, 
@@ -170,12 +176,30 @@
   );
 }
 
-/* Dock Glow - the signature dock gradient */
+/* Light mode aurora - subtle warm gradient */
+:root .orbit-aurora {
+  background: linear-gradient(135deg, 
+    rgba(6, 182, 212, 0.12) 0%, 
+    hsl(210 20% 97%) 50%, 
+    rgba(139, 92, 246, 0.10) 100%
+  );
+}
+
+/* Dock Glow - the signature dock gradient (dark mode default) */
 .orbit-dock-gradient {
   background: linear-gradient(90deg, 
     rgba(34, 211, 238, 0.15) 0%, 
     rgba(30, 41, 59, 0.40) 50%, 
     rgba(167, 139, 250, 0.15) 100%
+  );
+}
+
+/* Light mode dock gradient */
+:root .orbit-dock-gradient {
+  background: linear-gradient(90deg, 
+    rgba(6, 182, 212, 0.08) 0%, 
+    rgba(255, 255, 255, 0.60) 50%, 
+    rgba(139, 92, 246, 0.08) 100%
   );
 }
 
@@ -187,11 +211,26 @@
   );
 }
 
+:root .orbit-active-glow {
+  background: linear-gradient(180deg, 
+    rgba(6, 182, 212, 0.12) 0%, 
+    rgba(139, 92, 246, 0.08) 100%
+  );
+}
+
 /* Subtle Divider Glow */
 .orbit-divider {
   background: linear-gradient(90deg, 
     transparent 0%, 
     rgba(255, 255, 255, 0.10) 50%, 
+    transparent 100%
+  );
+}
+
+:root .orbit-divider {
+  background: linear-gradient(90deg, 
+    transparent 0%, 
+    rgba(0, 0, 0, 0.08) 50%, 
     transparent 100%
   );
 }
@@ -253,9 +292,10 @@
 
 /* === BUTTONS === */
 
-/* Primary button (cyan) */
+/* Primary button (cyan) - dark mode default */
 .orbit-btn-primary {
-  @apply rounded-xl border text-slate-100 transition-all duration-200;
+  @apply rounded-xl border transition-all duration-200;
+  color: hsl(var(--foreground));
   background: rgba(34, 211, 238, 0.15);
   border-color: rgba(103, 232, 249, 0.20);
   box-shadow: 
@@ -269,9 +309,23 @@
   transform: translateY(-1px);
 }
 
-/* Secondary button (violet) */
+/* Light mode primary button */
+:root .orbit-btn-primary {
+  color: hsl(199 89% 32%);
+  background: rgba(6, 182, 212, 0.12);
+  border-color: rgba(6, 182, 212, 0.25);
+  box-shadow: 0 4px 20px rgba(6, 182, 212, 0.12);
+}
+
+:root .orbit-btn-primary:hover {
+  background: rgba(6, 182, 212, 0.20);
+  border-color: rgba(6, 182, 212, 0.40);
+}
+
+/* Secondary button (violet) - dark mode default */
 .orbit-btn-secondary {
-  @apply rounded-xl border text-slate-100 transition-all duration-200;
+  @apply rounded-xl border transition-all duration-200;
+  color: hsl(var(--foreground));
   background: rgba(167, 139, 250, 0.15);
   border-color: rgba(196, 181, 253, 0.20);
 }
@@ -282,15 +336,40 @@
   transform: translateY(-1px);
 }
 
-/* Ghost button */
+/* Light mode secondary button */
+:root .orbit-btn-secondary {
+  color: hsl(252 83% 42%);
+  background: rgba(139, 92, 246, 0.12);
+  border-color: rgba(139, 92, 246, 0.25);
+}
+
+:root .orbit-btn-secondary:hover {
+  background: rgba(139, 92, 246, 0.20);
+  border-color: rgba(139, 92, 246, 0.40);
+}
+
+/* Ghost button - dark mode default */
 .orbit-btn-ghost {
-  @apply rounded-xl border border-transparent text-slate-300 transition-all duration-200;
+  @apply rounded-xl border border-transparent transition-all duration-200;
+  color: hsl(var(--muted-foreground));
   background: transparent;
 }
 
 .orbit-btn-ghost:hover {
   background: rgba(255, 255, 255, 0.05);
   border-color: rgba(255, 255, 255, 0.10);
+  color: hsl(var(--foreground));
+}
+
+/* Light mode ghost button */
+:root .orbit-btn-ghost {
+  color: hsl(var(--muted-foreground));
+}
+
+:root .orbit-btn-ghost:hover {
+  background: rgba(0, 0, 0, 0.04);
+  border-color: rgba(0, 0, 0, 0.08);
+  color: hsl(var(--foreground));
 }
 
 /* === INPUTS === */
@@ -469,6 +548,7 @@
 
 /* === BADGES === */
 
+/* Dark mode default */
 .orbit-badge {
   @apply inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium;
   background: rgba(255, 255, 255, 0.05);
@@ -506,22 +586,76 @@
   color: #fda4af;
 }
 
+/* Light mode badges */
+:root .orbit-badge {
+  background: rgba(0, 0, 0, 0.04);
+  border-color: rgba(0, 0, 0, 0.08);
+  color: #475569;
+}
+
+:root .orbit-badge-cyan {
+  background: rgba(6, 182, 212, 0.12);
+  border-color: rgba(6, 182, 212, 0.25);
+  color: #0e7490;
+}
+
+:root .orbit-badge-violet {
+  background: rgba(139, 92, 246, 0.12);
+  border-color: rgba(139, 92, 246, 0.25);
+  color: #6d28d9;
+}
+
+:root .orbit-badge-emerald {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.25);
+  color: #047857;
+}
+
+:root .orbit-badge-amber {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.25);
+  color: #b45309;
+}
+
+:root .orbit-badge-rose {
+  background: rgba(244, 63, 94, 0.12);
+  border-color: rgba(244, 63, 94, 0.25);
+  color: #be123c;
+}
+
 /* === TABS === */
 
+/* Dark mode default */
 .orbit-tab {
   @apply px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200;
-  color: #94a3b8;
+  color: hsl(var(--muted-foreground));
 }
 
 .orbit-tab:hover {
   background: rgba(255, 255, 255, 0.05);
-  color: #e2e8f0;
+  color: hsl(var(--foreground));
 }
 
 .orbit-tab-active {
   background: rgba(34, 211, 238, 0.10);
   border: 1px solid rgba(103, 232, 249, 0.20);
   color: #67e8f9;
+}
+
+/* Light mode tabs */
+:root .orbit-tab {
+  color: hsl(var(--muted-foreground));
+}
+
+:root .orbit-tab:hover {
+  background: rgba(0, 0, 0, 0.04);
+  color: hsl(var(--foreground));
+}
+
+:root .orbit-tab-active {
+  background: rgba(6, 182, 212, 0.10);
+  border: 1px solid rgba(6, 182, 212, 0.25);
+  color: #0e7490;
 }
 
 /* === KEYBOARD SHORTCUTS === */
@@ -611,6 +745,7 @@ kbd.orbit-kbd {
 
 /* === SCROLLBAR ORBIT STYLE === */
 
+/* Dark mode scrollbar */
 .orbit-scrollbar::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -629,6 +764,15 @@ kbd.orbit-kbd {
   background: rgba(255, 255, 255, 0.20);
 }
 
+/* Light mode scrollbar */
+:root .orbit-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.12);
+}
+
+:root .orbit-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.20);
+}
+
 /* === NOISE TEXTURE OVERLAY === */
 
 .orbit-noise::before {
@@ -645,7 +789,7 @@ kbd.orbit-kbd {
    STARSHIP STATION STYLES
    ============================================================================ */
 
-/* Station Zone Cards */
+/* Station Zone Cards - dark mode default */
 .station-zone {
   @apply rounded-2xl border border-white/10 overflow-hidden;
   background: rgba(30, 41, 59, 0.25);
@@ -658,7 +802,19 @@ kbd.orbit-kbd {
   background: rgba(255, 255, 255, 0.02);
 }
 
-/* Mission Briefing Card */
+/* Light mode station zone */
+:root .station-zone {
+  border-color: rgba(0, 0, 0, 0.08);
+  background: rgba(255, 255, 255, 0.70);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+}
+
+:root .station-zone-header {
+  border-color: rgba(0, 0, 0, 0.05);
+  background: rgba(0, 0, 0, 0.02);
+}
+
+/* Mission Briefing Card - dark mode default */
 .briefing-card {
   @apply relative overflow-hidden rounded-xl border;
   background: linear-gradient(135deg, rgba(34, 211, 238, 0.05) 0%, rgba(30, 41, 59, 0.3) 50%, rgba(167, 139, 250, 0.05) 100%);
@@ -671,7 +827,14 @@ kbd.orbit-kbd {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.02) 0%, transparent 100%);
 }
 
-/* Quicklink Planet Tile */
+/* Light mode briefing card */
+:root .briefing-card {
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.08) 0%, rgba(255, 255, 255, 0.8) 50%, rgba(139, 92, 246, 0.06) 100%);
+  border-color: rgba(6, 182, 212, 0.20);
+  box-shadow: 0 4px 20px rgba(6, 182, 212, 0.08);
+}
+
+/* Quicklink Planet Tile - dark mode default */
 .planet-tile {
   @apply relative rounded-xl border transition-all duration-300;
   background: rgba(30, 41, 59, 0.35);
@@ -682,6 +845,18 @@ kbd.orbit-kbd {
   transform: translateY(-4px) scale(1.02);
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
   border-color: rgba(255, 255, 255, 0.15);
+}
+
+/* Light mode planet tile */
+:root .planet-tile {
+  background: rgba(255, 255, 255, 0.80);
+  border-color: rgba(0, 0, 0, 0.06);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+}
+
+:root .planet-tile:hover {
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.12);
+  border-color: rgba(0, 0, 0, 0.10);
 }
 
 /* Warp animation */
@@ -714,7 +889,7 @@ kbd.orbit-kbd {
   animation: twinkle 2s ease-in-out infinite;
 }
 
-/* Console strip item */
+/* Console strip item - dark mode default */
 .console-item {
   @apply flex items-start gap-3 p-3 rounded-lg transition-all;
   background: rgba(255, 255, 255, 0.02);
@@ -733,6 +908,15 @@ kbd.orbit-kbd {
   border-left-color: theme('colors.amber.500');
 }
 
+/* Light mode console item */
+:root .console-item {
+  background: rgba(0, 0, 0, 0.02);
+}
+
+:root .console-item:hover {
+  background: rgba(0, 0, 0, 0.04);
+}
+
 /* Broadcast banner */
 .broadcast-banner {
   @apply relative overflow-hidden rounded-xl border;
@@ -748,7 +932,20 @@ kbd.orbit-kbd {
   }
 }
 
-/* Role template cards */
+:root .broadcast-banner {
+  animation: broadcast-glow-light 3s ease-in-out infinite;
+}
+
+@keyframes broadcast-glow-light {
+  0%, 100% {
+    box-shadow: 0 0 20px rgba(6, 182, 212, 0.08);
+  }
+  50% {
+    box-shadow: 0 0 30px rgba(6, 182, 212, 0.15);
+  }
+}
+
+/* Role template cards - dark mode default */
 .role-template-card {
   @apply relative overflow-hidden rounded-xl border border-white/10 p-6 text-center;
   background: rgba(30, 41, 59, 0.25);
@@ -764,6 +961,22 @@ kbd.orbit-kbd {
 .role-template-card.selected {
   border-color: rgba(34, 211, 238, 0.5);
   box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.3), 0 20px 40px rgba(34, 211, 238, 0.1);
+}
+
+/* Light mode role template cards */
+:root .role-template-card {
+  border-color: rgba(0, 0, 0, 0.08);
+  background: rgba(255, 255, 255, 0.80);
+}
+
+:root .role-template-card:hover {
+  border-color: rgba(0, 0, 0, 0.12);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.10);
+}
+
+:root .role-template-card.selected {
+  border-color: rgba(6, 182, 212, 0.5);
+  box-shadow: 0 0 0 1px rgba(6, 182, 212, 0.3), 0 20px 40px rgba(6, 182, 212, 0.08);
 }
 
 /* Orbit ring animation */
@@ -784,4 +997,387 @@ kbd.orbit-kbd {
 
 .float-animation {
   animation: float 3s ease-in-out infinite;
+}
+
+/* ============================================================================
+   THEME-AWARE UTILITY CLASSES
+   These provide semantic colors that adapt to light/dark mode
+   ============================================================================ */
+
+/* Text utilities that adapt to theme */
+.text-orbit-primary {
+  color: hsl(var(--foreground));
+}
+
+.text-orbit-secondary {
+  color: hsl(var(--muted-foreground));
+}
+
+.text-orbit-tertiary {
+  color: hsl(var(--muted-foreground) / 0.7);
+}
+
+.text-orbit-accent {
+  color: hsl(var(--primary));
+}
+
+/* Surface utilities that adapt to theme */
+.bg-orbit-surface {
+  background-color: hsl(var(--card));
+}
+
+.bg-orbit-elevated {
+  background-color: hsl(var(--popover));
+}
+
+.bg-orbit-muted {
+  background-color: hsl(var(--muted));
+}
+
+/* Border utilities that adapt to theme */
+.border-orbit {
+  border-color: hsl(var(--border));
+}
+
+.border-orbit-subtle {
+  border-color: hsl(var(--border) / 0.5);
+}
+
+/* Light mode specific adjustments for animated gradient */
+:root .orbit-gradient-animated {
+  background: linear-gradient(
+    -45deg,
+    rgba(6, 182, 212, 0.08),
+    rgba(255, 255, 255, 0.60),
+    rgba(139, 92, 246, 0.08),
+    rgba(6, 182, 212, 0.08)
+  );
+  background-size: 400% 400%;
+  animation: orbit-gradient-shift 15s ease infinite;
+}
+
+/* Light mode star background - more subtle */
+:root .star {
+  @apply bg-slate-400;
+}
+
+/* ============================================================================
+   MOBILE & PWA UTILITIES
+   Touch-friendly styles, safe areas, and responsive utilities
+   ============================================================================ */
+
+/* === SAFE AREA INSETS (for notch devices) === */
+
+:root {
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+}
+
+/* Safe area utility classes */
+.safe-area-inset {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+.safe-area-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.safe-area-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.safe-area-left {
+  padding-left: env(safe-area-inset-left, 0px);
+}
+
+.safe-area-right {
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+/* Margin variants */
+.mt-safe {
+  margin-top: env(safe-area-inset-top, 0px);
+}
+
+.mb-safe {
+  margin-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Height including safe areas */
+.h-screen-safe {
+  height: calc(100vh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+}
+
+.min-h-screen-safe {
+  min-height: calc(100vh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+}
+
+/* === TOUCH-FRIENDLY UTILITIES === */
+
+/* Minimum touch target size (44x44px per Apple HIG, 48x48px per Material) */
+.touch-target {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.touch-target-lg {
+  min-width: 48px;
+  min-height: 48px;
+}
+
+/* Touch manipulation for better scroll performance */
+.touch-pan-x {
+  touch-action: pan-x;
+}
+
+.touch-pan-y {
+  touch-action: pan-y;
+}
+
+.touch-manipulation {
+  touch-action: manipulation;
+}
+
+/* Prevent text selection on interactive elements */
+.no-select {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Tap highlight removal */
+.no-tap-highlight {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Active state styles for touch */
+@media (hover: none) and (pointer: coarse) {
+  /* Touchscreen-specific styles */
+  .touch-active:active {
+    opacity: 0.7;
+    transform: scale(0.98);
+  }
+  
+  /* Larger touch targets on mobile */
+  button, 
+  [role="button"],
+  a,
+  input[type="checkbox"],
+  input[type="radio"] {
+    min-height: 44px;
+  }
+  
+  /* Disable hover effects on touch devices */
+  .hover\:bg-muted:hover {
+    background-color: inherit;
+  }
+}
+
+/* === MOBILE SCROLL BEHAVIOR === */
+
+/* Smooth scroll with momentum */
+.scroll-smooth-mobile {
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+}
+
+/* Hide scrollbar on mobile but keep functionality */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* Horizontal scroll container for mobile */
+.scroll-x-mobile {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.scroll-x-mobile::-webkit-scrollbar {
+  display: none;
+}
+
+.scroll-x-mobile > * {
+  scroll-snap-align: start;
+}
+
+/* === DESKTOP SIDEBAR RESPONSIVE === */
+
+/* Desktop sidebar - hidden on small mobile, visible on larger screens
+   Note: Using 640px (sm) for compatibility, ideally should be 1024px (lg) for production */
+.desktop-sidebar {
+  display: none;
+}
+
+/* Show sidebar on sm+ screens (640px) */
+@media (min-width: 640px) {
+  .desktop-sidebar {
+    display: flex;
+  }
+}
+
+/* === MOBILE BOTTOM NAV SPACING === */
+
+/* Add bottom padding for fixed bottom nav */
+.pb-nav {
+  padding-bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+}
+
+/* For pages with bottom dock */
+.pb-dock {
+  padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+}
+
+/* === RESPONSIVE VISIBILITY === */
+
+/* Mobile-only (< 768px) */
+@media (max-width: 767px) {
+  .mobile-only {
+    display: block;
+  }
+  
+  .desktop-only {
+    display: none !important;
+  }
+}
+
+/* Desktop-only (>= 768px) */
+@media (min-width: 768px) {
+  .mobile-only {
+    display: none !important;
+  }
+  
+  .desktop-only {
+    display: block;
+  }
+}
+
+/* === MOBILE TYPOGRAPHY === */
+
+@media (max-width: 640px) {
+  /* Slightly larger base font on mobile for readability */
+  html {
+    font-size: 16px;
+  }
+  
+  /* Prevent font boosting on mobile */
+  body {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+}
+
+/* === MOBILE FORM IMPROVEMENTS === */
+
+@media (max-width: 767px) {
+  /* Prevent zoom on input focus (iOS) */
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  input[type="search"],
+  input[type="tel"],
+  input[type="url"],
+  select,
+  textarea {
+    font-size: 16px;
+  }
+  
+  /* Full-width inputs on mobile */
+  input,
+  select,
+  textarea {
+    max-width: 100%;
+  }
+}
+
+/* === PULL TO REFRESH PREVENTION === */
+
+/* Prevent pull-to-refresh on certain elements */
+.no-pull-refresh {
+  overscroll-behavior-y: contain;
+}
+
+/* === MOBILE ANIMATIONS === */
+
+/* Reduced motion for accessibility and performance */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Disable heavy animations on mobile for performance */
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .orbit-gradient-animated {
+    animation: none;
+    background: linear-gradient(135deg, 
+      rgba(34, 211, 238, 0.10) 0%, 
+      hsl(var(--background)) 50%, 
+      rgba(167, 139, 250, 0.10) 100%
+    );
+  }
+  
+  .float-animation {
+    animation: none;
+  }
+}
+
+/* === STANDALONE PWA STYLES === */
+
+/* Styles specific to when running as installed PWA */
+@media all and (display-mode: standalone) {
+  /* No address bar - adjust spacing */
+  .pwa-header {
+    padding-top: env(safe-area-inset-top, 20px);
+  }
+  
+  /* Prevent overscroll bounce */
+  html, body {
+    overscroll-behavior: none;
+  }
+}
+
+/* === LANDSCAPE MOBILE ADJUSTMENTS === */
+
+@media (max-height: 500px) and (orientation: landscape) {
+  /* Compact header in landscape */
+  .landscape-compact-header {
+    height: 48px;
+  }
+  
+  /* Hide bottom nav in landscape if needed */
+  .landscape-hide-nav {
+    display: none;
+  }
+}
+
+/* === KEYBOARD VISIBLE ADJUSTMENTS === */
+
+/* When virtual keyboard is likely visible */
+@media (max-height: 450px) {
+  /* Hide bottom nav when keyboard is open */
+  .keyboard-hide {
+    display: none;
+  }
+  
+  /* Reduce spacing */
+  .keyboard-compact {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
 }

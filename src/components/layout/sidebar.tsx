@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   LayoutGrid,
   Bell,
@@ -9,14 +10,16 @@ import {
   LayoutDashboard,
   Zap,
   FileStack,
-  Filter,
   Orbit,
   User,
   MessageSquare,
   Calendar,
   Loader2,
   Rocket,
-  Link,
+  Link as LinkIcon,
+  Wrench,
+  Plug,
+  X,
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { Button } from "@/components/ui/button";
@@ -26,6 +29,7 @@ import { WorkspaceSwitcher } from "./workspace-switcher";
 import { ThemeToggle } from "./theme-toggle";
 import { UserMenu } from "./user-menu";
 import { useCurrentWorkspace } from "@/providers/workspace-provider";
+import { useMobile } from "@/providers/mobile-provider";
 
 interface NavItem {
   href: string;
@@ -38,6 +42,7 @@ interface NavItem {
 export function Sidebar() {
   const pathname = usePathname();
   const { workspace, isLoading } = useCurrentWorkspace();
+  const { isMobile, isSidebarOpen, setSidebarOpen } = useMobile();
 
   const workspaceId = workspace?.id;
   const basePath = workspaceId ? `/workspaces/${workspaceId}` : "";
@@ -80,7 +85,7 @@ export function Sidebar() {
     {
       href: `${basePath}/quicklinks`,
       label: "Quicklinks",
-      icon: Link,
+      icon: LinkIcon,
       requiresWorkspace: true,
     },
     {
@@ -109,14 +114,49 @@ export function Sidebar() {
     },
   ];
 
-  return (
-    <div className="flex h-full w-64 flex-col border-r bg-card">
+  const adminItems: NavItem[] = [
+    {
+      href: `${basePath}/admin/tools`,
+      label: "Tools Registry",
+      icon: Wrench,
+      requiresWorkspace: true,
+    },
+    {
+      href: `${basePath}/admin/integrations`,
+      label: "Integrations",
+      icon: Plug,
+      requiresWorkspace: true,
+    },
+  ];
+
+  const handleNavClick = () => {
+    // Close sidebar on mobile after navigation
+    if (isMobile) {
+      setSidebarOpen(false);
+    }
+  };
+
+  const sidebarContent = (
+    <>
       {/* Logo */}
-      <div className="flex h-16 items-center gap-2 px-4 border-b">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-          <Orbit className="h-5 w-5" />
+      <div className="flex h-16 items-center justify-between gap-2 px-4 border-b">
+        <div className="flex items-center gap-2">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <Orbit className="h-5 w-5" />
+          </div>
+          <span className="font-semibold text-lg">Orbit</span>
         </div>
-        <span className="font-semibold text-lg">Orbit</span>
+        {/* Close button on mobile */}
+        {isMobile && (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setSidebarOpen(false)}
+            className="h-8 w-8 lg:hidden"
+          >
+            <X className="h-5 w-5" />
+          </Button>
+        )}
       </div>
 
       {/* Workspace Switcher */}
@@ -135,6 +175,7 @@ export function Sidebar() {
                 item={item}
                 isActive={pathname === item.href || pathname.startsWith(item.href + "/")}
                 disabled={isDisabled}
+                onClick={handleNavClick}
               />
             );
           })}
@@ -164,6 +205,7 @@ export function Sidebar() {
                 item={item}
                 isActive={pathname === item.href || pathname.startsWith(item.href + "/")}
                 disabled={false}
+                onClick={handleNavClick}
               />
             ))}
           </nav>
@@ -171,18 +213,44 @@ export function Sidebar() {
 
         <Separator className="my-4" />
 
-        <nav className="space-y-1">
-          <NavLink
-            item={{
-              href: workspaceId ? `${basePath}/settings` : "#",
-              label: "Settings",
-              icon: Settings,
-              requiresWorkspace: true,
-            }}
-            isActive={pathname.includes("/settings")}
-            disabled={!workspaceId}
-          />
-        </nav>
+        <div className="mb-2">
+          <p className="px-3 text-xs font-medium text-muted-foreground uppercase tracking-wider">
+            Admin
+          </p>
+        </div>
+
+        {isLoading ? (
+          <div className="flex items-center justify-center py-4">
+            <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+          </div>
+        ) : !workspaceId ? (
+          <div className="px-3 py-2 text-xs text-muted-foreground">
+            Select a workspace to manage settings
+          </div>
+        ) : (
+          <nav className="space-y-1">
+            {adminItems.map((item) => (
+              <NavLink
+                key={item.label}
+                item={item}
+                isActive={pathname === item.href || pathname.startsWith(item.href + "/")}
+                disabled={false}
+                onClick={handleNavClick}
+              />
+            ))}
+            <NavLink
+              item={{
+                href: `${basePath}/settings`,
+                label: "Settings",
+                icon: Settings,
+                requiresWorkspace: true,
+              }}
+              isActive={pathname.includes("/settings")}
+              disabled={false}
+              onClick={handleNavClick}
+            />
+          </nav>
+        )}
       </ScrollArea>
 
       {/* Footer */}
@@ -192,7 +260,52 @@ export function Sidebar() {
           <ThemeToggle />
         </div>
       </div>
-    </div>
+    </>
+  );
+
+  // Desktop sidebar - show on lg+ screens, hide on mobile/tablet
+  // Mobile sidebar uses the drawer below
+  return (
+    <>
+      {/* Desktop sidebar - visible on lg+ screens only */}
+      <aside className="desktop-sidebar h-full w-64 flex-col border-r bg-card flex-shrink-0">
+        {sidebarContent}
+      </aside>
+
+      {/* Mobile/Tablet sidebar drawer */}
+      <AnimatePresence>
+        {isSidebarOpen && (
+          <>
+            {/* Backdrop */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              onClick={() => setSidebarOpen(false)}
+              className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
+            />
+            
+            {/* Sidebar Drawer */}
+            <motion.div
+              id="mobile-sidebar"
+              initial={{ x: "-100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "-100%" }}
+              transition={{ type: "spring", stiffness: 300, damping: 30 }}
+              className={cn(
+                "fixed inset-y-0 left-0 z-50 w-72 flex flex-col",
+                "bg-card border-r shadow-2xl",
+                "safe-area-left safe-area-top safe-area-bottom",
+                "lg:hidden"
+              )}
+            >
+              {sidebarContent}
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+    </>
   );
 }
 
@@ -200,20 +313,22 @@ interface NavLinkProps {
   item: NavItem;
   isActive: boolean;
   disabled?: boolean;
+  onClick?: () => void;
 }
 
-function NavLink({ item, isActive, disabled }: NavLinkProps) {
+function NavLink({ item, isActive, disabled, onClick }: NavLinkProps) {
   const Icon = item.icon;
 
   if (disabled) {
     return (
       <div
         className={cn(
-          "flex items-center justify-between rounded-md px-3 py-2 text-sm text-muted-foreground opacity-60 cursor-not-allowed"
+          "flex items-center justify-between rounded-md px-3 py-2.5 text-sm text-muted-foreground opacity-60 cursor-not-allowed",
+          "min-h-[44px]" // Touch-friendly minimum height
         )}
       >
         <div className="flex items-center gap-3">
-          <Icon className="h-4 w-4" />
+          <Icon className="h-5 w-5" />
           <span>{item.label}</span>
         </div>
         {item.badge && (
@@ -226,15 +341,15 @@ function NavLink({ item, isActive, disabled }: NavLinkProps) {
   }
 
   return (
-    <Link href={item.href}>
+    <Link href={item.href} onClick={onClick}>
       <Button
         variant={isActive ? "secondary" : "ghost"}
         className={cn(
-          "w-full justify-start gap-3",
+          "w-full justify-start gap-3 min-h-[44px]", // Touch-friendly
           isActive && "bg-accent font-medium"
         )}
       >
-        <Icon className="h-4 w-4" />
+        <Icon className="h-5 w-5" />
         <span>{item.label}</span>
         {item.badge && (
           <span className="ml-auto text-xs bg-primary/10 text-primary px-1.5 py-0.5 rounded">
@@ -245,4 +360,3 @@ function NavLink({ item, isActive, disabled }: NavLinkProps) {
     </Link>
   );
 }
-

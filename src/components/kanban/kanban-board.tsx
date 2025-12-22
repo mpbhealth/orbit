@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import {
   DndContext,
   DragOverlay,
   closestCorners,
   KeyboardSensor,
   PointerSensor,
+  TouchSensor,
   useSensor,
   useSensors,
   type DragEndEvent,
@@ -21,6 +22,8 @@ import { KanbanColumn } from "./kanban-column";
 import { KanbanCard } from "./kanban-card";
 import { updateCell } from "@/lib/actions/items";
 import { canEditItems } from "@/lib/utils/permissions";
+import { cn } from "@/lib/utils/cn";
+import { useIsMobile } from "@/providers/mobile-provider";
 import type { BoardWithGroups, ItemWithCells, StatusOption } from "@/types/app.types";
 import type { BoardColumn, Profile, WorkspaceMembership } from "@/types/database.types";
 
@@ -41,6 +44,8 @@ export function KanbanBoard({
 }: KanbanBoardProps) {
   const [activeItem, setActiveItem] = useState<ItemWithCells | null>(null);
   const [localItems, setLocalItems] = useState(items);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const isMobile = useIsMobile();
 
   const canEdit = canEditItems(workspaceRole);
   
@@ -72,10 +77,17 @@ export function KanbanBoard({
     return byStatus;
   }, [localItems, statusColumn.id, statusOptions]);
 
+  // Configure sensors for both mouse and touch
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: {
         distance: 8,
+      },
+    }),
+    useSensor(TouchSensor, {
+      activationConstraint: {
+        delay: 200, // Delay before drag starts on touch
+        tolerance: 5,
       },
     }),
     useSensor(KeyboardSensor, {
@@ -166,7 +178,16 @@ export function KanbanBoard({
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
     >
-      <div className="flex gap-4 h-full overflow-x-auto pb-4">
+      <div 
+        ref={scrollContainerRef}
+        className={cn(
+          "flex gap-4 h-full overflow-x-auto pb-4",
+          // Mobile-optimized scrolling
+          "scroll-smooth-mobile scrollbar-hide",
+          // Touch-friendly spacing on mobile
+          isMobile && "px-4 -mx-4 snap-x snap-mandatory"
+        )}
+      >
         {columns.map((column) => {
           const columnItems = itemsByStatus[column.id] || [];
           
@@ -177,21 +198,24 @@ export function KanbanBoard({
               items={columnItems.map((i) => i.id)}
               strategy={verticalListSortingStrategy}
             >
-              <KanbanColumn
-                id={column.id}
-                title={column.label}
-                color={column.color}
-                count={columnItems.length}
-              >
-                {columnItems.map((item) => (
-                  <KanbanCard
-                    key={item.id}
-                    item={item}
-                    members={members}
-                    canEdit={canEdit}
-                  />
-                ))}
-              </KanbanColumn>
+              <div className={cn(isMobile && "snap-start")}>
+                <KanbanColumn
+                  id={column.id}
+                  title={column.label}
+                  color={column.color}
+                  count={columnItems.length}
+                  isMobile={isMobile}
+                >
+                  {columnItems.map((item) => (
+                    <KanbanCard
+                      key={item.id}
+                      item={item}
+                      members={members}
+                      canEdit={canEdit}
+                    />
+                  ))}
+                </KanbanColumn>
+              </div>
             </SortableContext>
           );
         })}

@@ -1,6 +1,6 @@
 # MPB Orbit - Command OS
 
-**The Monday.com Destroyer**
+**The Monday.com Destroyer** | **Starship Work Command Station**
 
 MPB Orbit is a next-generation internal project management platform built with a Command OS architecture. It combines project management, team communication, workflow automation, and AI assistance in a unified experience featuring the signature **Command Dock** - a persistent bottom-center interface that makes the whole system feel like a weapon.
 
@@ -8,23 +8,41 @@ MPB Orbit is a next-generation internal project management platform built with a
 
 ## 🚀 What Makes Orbit Different
 
-### Command Dock (Signature Feature)
+### Orbit Universe Layer (NEW)
+The "start-your-day OS" experience for every MPB Health user:
+
+#### Personal Station
+- **Role-Based Onboarding** - Choose from 5 role templates: Concierge, Sales, Accounting, IT, Leadership
+- **Customizable Widget Grid** - Drag-and-drop widgets with edit mode
+- **Mission Briefing** - Today's tasks, overdue items, mentions at a glance
+- **Shift Tracking** - Optional "Start Shift" / "End Shift" session logging
+
+#### Galaxy Quicklinks
+- **Organized Link Galaxies** - Group links into themed galaxies (e.g., "IT Tools", "Sales Resources")
+- **Planet Tiles** - Beautiful link cards with emojis, favicons, and visit tracking
+- **Pin to Station** - Pin favorite links to your Station widget
+- **Warp Navigation** - Access from Command Dock or ⌘K
+
+#### Command Dock (Enhanced)
 A persistent, floating dock at the bottom-center of every authenticated screen:
+- **Station** - Go to your personal command station (G then S)
 - **Quick Add** - Create tasks instantly with ⌘N
+- **Quicklinks** - Access pinned links instantly (G then Q)
 - **Messages** - Team communication channels
 - **Mentions Inbox** - Unread mentions and assignments
+- **My Work** - Personal task dashboard (G then W)
 - **Automations** - Create and manage workflow rules
 - **AI Copilot** - Gemini-powered AI assistant
 - **Search** - Global search with ⌘K
 - **Focus Mode** - My Tasks, Today, Overdue
-- **Timer** - Deep work timer
-- **Recorder** - Voice notes (coming soon)
 
 ### Command Palette & Slash Commands
-- **⌘K** opens the global command palette
+- **⌘K** opens the global command palette (now with quicklink search!)
 - **/** opens quick slash commands
+- **G then S** - Go to Station
+- **G then Q** - Go to Quicklinks
 - **G then B** - Go to Boards
-- **G then M** - Go to My Work
+- **G then W** - Go to My Work
 - **G then D** - Go to Dashboard
 
 ## Features
@@ -70,6 +88,26 @@ A persistent, floating dock at the bottom-center of every authenticated screen:
 - **Workload View** - Team capacity by assignee
 - **Calendar** - Month/week/timeline views
 
+### ✅ Phase 7: Orbit Universe Layer
+- **Personal Stations** - Customizable landing page per user per workspace
+- **Station Widgets** - 11 widget types (Mission Briefing, My Work, Mentions, Queue, KPI, Quicklinks, Board List, Calendar Preview, Recent Activity, Team Workload, Integration Signals)
+- **Galaxy Quicklinks** - Organized link collections with planet tiles
+- **Role Templates** - 5 pre-configured templates (Concierge, Sales, Accounting, IT, Leadership)
+- **Session Tracking** - Optional shift start/end logging
+- **Enhanced Command Dock** - Station and Quicklinks integration
+- **Enhanced Command Palette** - Quicklink search and navigation shortcuts
+
+### ✅ Phase 8: Orbit Connect - MPB Systems Tie-In
+- **Tool Registry** - Admin-managed catalog of MPB tools per workspace
+- **Role Toolpacks** - Pre-seeded galaxies/quicklinks per role (Sales, Concierge, Support, Accounting, IT, Leadership)
+- **Integration Framework** - Connect MPB systems for live signals
+- **Signals Pull** - Periodic fetching of counts/metrics from external APIs
+- **Webhooks Push** - Real-time event ingestion with HMAC validation
+- **Signal Cache** - Fast-expiring cache for dashboard badges
+- **Queues Panel** - Live view of signals in the Command Dock
+- **Admin UIs** - Tools Registry and Integrations management pages
+- **Webhook Audit Trail** - Full logging of incoming webhooks
+
 ## Tech Stack
 
 - **Frontend**: Next.js 14 (App Router), React 18, TypeScript
@@ -109,6 +147,19 @@ GEMINI_MODEL=gemini-pro
 
 # Cron (for scheduled automations)
 CRON_SECRET=your-cron-secret
+
+# ==========================================
+# Orbit Connect - Integration Webhooks
+# ==========================================
+# These are HMAC shared secrets for validating incoming webhooks.
+# Generate with: openssl rand -hex 32
+# Configured per-integration in Admin > Integrations UI.
+
+# ORBIT_WEBHOOK_HMAC_SUPPORT=your-shared-secret-for-support-system
+# ORBIT_WEBHOOK_HMAC_LEADS=your-shared-secret-for-leads-system
+# ORBIT_WEBHOOK_HMAC_CONCIERGE=your-shared-secret-for-concierge-queue
+# ORBIT_WEBHOOK_HMAC_ACCOUNTING=your-shared-secret-for-accounting-system
+# ORBIT_WEBHOOK_HMAC_IT=your-shared-secret-for-it-monitoring
 ```
 
 ### 3. Database Setup
@@ -124,6 +175,8 @@ Key migrations:
 - `00002_rls_policies.sql` - Security policies
 - `00008_phase2_automations.sql` - Automation rules
 - `00012_orbit_command_os.sql` - Channels, messages, presence, AI
+- `00014_orbit_universe_layer.sql` - Stations, Quicklinks, Role Templates
+- `00015_orbit_connect.sql` - Tools Registry, Integrations, Signals, Webhooks
 
 ### 4. Run Development Server
 
@@ -139,9 +192,12 @@ Open [http://localhost:3000](http://localhost:3000)
 orbit/
 ├── src/
 │   ├── app/
-│   │   ├── (app)/              # Authenticated pages
-│   │   │   ├── my-work/        # My Work dashboard
-│   │   │   ├── workspaces/     # Workspace pages
+│   │   ├── (app)/                    # Authenticated pages
+│   │   │   ├── my-work/              # My Work dashboard
+│   │   │   ├── workspaces/           # Workspace pages
+│   │   │   │   ├── [id]/station/     # Personal Station (landing)
+│   │   │   │   ├── [id]/quicklinks/  # Galaxy Quicklinks
+│   │   │   │   ├── [id]/onboarding/  # Role template selection
 │   │   │   │   ├── [id]/boards/
 │   │   │   │   ├── [id]/messages/    # Team chat
 │   │   │   │   ├── [id]/dashboard/   # Analytics
@@ -149,26 +205,34 @@ orbit/
 │   │   │   │   └── [id]/calendar/    # Timeline
 │   │   │   └── notifications/
 │   │   ├── api/
-│   │   │   ├── ai/copilot/     # Gemini AI endpoint
-│   │   │   └── automations/    # Automation endpoints
-│   │   └── (auth)/             # Login/signup
+│   │   │   ├── ai/copilot/           # Gemini AI endpoint
+│   │   │   ├── automations/          # Automation endpoints
+│   │   │   ├── icon/                 # Favicon fetch API
+│   │   │   └── search/               # Global search API
+│   │   └── (auth)/                   # Login/signup
 │   ├── components/
-│   │   ├── orbit/              # Command OS components
+│   │   ├── orbit/                    # Command OS components
 │   │   │   ├── CommandDock.tsx
 │   │   │   ├── QuickAddDialog.tsx
 │   │   │   ├── FocusModePanel.tsx
 │   │   │   ├── AICopilotPanel.tsx
-│   │   │   └── SlashCommandInput.tsx
-│   │   ├── ui/                 # shadcn/ui components
-│   │   ├── layout/             # Sidebar, header, etc.
-│   │   └── ...                 # Feature components
+│   │   │   ├── SlashCommandInput.tsx
+│   │   │   └── QuicklinksPanel.tsx
+│   │   ├── station/                  # Station components
+│   │   │   └── widgets/              # 11 station widget types
+│   │   ├── ui/                       # shadcn/ui components
+│   │   ├── layout/                   # Sidebar, header, etc.
+│   │   └── ...                       # Feature components
 │   ├── lib/
-│   │   ├── automations/        # Automation engine
-│   │   ├── actions/            # Server actions
-│   │   └── supabase/           # Supabase clients
-│   └── types/                  # TypeScript types
+│   │   ├── automations/              # Automation engine
+│   │   ├── actions/                  # Server actions
+│   │   │   ├── station.ts            # Station CRUD
+│   │   │   ├── quicklinks.ts         # Quicklinks CRUD
+│   │   │   └── dock.ts               # Dock preferences
+│   │   └── supabase/                 # Supabase clients
+│   └── types/                        # TypeScript types
 ├── supabase/
-│   └── migrations/             # SQL migrations
+│   └── migrations/                   # SQL migrations
 └── tests/
 ```
 
@@ -179,8 +243,10 @@ orbit/
 | ⌘K | Open Command Palette |
 | / | Open Slash Commands |
 | ⌥⌘K | Open AI Copilot |
+| G then S | Go to Station |
+| G then Q | Go to Quicklinks |
 | G then B | Go to Boards |
-| G then M | Go to My Work |
+| G then W | Go to My Work |
 | G then D | Go to Dashboard |
 | G then A | Go to Automations |
 | Esc | Close panels |
@@ -213,6 +279,57 @@ Authorization: Bearer ${CRON_SECRET}
 {
   "type": "due_approaching" | "overdue_escalation" | "all"
 }
+```
+
+### Search
+```
+GET /api/search?q=query&workspace_id=uuid
+Returns: { results: [...] }
+```
+
+### Favicon Fetch
+```
+GET /api/icon?url=https://example.com
+Returns: { favicon_url: "..." }
+```
+
+### Orbit Connect - Signals
+```
+# Get cached signals for a workspace
+GET /api/orbit/signals/pull?workspaceId=uuid
+Returns: { signals: [...], count: N, fetched_at: "..." }
+
+# Manually trigger signal pull (admin only)
+POST /api/orbit/signals/pull
+{
+  "workspaceId": "uuid",
+  "integrationKey": "support" | "leads" | "concierge" | "accounting" | "it"
+}
+Returns: { success: true, signals: [...], refreshed_at: "..." }
+```
+
+### Orbit Connect - Webhooks
+```
+# Receive events from external systems
+POST /api/orbit/webhooks/[integrationKey]?workspace=uuid
+Headers:
+  X-Workspace-Id: uuid (or use ?workspace= query param)
+  X-Orbit-Signature: sha256=<hmac-signature>
+  Content-Type: application/json
+
+Body:
+{
+  "event_type": "ticket.created" | "lead.assigned" | "incident.opened" | ...,
+  "signals": [
+    { "key": "tickets_open", "value": 12, "label": "Open Tickets" }
+  ],
+  "counts": {
+    "tickets_open": 12,
+    "tickets_sla_risk": 3
+  }
+}
+
+Returns: { success: true, event_id: "uuid" }
 ```
 
 ## Deployment

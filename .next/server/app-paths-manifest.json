@@ -1,5 +1,6 @@
 {
+  "/(app)/workspaces/[workspaceId]/boards/page": "app/(app)/workspaces/[workspaceId]/boards/page.js",
+  "/(app)/workspaces/[workspaceId]/station/page": "app/(app)/workspaces/[workspaceId]/station/page.js",
   "/(app)/page": "app/(app)/page.js",
-  "/(auth)/signup/page": "app/(auth)/signup/page.js",
-  "/(auth)/login/page": "app/(auth)/login/page.js"
+  "/(app)/my-work/page": "app/(app)/my-work/page.js"
 }

@@ -75,7 +75,7 @@ export function StationZoneHeader({
         )} />
         <h3 className={cn(
           "text-sm font-semibold uppercase tracking-wider transition-colors",
-          collapsed ? "text-slate-500" : styles.text
+          collapsed ? "text-muted-foreground" : styles.text
         )}>
           {title}
         </h3>
@@ -99,7 +99,7 @@ export function StationZoneHeader({
           animate={{ rotate: collapsed ? 0 : 180 }}
           transition={{ duration: 0.2 }}
         >
-          <ChevronDown className="w-4 h-4 text-slate-500 group-hover:text-slate-300" />
+          <ChevronDown className="w-4 h-4 text-muted-foreground group-hover:text-foreground" />
         </motion.div>
       </button>
 
@@ -108,7 +108,7 @@ export function StationZoneHeader({
           variant="ghost"
           size="icon"
           onClick={onExpand}
-          className="w-6 h-6 text-slate-500 hover:text-white"
+          className="w-6 h-6 text-muted-foreground hover:text-foreground"
         >
           <Maximize2 className="w-3 h-3" />
         </Button>

@@ -25,18 +25,28 @@ import {
   Search,
   Zap,
   Clock,
+  Rocket,
+  Home,
+  Star,
+  ExternalLink,
+  Briefcase,
+  Globe,
 } from "lucide-react";
 import { useSupabaseClient, useUser } from "@/providers/supabase-provider";
 import { useTheme } from "next-themes";
 import { useWorkspace } from "@/providers/workspace-provider";
+import { searchQuicklinks } from "@/lib/actions/quicklinks";
+import type { Quicklink } from "@/types/database.types";
 
 interface SearchResult {
   id: string;
-  type: "item" | "board" | "workspace";
+  type: "item" | "board" | "workspace" | "quicklink";
   name: string;
   boardName?: string;
   workspaceName?: string;
   href: string;
+  emoji?: string;
+  icon_url?: string;
 }
 
 export function CommandPalette() {
@@ -44,6 +54,7 @@ export function CommandPalette() {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [recentItems, setRecentItems] = useState<SearchResult[]>([]);
+  const [quicklinkResults, setQuicklinkResults] = useState<Quicklink[]>([]);
   const [isSearching, setIsSearching] = useState(false);
 
   const router = useRouter();
@@ -78,6 +89,7 @@ export function CommandPalette() {
   useEffect(() => {
     if (!query || query.length < 2) {
       setResults([]);
+      setQuicklinkResults([]);
       return;
     }
 
@@ -133,12 +145,18 @@ export function CommandPalette() {
         });
       }
 
+      // Search quicklinks if in a workspace
+      if (currentWorkspace) {
+        const links = await searchQuicklinks(currentWorkspace.id, query);
+        setQuicklinkResults(links);
+      }
+
       setResults(searchResults);
       setIsSearching(false);
     }, 300);
 
     return () => clearTimeout(searchDebounce);
-  }, [query, supabase]);
+  }, [query, supabase, currentWorkspace]);
 
   // Load recent items on open
   useEffect(() => {
@@ -203,6 +221,19 @@ export function CommandPalette() {
     [router]
   );
 
+  const handleQuicklinkSelect = useCallback(
+    (link: Quicklink) => {
+      setOpen(false);
+      setQuery("");
+      if (link.open_in === "new_tab") {
+        window.open(link.url, "_blank");
+      } else {
+        window.location.href = link.url;
+      }
+    },
+    []
+  );
+
   const toggleTheme = useCallback(() => {
     setTheme(theme === "dark" ? "light" : "dark");
     setOpen(false);
@@ -211,7 +242,7 @@ export function CommandPalette() {
   return (
     <CommandDialog open={open} onOpenChange={setOpen}>
       <CommandInput
-        placeholder="Search items, boards, or type a command..."
+        placeholder="Search items, boards, quicklinks, or type a command..."
         value={query}
         onValueChange={setQuery}
       />
@@ -242,6 +273,34 @@ export function CommandPalette() {
                     </span>
                   )}
                 </div>
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        )}
+
+        {/* Quicklink Results */}
+        {quicklinkResults.length > 0 && (
+          <CommandGroup heading="Quicklinks">
+            {quicklinkResults.map((link) => (
+              <CommandItem
+                key={link.id}
+                onSelect={() => handleQuicklinkSelect(link)}
+                className="gap-2"
+              >
+                {link.emoji ? (
+                  <span className="text-sm">{link.emoji}</span>
+                ) : (
+                  <ExternalLink className="h-4 w-4 text-muted-foreground" />
+                )}
+                <div className="flex-1">
+                  <span>{link.label}</span>
+                  <span className="ml-2 text-xs text-muted-foreground">
+                    {new URL(link.url).hostname}
+                  </span>
+                </div>
+                {link.is_pinned && (
+                  <Star className="h-3 w-3 text-cyan-400" />
+                )}
               </CommandItem>
             ))}
           </CommandGroup>
@@ -279,6 +338,26 @@ export function CommandPalette() {
                 <>
                   <CommandItem
                     onSelect={() =>
+                      handleSelect(`/workspaces/${currentWorkspace.id}/station`)
+                    }
+                    className="gap-2"
+                  >
+                    <Home className="h-4 w-4" />
+                    <span>Go to Station</span>
+                    <CommandShortcut>G S</CommandShortcut>
+                  </CommandItem>
+                  <CommandItem
+                    onSelect={() =>
+                      handleSelect(`/workspaces/${currentWorkspace.id}/quicklinks`)
+                    }
+                    className="gap-2"
+                  >
+                    <Globe className="h-4 w-4" />
+                    <span>Go to Quicklinks</span>
+                    <CommandShortcut>G Q</CommandShortcut>
+                  </CommandItem>
+                  <CommandItem
+                    onSelect={() =>
                       handleSelect(`/workspaces/${currentWorkspace.id}/boards`)
                     }
                     className="gap-2"
@@ -314,15 +393,33 @@ export function CommandPalette() {
                     className="gap-2"
                   >
                     <Settings className="h-4 w-4" />
-                    <span>Go to Settings</span>
-                    <CommandShortcut>G S</CommandShortcut>
+                    <span>Workspace Settings</span>
                   </CommandItem>
                 </>
               )}
+              <CommandItem
+                onSelect={() => handleSelect("/my-work")}
+                className="gap-2"
+              >
+                <Briefcase className="h-4 w-4" />
+                <span>Go to My Work</span>
+                <CommandShortcut>G W</CommandShortcut>
+              </CommandItem>
             </CommandGroup>
 
             <CommandSeparator />
-            <CommandGroup heading="Actions">
+            <CommandGroup heading="Quick Actions">
+              {currentWorkspace && (
+                <CommandItem
+                  onSelect={() =>
+                    handleSelect(`/workspaces/${currentWorkspace.id}/quicklinks`)
+                  }
+                  className="gap-2"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>Create Quicklink</span>
+                </CommandItem>
+              )}
               <CommandItem onSelect={toggleTheme} className="gap-2">
                 {theme === "dark" ? (
                   <Sun className="h-4 w-4" />
@@ -339,4 +436,3 @@ export function CommandPalette() {
     </CommandDialog>
   );
 }
-

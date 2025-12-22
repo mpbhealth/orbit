@@ -10,4 +10,5 @@ export { GalaxyQuicklinks } from "./GalaxyQuicklinks";
 export { StationZoneHeader } from "./StationZoneHeader";
 export { BroadcastBanner, BroadcastConsole } from "./BroadcastBanner";
 export { RoleSelector } from "./RoleSelector";
+export { SignalsWidget, SignalsStrip } from "./SignalsWidget";
 

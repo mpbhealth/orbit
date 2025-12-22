@@ -211,21 +211,21 @@ export function AICopilotPanel({ onClose }: AICopilotPanelProps) {
     <div className="orbit-panel-elevated w-[480px] max-h-[600px] overflow-hidden flex flex-col orbit-noise">
       {/* Header with violet accent line */}
       <div className="relative">
-        <div className="absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-violet-400/40 to-transparent" />
+        <div className="absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-violet-400/40 dark:via-violet-400/40 to-transparent" />
         
-        <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.06]">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border/50">
           <div className="flex items-center gap-2 text-sm font-medium">
-            <div className="relative flex items-center justify-center w-6 h-6 rounded-lg bg-violet-400/15">
-              <Sparkles className="w-3.5 h-3.5 text-violet-400" />
+            <div className="relative flex items-center justify-center w-6 h-6 rounded-lg bg-violet-500/15 dark:bg-violet-400/15">
+              <Sparkles className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400" />
               <div className="absolute inset-0 rounded-lg animate-pulse">
-                <div className="w-full h-full rounded-lg bg-violet-400/20 blur-sm" />
+                <div className="w-full h-full rounded-lg bg-violet-500/20 dark:bg-violet-400/20 blur-sm" />
               </div>
             </div>
-            <span className="text-slate-200">AI Copilot</span>
+            <span className="text-foreground">AI Copilot</span>
             {selectedAction && (
               <>
-                <ChevronRight className="w-3 h-3 text-slate-500" />
-                <span className="text-slate-400">
+                <ChevronRight className="w-3 h-3 text-muted-foreground" />
+                <span className="text-muted-foreground">
                   {selectedActionConfig?.label}
                 </span>
               </>
@@ -233,7 +233,7 @@ export function AICopilotPanel({ onClose }: AICopilotPanelProps) {
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-white/[0.06] transition-colors text-slate-400 hover:text-slate-200"
+            className="p-1.5 rounded-lg hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
           >
             <X className="w-4 h-4" />
           </button>
@@ -264,8 +264,8 @@ export function AICopilotPanel({ onClose }: AICopilotPanelProps) {
                     onClick={() => setSelectedAction(action.id)}
                     className={cn(
                       "flex flex-col gap-3 p-4 rounded-xl text-left",
-                      "bg-white/[0.02] border border-white/[0.06]",
-                      "hover:bg-white/[0.04] hover:border-white/10",
+                      "bg-muted/30 border border-border/50",
+                      "hover:bg-muted/60 hover:border-border",
                       "transition-all duration-200 group"
                     )}
                   >
@@ -276,8 +276,8 @@ export function AICopilotPanel({ onClose }: AICopilotPanelProps) {
                       <action.icon className={cn("w-4.5 h-4.5 transition-colors", colors.icon)} />
                     </div>
                     <div>
-                      <div className="font-medium text-sm text-slate-200">{action.label}</div>
-                      <div className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                      <div className="font-medium text-sm text-foreground">{action.label}</div>
+                      <div className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
                         {action.description}
                       </div>
                     </div>
@@ -299,7 +299,7 @@ export function AICopilotPanel({ onClose }: AICopilotPanelProps) {
                   setPrompt("");
                   setResult(null);
                 }}
-                className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-300 transition-colors"
+                className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
               >
                 <ArrowLeft className="w-3 h-3" />
                 Back to actions
@@ -314,9 +314,9 @@ export function AICopilotPanel({ onClose }: AICopilotPanelProps) {
                   placeholder={getPlaceholder()}
                   className={cn(
                     "w-full min-h-[120px] px-4 py-3 rounded-xl resize-none",
-                    "bg-white/[0.03] border border-white/[0.06]",
-                    "text-slate-100 placeholder:text-slate-500 text-sm",
-                    "focus:outline-none focus:border-violet-400/30 focus:ring-2 focus:ring-violet-400/10",
+                    "bg-muted/50 border border-border",
+                    "text-foreground placeholder:text-muted-foreground text-sm",
+                    "focus:outline-none focus:border-secondary/50 focus:ring-2 focus:ring-secondary/10",
                     "transition-all duration-200"
                   )}
                 />
@@ -353,21 +353,21 @@ export function AICopilotPanel({ onClose }: AICopilotPanelProps) {
                     className="space-y-2"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-medium text-slate-400">
+                      <span className="text-xs font-medium text-muted-foreground">
                         Result
                       </span>
                       <button
                         onClick={handleCopy}
                         className={cn(
                           "flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs",
-                          "text-slate-400 hover:text-slate-200",
-                          "hover:bg-white/[0.04] transition-all duration-200"
+                          "text-muted-foreground hover:text-foreground",
+                          "hover:bg-muted transition-all duration-200"
                         )}
                       >
                         {copied ? (
                           <>
-                            <Check className="w-3 h-3 text-emerald-400" />
-                            <span className="text-emerald-400">Copied!</span>
+                            <Check className="w-3 h-3 text-emerald-500 dark:text-emerald-400" />
+                            <span className="text-emerald-500 dark:text-emerald-400">Copied!</span>
                           </>
                         ) : (
                           <>
@@ -379,9 +379,9 @@ export function AICopilotPanel({ onClose }: AICopilotPanelProps) {
                     </div>
                     <div className={cn(
                       "p-4 rounded-xl",
-                      "bg-white/[0.02] border border-white/[0.06]"
+                      "bg-muted/30 border border-border/50"
                     )}>
-                      <pre className="whitespace-pre-wrap text-sm font-mono text-slate-300 leading-relaxed">
+                      <pre className="whitespace-pre-wrap text-sm font-mono text-foreground/80 leading-relaxed">
                         {result}
                       </pre>
                     </div>
@@ -394,10 +394,10 @@ export function AICopilotPanel({ onClose }: AICopilotPanelProps) {
       </div>
 
       {/* Footer */}
-      <div className="px-4 py-2.5 border-t border-white/[0.06] bg-white/[0.02]">
-        <div className="flex items-center justify-center gap-4 text-xs text-slate-500">
+      <div className="px-4 py-2.5 border-t border-border/50 bg-muted/30">
+        <div className="flex items-center justify-center gap-4 text-xs text-muted-foreground">
           <span className="flex items-center gap-1.5">
-            Powered by <Sparkles className="w-3 h-3 text-violet-400" /> Google Gemini
+            Powered by <Sparkles className="w-3 h-3 text-violet-600 dark:text-violet-400" /> Google Gemini
           </span>
           {selectedAction && (
             <span className="flex items-center gap-1.5">
