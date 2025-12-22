@@ -131,3 +131,36 @@ export async function getWorkspaceWithRole(
   };
 }
 
+/**
+ * Get all memberships for a workspace
+ */
+export async function getWorkspaceMemberships(workspaceId: string) {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("workspace_memberships")
+    .select(`
+      workspace_id,
+      user_id,
+      role,
+      status,
+      created_at,
+      user:profiles (
+        id,
+        full_name,
+        avatar_url,
+        created_at
+      )
+    `)
+    .eq("workspace_id", workspaceId)
+    .eq("status", "active")
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    console.error("Error fetching workspace memberships:", error);
+    return [];
+  }
+
+  return data || [];
+}
+

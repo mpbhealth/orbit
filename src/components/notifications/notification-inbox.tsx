@@ -139,7 +139,7 @@ export function NotificationInbox() {
             <Bell className="h-12 w-12 text-muted-foreground mb-4" />
             <h3 className="font-semibold mb-1">No notifications</h3>
             <p className="text-sm text-muted-foreground">
-              You're all caught up! Notifications will appear here when you have updates.
+              You&apos;re all caught up! Notifications will appear here when you have updates.
             </p>
           </div>
         ) : (

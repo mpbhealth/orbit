@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef, useMemo } from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import { Plus, ChevronDown, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +22,16 @@ interface BoardDataTableProps {
   workspaceRole: WorkspaceMembership["role"];
 }
 
+// Threshold for enabling virtualization
+const VIRTUALIZATION_THRESHOLD = 50;
+const ROW_HEIGHT = 44;
+
+type VirtualRow = 
+  | { type: 'group-header'; groupId: string; group: BoardWithGroups['groups'][number]; itemCount: number }
+  | { type: 'item'; item: ItemWithCells; isExpanded: boolean }
+  | { type: 'subitem'; item: ItemWithCells; parentId: string }
+  | { type: 'add-item'; groupId: string };
+
 export function BoardDataTable({
   board,
   items,
@@ -28,19 +39,75 @@ export function BoardDataTable({
   workspaceRole,
 }: BoardDataTableProps) {
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
+  const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
+  const [subitemsByParent, setSubitemsByParent] = useState<Record<string, ItemWithCells[]>>({});
   const [newItemName, setNewItemName] = useState<Record<string, string>>({});
   const [isAddingItem, setIsAddingItem] = useState<Record<string, boolean>>({});
+  const parentRef = useRef<HTMLDivElement>(null);
 
   const canEdit = canEditItems(workspaceRole);
 
   // Group items by group_id
-  const itemsByGroup = items.reduce((acc, item) => {
-    if (!acc[item.group_id]) {
-      acc[item.group_id] = [];
+  const itemsByGroup = useMemo(() => {
+    return items.reduce((acc, item) => {
+      if (!acc[item.group_id]) {
+        acc[item.group_id] = [];
+      }
+      acc[item.group_id].push(item);
+      return acc;
+    }, {} as Record<string, ItemWithCells[]>);
+  }, [items]);
+
+  // Flatten groups and items into virtual rows (including expanded subitems)
+  const virtualRows = useMemo((): VirtualRow[] => {
+    const rows: VirtualRow[] = [];
+    
+    for (const group of board.groups) {
+      const groupItems = itemsByGroup[group.id] || [];
+      const isCollapsed = collapsedGroups.has(group.id);
+      
+      // Group header
+      rows.push({ 
+        type: 'group-header', 
+        groupId: group.id, 
+        group, 
+        itemCount: groupItems.length 
+      });
+      
+      if (!isCollapsed) {
+        // Items
+        for (const item of groupItems) {
+          const isExpanded = expandedItems.has(item.id);
+          rows.push({ type: 'item', item, isExpanded });
+          
+          // Add subitems if expanded
+          if (isExpanded && subitemsByParent[item.id]) {
+            for (const subitem of subitemsByParent[item.id]) {
+              rows.push({ type: 'subitem', item: subitem, parentId: item.id });
+            }
+          }
+        }
+        
+        // Add item row
+        if (canEdit) {
+          rows.push({ type: 'add-item', groupId: group.id });
+        }
+      }
     }
-    acc[item.group_id].push(item);
-    return acc;
-  }, {} as Record<string, ItemWithCells[]>);
+    
+    return rows;
+  }, [board.groups, itemsByGroup, collapsedGroups, canEdit, expandedItems, subitemsByParent]);
+
+  // Determine if we should virtualize (only for large lists)
+  const shouldVirtualize = virtualRows.length > VIRTUALIZATION_THRESHOLD;
+
+  const rowVirtualizer = useVirtualizer({
+    count: virtualRows.length,
+    getScrollElement: () => parentRef.current,
+    estimateSize: () => ROW_HEIGHT,
+    overscan: 10,
+    enabled: shouldVirtualize,
+  });
 
   const toggleGroup = useCallback((groupId: string) => {
     setCollapsedGroups((prev) => {
@@ -53,6 +120,33 @@ export function BoardDataTable({
       return next;
     });
   }, []);
+
+  const toggleItemExpanded = useCallback(async (itemId: string) => {
+    const isCurrentlyExpanded = expandedItems.has(itemId);
+    
+    setExpandedItems((prev) => {
+      const next = new Set(prev);
+      if (next.has(itemId)) {
+        next.delete(itemId);
+      } else {
+        next.add(itemId);
+      }
+      return next;
+    });
+
+    // Fetch subitems if not already loaded and expanding
+    if (!isCurrentlyExpanded && !subitemsByParent[itemId]) {
+      // Fetch subitems from server
+      const response = await fetch(`/api/items/${itemId}/subitems`);
+      if (response.ok) {
+        const data = await response.json();
+        setSubitemsByParent((prev) => ({
+          ...prev,
+          [itemId]: data.subitems || [],
+        }));
+      }
+    }
+  }, [expandedItems, subitemsByParent]);
 
   const handleAddItem = async (groupId: string) => {
     const name = newItemName[groupId]?.trim();
@@ -71,128 +165,178 @@ export function BoardDataTable({
     setIsAddingItem((prev) => ({ ...prev, [groupId]: false }));
   };
 
-  return (
-    <div className="h-full flex flex-col">
-      <ScrollArea className="flex-1">
-        <div className="min-w-max">
-          {/* Header row */}
-          <div className="sticky top-0 z-20 flex border-b bg-muted/50 backdrop-blur-sm">
-            <div className="w-12 shrink-0" /> {/* Expand/collapse column */}
-            <div className="w-80 shrink-0 px-4 py-2 font-medium text-sm border-r">
-              Item
+  const renderRow = (row: VirtualRow, style?: React.CSSProperties) => {
+    switch (row.type) {
+      case 'group-header':
+        return (
+          <button
+            key={`group-${row.groupId}`}
+            onClick={() => toggleGroup(row.groupId)}
+            className="flex items-center w-full px-3 py-2 bg-muted/30 hover:bg-muted/50 transition-colors border-b"
+            style={style}
+          >
+            <div className="w-9">
+              {collapsedGroups.has(row.groupId) ? (
+                <ChevronRight className="h-4 w-4" />
+              ) : (
+                <ChevronDown className="h-4 w-4" />
+              )}
+            </div>
+            <div
+              className="h-3 w-3 rounded-full mr-3"
+              style={{ backgroundColor: row.group.color || "#6b7280" }}
+            />
+            <span className="font-medium text-sm">{row.group.name}</span>
+            <span className="ml-2 text-xs text-muted-foreground">
+              ({row.itemCount} items)
+            </span>
+          </button>
+        );
+
+      case 'item':
+        const hasSubitems = (row.item.subitemCount || 0) > 0;
+        return (
+          <div key={row.item.id} style={style}>
+            <TableRow
+              item={row.item}
+              columns={board.columns}
+              members={members}
+              canEdit={canEdit}
+              isExpanded={row.isExpanded}
+              hasSubitems={hasSubitems}
+              onToggleExpand={hasSubitems ? () => toggleItemExpanded(row.item.id) : undefined}
+            />
+          </div>
+        );
+
+      case 'subitem':
+        return (
+          <div key={row.item.id} style={style}>
+            <TableRow
+              item={row.item}
+              columns={board.columns}
+              members={members}
+              canEdit={canEdit}
+              isSubitem
+            />
+          </div>
+        );
+
+      case 'add-item':
+        return (
+          <div 
+            key={`add-${row.groupId}`} 
+            className="flex border-b bg-muted/5 hover:bg-muted/10 transition-colors"
+            style={style}
+          >
+            <div className="w-12 shrink-0" />
+            <div className="w-80 shrink-0 px-4 py-2 border-r">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleAddItem(row.groupId);
+                }}
+                className="flex items-center gap-2"
+              >
+                <Plus className="h-4 w-4 text-muted-foreground shrink-0" />
+                <Input
+                  placeholder="Add new item..."
+                  value={newItemName[row.groupId] || ""}
+                  onChange={(e) =>
+                    setNewItemName((prev) => ({
+                      ...prev,
+                      [row.groupId]: e.target.value,
+                    }))
+                  }
+                  disabled={isAddingItem[row.groupId]}
+                  className="h-8 border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 px-0"
+                />
+                {newItemName[row.groupId]?.trim() && (
+                  <Button
+                    type="submit"
+                    size="sm"
+                    variant="ghost"
+                    className="h-7"
+                    disabled={isAddingItem[row.groupId]}
+                  >
+                    Add
+                  </Button>
+                )}
+              </form>
             </div>
             {board.columns.map((column) => (
-              <ColumnHeader
-                key={column.id}
-                column={column}
-                canManage={canEdit}
-              />
+              <div key={column.id} className="w-40 shrink-0 border-r" />
             ))}
-            {canEdit && (
-              <div className="w-12 shrink-0 flex items-center justify-center border-l">
-                <AddColumnDialog boardId={board.id} position={board.columns.length} />
-              </div>
-            )}
           </div>
+        );
+    }
+  };
 
-          {/* Groups */}
-          {board.groups.map((group) => {
-            const groupItems = itemsByGroup[group.id] || [];
-            const isCollapsed = collapsedGroups.has(group.id);
-
-            return (
-              <div key={group.id} className="border-b">
-                {/* Group header */}
-                <button
-                  onClick={() => toggleGroup(group.id)}
-                  className="flex items-center w-full px-3 py-2 bg-muted/30 hover:bg-muted/50 transition-colors"
-                >
-                  <div className="w-9">
-                    {isCollapsed ? (
-                      <ChevronRight className="h-4 w-4" />
-                    ) : (
-                      <ChevronDown className="h-4 w-4" />
-                    )}
-                  </div>
-                  <div
-                    className="h-3 w-3 rounded-full mr-3"
-                    style={{ backgroundColor: group.color || "#6b7280" }}
-                  />
-                  <span className="font-medium text-sm">{group.name}</span>
-                  <span className="ml-2 text-xs text-muted-foreground">
-                    ({groupItems.length} items)
-                  </span>
-                </button>
-
-                {/* Group items */}
-                {!isCollapsed && (
-                  <div>
-                    {groupItems.map((item) => (
-                      <TableRow
-                        key={item.id}
-                        item={item}
-                        columns={board.columns}
-                        members={members}
-                        canEdit={canEdit}
-                      />
-                    ))}
-
-                    {/* Add new item row */}
-                    {canEdit && (
-                      <div className="flex border-t bg-muted/5 hover:bg-muted/10 transition-colors">
-                        <div className="w-12 shrink-0" />
-                        <div className="w-80 shrink-0 px-4 py-2 border-r">
-                          <form
-                            onSubmit={(e) => {
-                              e.preventDefault();
-                              handleAddItem(group.id);
-                            }}
-                            className="flex items-center gap-2"
-                          >
-                            <Plus className="h-4 w-4 text-muted-foreground shrink-0" />
-                            <Input
-                              placeholder="Add new item..."
-                              value={newItemName[group.id] || ""}
-                              onChange={(e) =>
-                                setNewItemName((prev) => ({
-                                  ...prev,
-                                  [group.id]: e.target.value,
-                                }))
-                              }
-                              disabled={isAddingItem[group.id]}
-                              className="h-8 border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 px-0"
-                            />
-                            {newItemName[group.id]?.trim() && (
-                              <Button
-                                type="submit"
-                                size="sm"
-                                variant="ghost"
-                                className="h-7"
-                                disabled={isAddingItem[group.id]}
-                              >
-                                Add
-                              </Button>
-                            )}
-                          </form>
-                        </div>
-                        {/* Empty cells */}
-                        {board.columns.map((column) => (
-                          <div
-                            key={column.id}
-                            className="w-40 shrink-0 border-r"
-                          />
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })}
+  return (
+    <div className="h-full flex flex-col">
+      {/* Header row - fixed */}
+      <div className="sticky top-0 z-20 flex border-b bg-muted/50 backdrop-blur-sm">
+        <div className="w-12 shrink-0" /> {/* Expand/collapse column */}
+        <div className="w-80 shrink-0 px-4 py-2 font-medium text-sm border-r">
+          Item
         </div>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+        {board.columns.map((column) => (
+          <ColumnHeader
+            key={column.id}
+            column={column}
+            canManage={canEdit}
+          />
+        ))}
+        {canEdit && (
+          <div className="w-12 shrink-0 flex items-center justify-center border-l">
+            <AddColumnDialog boardId={board.id} position={board.columns.length} />
+          </div>
+        )}
+      </div>
+
+      {/* Scrollable content */}
+      <div 
+        ref={parentRef} 
+        className="flex-1 overflow-auto"
+        style={{ contain: 'strict' }}
+      >
+        {shouldVirtualize ? (
+          // Virtualized rendering for large lists
+          <div
+            style={{
+              height: `${rowVirtualizer.getTotalSize()}px`,
+              width: '100%',
+              position: 'relative',
+            }}
+          >
+            {rowVirtualizer.getVirtualItems().map((virtualItem) => {
+              const row = virtualRows[virtualItem.index];
+              return (
+                <div
+                  key={virtualItem.key}
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    width: '100%',
+                    height: `${virtualItem.size}px`,
+                    transform: `translateY(${virtualItem.start}px)`,
+                  }}
+                >
+                  {renderRow(row)}
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          // Standard rendering for small lists (better for interactivity)
+          <div className="min-w-max">
+            {virtualRows.map((row, index) => (
+              <div key={index}>{renderRow(row)}</div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
-

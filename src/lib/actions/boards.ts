@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { ActionResult } from "./workspaces";
+import type { Json } from "@/types/database.types";
 
 // ============================================================================
 // VALIDATION SCHEMAS
@@ -239,7 +240,7 @@ export async function createColumn(
       key: data.key,
       name: data.name,
       type: data.type as "text" | "number" | "status" | "date" | "person" | "checkbox" | "tags" | "link",
-      config: data.config || {},
+      config: (data.config || {}) as Json,
       position: data.position,
     })
     .select("id")
@@ -262,9 +263,14 @@ export async function updateColumn(
 ): Promise<ActionResult> {
   const supabase = await createClient();
 
+  const updateData: { name?: string; config?: Json; position?: number } = {};
+  if (data.name !== undefined) updateData.name = data.name;
+  if (data.config !== undefined) updateData.config = data.config as Json;
+  if (data.position !== undefined) updateData.position = data.position;
+
   const { error } = await supabase
     .from("board_columns")
-    .update(data)
+    .update(updateData)
     .eq("id", columnId);
 
   if (error) {

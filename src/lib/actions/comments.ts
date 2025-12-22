@@ -118,18 +118,20 @@ async function createMentionNotifications(
   // Get item and board info
   const { data: item } = await adminClient
     .from("board_items")
-    .select(`
-      name,
-      board:boards (
-        id,
-        name,
-        workspace_id
-      )
-    `)
+    .select("name, board_id")
     .eq("id", itemId)
     .single();
 
-  if (!item || !item.board) return;
+  if (!item) return;
+
+  // Get board info
+  const { data: boardData } = await adminClient
+    .from("boards")
+    .select("id, name, workspace_id")
+    .eq("id", item.board_id)
+    .single();
+
+  if (!boardData) return;
 
   // Get mentioner's name
   const { data: mentioner } = await adminClient
@@ -138,7 +140,7 @@ async function createMentionNotifications(
     .eq("id", mentionedBy)
     .single();
 
-  const board = item.board as { id: string; name: string; workspace_id: string };
+  const board = boardData;
 
   // Find mentioned users
   const mentionNames = mentions.map((m) => m.slice(1).toLowerCase());

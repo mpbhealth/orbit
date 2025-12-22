@@ -105,21 +105,23 @@ export async function notifyAssignment(
 ): Promise<void> {
   const adminClient = await createAdminClient();
 
-  // Get item and board info
+  // Get item info
   const { data: item } = await adminClient
     .from("board_items")
-    .select(`
-      name,
-      board:boards (
-        id,
-        name,
-        workspace_id
-      )
-    `)
+    .select("name, board_id")
     .eq("id", itemId)
     .single();
 
-  if (!item || !item.board) return;
+  if (!item) return;
+
+  // Get board info
+  const { data: board } = await adminClient
+    .from("boards")
+    .select("id, name, workspace_id")
+    .eq("id", item.board_id)
+    .single();
+
+  if (!board) return;
 
   // Get assigner's name
   const { data: assigner } = await adminClient
@@ -127,8 +129,6 @@ export async function notifyAssignment(
     .select("full_name")
     .eq("id", assignedById)
     .single();
-
-  const board = item.board as { id: string; name: string; workspace_id: string };
 
   await adminClient.from("notifications").insert({
     workspace_id: board.workspace_id,
@@ -159,21 +159,23 @@ export async function notifyStatusChange(
 
   const adminClient = await createAdminClient();
 
-  // Get item and board info
+  // Get item info
   const { data: item } = await adminClient
     .from("board_items")
-    .select(`
-      name,
-      board:boards (
-        id,
-        name,
-        workspace_id
-      )
-    `)
+    .select("name, board_id")
     .eq("id", itemId)
     .single();
 
-  if (!item || !item.board) return;
+  if (!item) return;
+
+  // Get board info
+  const { data: board } = await adminClient
+    .from("boards")
+    .select("id, name, workspace_id")
+    .eq("id", item.board_id)
+    .single();
+
+  if (!board) return;
 
   // Get changer's name
   const { data: changer } = await adminClient
@@ -181,8 +183,6 @@ export async function notifyStatusChange(
     .select("full_name")
     .eq("id", changedById)
     .single();
-
-  const board = item.board as { id: string; name: string; workspace_id: string };
 
   const notifications = watcherIds
     .filter((id) => id !== changedById)

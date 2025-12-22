@@ -1,5 +1,9 @@
-import { ComingSoon } from "@/components/shared/coming-soon";
+import { notFound, redirect } from "next/navigation";
+import { getWorkspaceWithRole } from "@/lib/db/workspaces";
+import { getWorkspaceTemplates } from "@/lib/db/templates";
 import { Header } from "@/components/layout/header";
+import { TemplateGalleryClient } from "./template-gallery-client";
+import { canManageWorkspace } from "@/lib/utils/permissions";
 
 interface TemplatesPageProps {
   params: Promise<{ workspaceId: string }>;
@@ -8,16 +12,31 @@ interface TemplatesPageProps {
 export default async function TemplatesPage({ params }: TemplatesPageProps) {
   const { workspaceId } = await params;
 
+  const workspace = await getWorkspaceWithRole(workspaceId);
+
+  if (!workspace) {
+    notFound();
+  }
+
+  const templates = await getWorkspaceTemplates(workspaceId);
+  const canManage = canManageWorkspace(workspace.role);
+
   return (
     <div className="flex flex-col h-full">
-      <Header title="Templates" />
-      <div className="flex-1 p-6 flex items-center justify-center">
-        <ComingSoon
-          title="Board Templates"
-          description="Save your best board setups as templates. Create boards from templates with pre-configured groups, columns, and even starter items. Share templates across your workspace."
+      <Header
+        breadcrumbs={[
+          { label: workspace.name, href: `/workspaces/${workspaceId}/boards` },
+          { label: "Templates" },
+        ]}
+      />
+
+      <div className="flex-1 p-6">
+        <TemplateGalleryClient
+          initialTemplates={templates}
+          workspaceId={workspaceId}
+          canManage={canManage}
         />
       </div>
     </div>
   );
 }
-

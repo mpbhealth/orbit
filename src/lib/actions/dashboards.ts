@@ -1,0 +1,256 @@
+"use server";
+
+import { createClient } from "@/lib/supabase/server";
+import { revalidatePath } from "next/cache";
+import type { ActionResult } from "./workspaces";
+import type { Json } from "@/types/database.types";
+
+export type WidgetType = 
+  | "items_by_status" 
+  | "items_by_assignee" 
+  | "overdue_count" 
+  | "throughput" 
+  | "aging" 
+  | "recent_activity";
+
+export type WidgetSize = "small" | "medium" | "large";
+
+/**
+ * Delete a widget
+ */
+export async function deleteWidgetAction(widgetId: string): Promise<ActionResult> {
+  const supabase = await createClient();
+
+  const { error } = await supabase
+    .from("dashboard_widgets")
+    .delete()
+    .eq("id", widgetId);
+
+  if (error) {
+    return { success: false, error: error.message };
+  }
+
+  revalidatePath("/", "layout");
+  return { success: true };
+}
+
+/**
+ * Add a widget to a dashboard
+ */
+export async function addWidgetAction(
+  dashboardId: string,
+  type: WidgetType,
+  config: { boardId?: string } = {},
+  size: WidgetSize = "medium"
+): Promise<ActionResult<{ id: string }>> {
+  const supabase = await createClient();
+
+  // Get the current max position
+  const { data: existingWidgets } = await supabase
+    .from("dashboard_widgets")
+    .select("position")
+    .eq("dashboard_id", dashboardId)
+    .order("position", { ascending: false })
+    .limit(1);
+
+  const position = existingWidgets && existingWidgets.length > 0 
+    ? existingWidgets[0].position + 1 
+    : 0;
+
+  const { data, error } = await supabase
+    .from("dashboard_widgets")
+    .insert({
+      dashboard_id: dashboardId,
+      type,
+      config: config as unknown as Json,
+      position,
+      size,
+    })
+    .select("id")
+    .single();
+
+  if (error) {
+    return { success: false, error: error.message };
+  }
+
+  revalidatePath("/", "layout");
+  return { success: true, data: { id: data.id } };
+}
+
+/**
+ * Get item counts by status for a workspace
+ */
+export async function getItemsByStatusAction(
+  workspaceId: string,
+  boardId?: string
+): Promise<Array<{ status: string; count: number }>> {
+  const supabase = await createClient();
+
+  // Get all boards in workspace
+  let boardIds: string[] = [];
+  if (boardId) {
+    boardIds = [boardId];
+  } else {
+    const { data: boards } = await supabase
+      .from("boards")
+      .select("id")
+      .eq("workspace_id", workspaceId)
+      .is("deleted_at", null);
+    boardIds = (boards || []).map((b) => b.id);
+  }
+
+  if (boardIds.length === 0) {
+    return [];
+  }
+
+  // Get items with their status cells
+  const { data: items } = await supabase
+    .from("board_items")
+    .select("id, item_cells(column_id, value)")
+    .in("board_id", boardIds)
+    .is("deleted_at", null);
+
+  // Get status columns
+  const { data: columns } = await supabase
+    .from("board_columns")
+    .select("id, config")
+    .in("board_id", boardIds)
+    .eq("type", "status");
+
+  // Build status map
+  const statusLabels: Record<string, string> = {};
+  (columns || []).forEach((col) => {
+    const options = (col.config as { options?: Array<{ id: string; label: string }> })?.options || [];
+    options.forEach((opt) => {
+      statusLabels[opt.id] = opt.label;
+    });
+  });
+
+  // Count by status
+  const counts: Record<string, number> = {};
+  (items || []).forEach((item) => {
+    const itemCells = (item as unknown as { item_cells: Array<{ value: { optionId?: string } }> }).item_cells;
+    const statusCell = itemCells?.[0];
+    const statusId = statusCell?.value?.optionId || "unknown";
+    const statusLabel = statusLabels[statusId] || statusId;
+    counts[statusLabel] = (counts[statusLabel] || 0) + 1;
+  });
+
+  return Object.entries(counts).map(([status, count]) => ({ status, count }));
+}
+
+/**
+ * Get item counts by assignee
+ */
+export async function getItemsByAssigneeAction(
+  workspaceId: string,
+  boardId?: string
+): Promise<Array<{ assignee: string; assigneeId: string | null; count: number }>> {
+  const supabase = await createClient();
+
+  let query = supabase
+    .from("board_items")
+    .select("assignee_id, boards!inner(workspace_id)")
+    .is("deleted_at", null);
+
+  if (boardId) {
+    query = query.eq("board_id", boardId);
+  } else {
+    query = query.eq("boards.workspace_id", workspaceId);
+  }
+
+  const { data: items } = await query;
+
+  // Count by assignee
+  const counts: Record<string, number> = {};
+  (items || []).forEach((item) => {
+    const key = item.assignee_id || "unassigned";
+    counts[key] = (counts[key] || 0) + 1;
+  });
+
+  // Get profile names
+  const assigneeIds = Object.keys(counts).filter((id) => id !== "unassigned");
+  let profiles: Record<string, string> = {};
+
+  if (assigneeIds.length > 0) {
+    const { data: profileData } = await supabase
+      .from("profiles")
+      .select("id, full_name")
+      .in("id", assigneeIds);
+
+    profiles = Object.fromEntries(
+      (profileData || []).map((p) => [p.id, p.full_name || "Unknown"])
+    );
+  }
+
+  return Object.entries(counts).map(([id, count]) => ({
+    assignee: id === "unassigned" ? "Unassigned" : profiles[id] || "Unknown",
+    assigneeId: id === "unassigned" ? null : id,
+    count,
+  }));
+}
+
+/**
+ * Get overdue item count
+ */
+export async function getOverdueCountAction(
+  workspaceId: string,
+  boardId?: string
+): Promise<number> {
+  const supabase = await createClient();
+  const today = new Date().toISOString().split("T")[0];
+
+  let query = supabase
+    .from("board_items")
+    .select("id, boards!inner(workspace_id)", { count: "exact", head: true })
+    .is("deleted_at", null)
+    .lt("due_date", today);
+
+  if (boardId) {
+    query = query.eq("board_id", boardId);
+  } else {
+    query = query.eq("boards.workspace_id", workspaceId);
+  }
+
+  const { count } = await query;
+
+  return count || 0;
+}
+
+/**
+ * Get recent activity
+ */
+export async function getRecentActivityAction(
+  workspaceId: string,
+  limit: number = 10
+): Promise<Array<{
+  id: string;
+  action: string;
+  entityType: string;
+  actorName: string;
+  createdAt: string;
+}>> {
+  const supabase = await createClient();
+
+  const { data } = await supabase
+    .from("activity_log")
+    .select(`
+      id,
+      action,
+      entity_type,
+      created_at,
+      profiles!activity_log_actor_id_fkey(full_name)
+    `)
+    .eq("workspace_id", workspaceId)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  return (data || []).map((item) => ({
+    id: item.id,
+    action: item.action,
+    entityType: item.entity_type,
+    actorName: (item.profiles as unknown as { full_name: string | null })?.full_name || "Unknown",
+    createdAt: item.created_at,
+  }));
+}
+

@@ -1,15 +1,31 @@
 "use client";
 
 import { useState } from "react";
-import { MoreHorizontal, Trash2, ExternalLink } from "lucide-react";
+import {
+  MoreHorizontal,
+  Trash2,
+  ExternalLink,
+  ChevronRight,
+  ChevronDown,
+  ListTree,
+  Link2,
+  Clock,
+  AlertCircle,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { InlineCell } from "./inline-cell";
 import { updateItem, deleteItem } from "@/lib/actions/items";
 import { cn } from "@/lib/utils/cn";
@@ -22,6 +38,10 @@ interface TableRowProps {
   members: Profile[];
   canEdit: boolean;
   onItemClick?: (itemId: string) => void;
+  isSubitem?: boolean;
+  isExpanded?: boolean;
+  onToggleExpand?: () => void;
+  hasSubitems?: boolean;
 }
 
 export function TableRow({
@@ -30,10 +50,17 @@ export function TableRow({
   members,
   canEdit,
   onItemClick,
+  isSubitem = false,
+  isExpanded = false,
+  onToggleExpand,
+  hasSubitems = false,
 }: TableRowProps) {
   const [isEditingName, setIsEditingName] = useState(false);
   const [name, setName] = useState(item.name);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  const subitemCount = item.subitemCount || 0;
+  const showExpandToggle = !isSubitem && (hasSubitems || subitemCount > 0);
 
   const handleNameSave = async () => {
     if (name.trim() !== item.name) {
@@ -51,42 +78,64 @@ export function TableRow({
     <div
       className={cn(
         "flex group border-t hover:bg-muted/30 transition-colors",
-        isDeleting && "opacity-50 pointer-events-none"
+        isDeleting && "opacity-50 pointer-events-none",
+        isSubitem && "bg-muted/10"
       )}
     >
-      {/* Row actions */}
+      {/* Row actions / expand toggle */}
       <div className="w-12 shrink-0 flex items-center justify-center">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
-            >
-              <MoreHorizontal className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            <DropdownMenuItem onClick={() => onItemClick?.(item.id)}>
-              <ExternalLink className="mr-2 h-4 w-4" />
-              Open
-            </DropdownMenuItem>
-            {canEdit && (
-              <DropdownMenuItem
-                onClick={handleDelete}
-                className="text-destructive"
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Delete
-              </DropdownMenuItem>
+        {showExpandToggle ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7"
+            onClick={onToggleExpand}
+          >
+            {isExpanded ? (
+              <ChevronDown className="h-4 w-4" />
+            ) : (
+              <ChevronRight className="h-4 w-4" />
             )}
-          </DropdownMenuContent>
-        </DropdownMenu>
+          </Button>
+        ) : (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className={cn(
+                  "h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity",
+                  isSubitem && "ml-4"
+                )}
+              >
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuItem onClick={() => onItemClick?.(item.id)}>
+                <ExternalLink className="mr-2 h-4 w-4" />
+                Open
+              </DropdownMenuItem>
+              {canEdit && (
+                <DropdownMenuItem
+                  onClick={handleDelete}
+                  className="text-destructive"
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Delete
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
       </div>
 
       {/* Item name */}
       <div
-        className="w-80 shrink-0 px-4 py-2 border-r cursor-pointer"
+        className={cn(
+          "w-80 shrink-0 px-4 py-2 border-r cursor-pointer flex items-center gap-2",
+          isSubitem && "pl-8"
+        )}
         onClick={() => canEdit && setIsEditingName(true)}
       >
         {isEditingName && canEdit ? (
@@ -102,17 +151,75 @@ export function TableRow({
               }
             }}
             autoFocus
-            className="h-7 px-2"
+            className="h-7 px-2 flex-1"
           />
         ) : (
-          <span
-            className={cn(
-              "text-sm",
-              canEdit && "hover:text-primary cursor-text"
-            )}
-          >
-            {item.name}
-          </span>
+          <>
+            <span
+              className={cn(
+                "text-sm flex-1 truncate",
+                canEdit && "hover:text-primary cursor-text"
+              )}
+            >
+              {item.name}
+            </span>
+
+            {/* Indicators */}
+            <div className="flex items-center gap-1 shrink-0">
+              {/* Subitem count */}
+              {subitemCount > 0 && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Badge
+                      variant="secondary"
+                      className="h-5 px-1.5 text-[10px] gap-0.5"
+                    >
+                      <ListTree className="h-3 w-3" />
+                      {subitemCount}
+                    </Badge>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    {subitemCount} subitem{subitemCount > 1 ? "s" : ""}
+                  </TooltipContent>
+                </Tooltip>
+              )}
+
+              {/* Blocked indicator */}
+              {item.isBlocked && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Badge
+                      variant="outline"
+                      className="h-5 px-1 bg-amber-500/10 border-amber-500/30"
+                    >
+                      <AlertCircle className="h-3 w-3 text-amber-500" />
+                    </Badge>
+                  </TooltipTrigger>
+                  <TooltipContent>Blocked by dependencies</TooltipContent>
+                </Tooltip>
+              )}
+
+              {/* Time logged indicator */}
+              {item.totalTimeMinutes && item.totalTimeMinutes > 0 && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Badge
+                      variant="secondary"
+                      className="h-5 px-1.5 text-[10px] gap-0.5"
+                    >
+                      <Clock className="h-3 w-3" />
+                      {item.totalTimeMinutes < 60
+                        ? `${item.totalTimeMinutes}m`
+                        : `${Math.floor(item.totalTimeMinutes / 60)}h`}
+                    </Badge>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    {item.totalTimeMinutes} minutes logged
+                  </TooltipContent>
+                </Tooltip>
+              )}
+            </div>
+          </>
         )}
       </div>
 

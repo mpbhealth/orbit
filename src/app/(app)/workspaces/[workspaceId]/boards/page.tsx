@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { Plus, LayoutGrid } from "lucide-react";
+import { LayoutGrid } from "lucide-react";
 import { getWorkspaceWithRole } from "@/lib/db/workspaces";
 import { getWorkspaceBoards } from "@/lib/db/boards";
 import { Header } from "@/components/layout/header";

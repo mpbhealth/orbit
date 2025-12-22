@@ -32,17 +32,7 @@ export async function GET(request: Request) {
 
     const { data: items, error: itemsError } = await supabase
       .from("board_items")
-      .select(`
-        id,
-        name,
-        due_date,
-        assignee_id,
-        board:boards (
-          id,
-          name,
-          workspace_id
-        )
-      `)
+      .select("id, name, due_date, assignee_id, board_id")
       .gte("due_date", startOfDay(today).toISOString().split("T")[0])
       .lte("due_date", endOfDay(tomorrow).toISOString().split("T")[0])
       .not("assignee_id", "is", null);
@@ -55,11 +45,22 @@ export async function GET(request: Request) {
       return NextResponse.json({ message: "No items due soon", count: 0 });
     }
 
+    // Get board info for each unique board_id
+    const boardIds = [...new Set(items.map((item) => item.board_id))];
+    const { data: boards } = await supabase
+      .from("boards")
+      .select("id, name, workspace_id")
+      .in("id", boardIds);
+
+    const boardMap = new Map(
+      (boards || []).map((b) => [b.id, b])
+    );
+
     // Create notifications for each item
     const notifications = items
-      .filter((item) => item.assignee_id && item.board)
+      .filter((item) => item.assignee_id && boardMap.has(item.board_id))
       .map((item) => {
-        const board = item.board as { id: string; name: string; workspace_id: string };
+        const board = boardMap.get(item.board_id)!;
         return {
           workspace_id: board.workspace_id,
           user_id: item.assignee_id!,
@@ -98,4 +99,3 @@ export async function GET(request: Request) {
     );
   }
 }
-

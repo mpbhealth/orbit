@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { X, Calendar, User, Clock } from "lucide-react";
+import { X, Calendar, User, Clock, ListTree, Link2, Timer } from "lucide-react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,9 @@ import { ItemComments } from "./item-comments";
 import { ItemAttachments } from "./item-attachments";
 import { ItemActivity } from "./item-activity";
 import { AssigneePicker } from "./assignee-picker";
+import { SubitemList } from "./subitem-list";
+import { DependencyPicker } from "./dependency-picker";
+import { TimeTracker } from "./time-tracker";
 import { updateItem } from "@/lib/actions/items";
 import { formatDate, isOverdue, isDueSoon } from "@/lib/utils/dates";
 import { cn } from "@/lib/utils/cn";
@@ -216,18 +219,74 @@ export function ItemDrawer({
       </div>
 
       {/* Tabs */}
-      <Tabs defaultValue="comments" className="flex-1 flex flex-col overflow-hidden">
-        <TabsList className="mx-4 mt-4">
+      <Tabs defaultValue="details" className="flex-1 flex flex-col overflow-hidden">
+        <TabsList className="mx-4 mt-4 flex-wrap h-auto gap-1">
+          <TabsTrigger value="details" className="gap-1.5">
+            <ListTree className="h-3.5 w-3.5" />
+            Details
+          </TabsTrigger>
+          <TabsTrigger value="time" className="gap-1.5">
+            <Timer className="h-3.5 w-3.5" />
+            Time
+          </TabsTrigger>
           <TabsTrigger value="comments">
             Comments ({comments.length})
           </TabsTrigger>
           <TabsTrigger value="attachments">
-            Attachments ({attachments.length})
+            Files ({attachments.length})
           </TabsTrigger>
           <TabsTrigger value="activity">Activity</TabsTrigger>
         </TabsList>
 
         <div className="flex-1 overflow-hidden">
+          <TabsContent value="details" className="h-full m-0 p-4 overflow-auto">
+            <ScrollArea className="h-full">
+              <div className="space-y-6">
+                {/* Subitems - only show for top-level items */}
+                {!item.parent_id && (
+                  <div className="space-y-2">
+                    <h3 className="text-sm font-medium flex items-center gap-2">
+                      <ListTree className="h-4 w-4 text-muted-foreground" />
+                      Subitems
+                    </h3>
+                    <SubitemList
+                      parentId={item.id}
+                      boardId={item.board_id}
+                      members={members}
+                      statusColumn={columns.find((c) => c.key === "status")}
+                      canEdit={canEdit}
+                    />
+                  </div>
+                )}
+
+                <Separator />
+
+                {/* Dependencies */}
+                <div className="space-y-2">
+                  <h3 className="text-sm font-medium flex items-center gap-2">
+                    <Link2 className="h-4 w-4 text-muted-foreground" />
+                    Dependencies
+                  </h3>
+                  <DependencyPicker
+                    itemId={item.id}
+                    boardId={item.board_id}
+                    canEdit={canEdit}
+                  />
+                </div>
+              </div>
+            </ScrollArea>
+          </TabsContent>
+
+          <TabsContent value="time" className="h-full m-0 p-4 overflow-auto">
+            <ScrollArea className="h-full">
+              <TimeTracker
+                itemId={item.id}
+                estimatedMinutes={item.estimated_minutes}
+                canEdit={canEdit}
+              />
+            </ScrollArea>
+          </TabsContent>
+
           <TabsContent value="comments" className="h-full m-0 p-4">
             <ItemComments
               itemId={item.id}

@@ -31,6 +31,13 @@ export interface BoardWithGroups extends Board {
 export interface ItemWithCells extends BoardItem {
   cells: Record<string, ItemCell>;
   assignee?: Profile | null;
+  subitems?: ItemWithCells[];
+  subitemCount?: number;
+  completedSubitemCount?: number;
+  totalTimeMinutes?: number;
+  isBlocked?: boolean;
+  blockingCount?: number;
+  blockedCount?: number;
 }
 
 // Column type configurations
@@ -67,17 +74,15 @@ export interface PersonColumnConfig {
   allowMultiple?: boolean;
 }
 
-export interface CheckboxColumnConfig {
-  // No config needed
-}
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+export interface CheckboxColumnConfig {}
 
 export interface TagsColumnConfig {
   options: TagOption[];
 }
 
-export interface LinkColumnConfig {
-  // No config needed
-}
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+export interface LinkColumnConfig {}
 
 export type ColumnConfig =
   | TextColumnConfig
@@ -244,5 +249,27 @@ export interface ColumnFilter {
 export interface ColumnSort {
   columnId: string;
   direction: SortDirection;
+}
+
+// Dependency with item details
+export interface DependencyWithItem {
+  id: string;
+  itemId: string;
+  itemName: string;
+  type: "blocks" | "blocked_by" | "relates_to";
+}
+
+// Time entry with user info
+export interface TimeEntryWithUser {
+  id: string;
+  item_id: string;
+  user_id: string;
+  duration_minutes: number;
+  description: string | null;
+  started_at: string | null;
+  ended_at: string | null;
+  is_running: boolean;
+  created_at: string;
+  user?: Profile;
 }
 

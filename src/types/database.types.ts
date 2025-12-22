@@ -13,23 +13,6 @@ export type Json =
   | Json[];
 
 export interface Database {
-  graphql_public: {
-    Tables: Record<string, never>;
-    Views: Record<string, never>;
-    Functions: {
-      graphql: {
-        Args: {
-          operationName?: string;
-          query?: string;
-          variables?: Json;
-          extensions?: Json;
-        };
-        Returns: Json;
-      };
-    };
-    Enums: Record<string, never>;
-    CompositeTypes: Record<string, never>;
-  };
   public: {
     Tables: {
       profiles: {
@@ -72,15 +55,7 @@ export interface Database {
           created_by?: string;
           created_at?: string;
         };
-        Relationships: [
-          {
-            foreignKeyName: "workspaces_created_by_fkey";
-            columns: ["created_by"];
-            isOneToOne: false;
-            referencedRelation: "profiles";
-            referencedColumns: ["id"];
-          }
-        ];
+        Relationships: [];
       };
       workspace_memberships: {
         Row: {
@@ -104,22 +79,7 @@ export interface Database {
           status?: "active" | "pending" | "inactive";
           created_at?: string;
         };
-        Relationships: [
-          {
-            foreignKeyName: "workspace_memberships_workspace_id_fkey";
-            columns: ["workspace_id"];
-            isOneToOne: false;
-            referencedRelation: "workspaces";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "workspace_memberships_user_id_fkey";
-            columns: ["user_id"];
-            isOneToOne: false;
-            referencedRelation: "profiles";
-            referencedColumns: ["id"];
-          }
-        ];
+        Relationships: [];
       };
       boards: {
         Row: {
@@ -129,6 +89,7 @@ export interface Database {
           description: string | null;
           created_by: string;
           created_at: string;
+          deleted_at: string | null;
         };
         Insert: {
           id?: string;
@@ -137,6 +98,7 @@ export interface Database {
           description?: string | null;
           created_by: string;
           created_at?: string;
+          deleted_at?: string | null;
         };
         Update: {
           id?: string;
@@ -145,23 +107,9 @@ export interface Database {
           description?: string | null;
           created_by?: string;
           created_at?: string;
+          deleted_at?: string | null;
         };
-        Relationships: [
-          {
-            foreignKeyName: "boards_workspace_id_fkey";
-            columns: ["workspace_id"];
-            isOneToOne: false;
-            referencedRelation: "workspaces";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "boards_created_by_fkey";
-            columns: ["created_by"];
-            isOneToOne: false;
-            referencedRelation: "profiles";
-            referencedColumns: ["id"];
-          }
-        ];
+        Relationships: [];
       };
       board_memberships: {
         Row: {
@@ -169,35 +117,29 @@ export interface Database {
           user_id: string;
           role: "admin" | "member" | "viewer";
           created_at: string;
+          can_edit: boolean;
+          can_comment: boolean;
+          can_view: boolean;
         };
         Insert: {
           board_id: string;
           user_id: string;
           role: "admin" | "member" | "viewer";
           created_at?: string;
+          can_edit?: boolean;
+          can_comment?: boolean;
+          can_view?: boolean;
         };
         Update: {
           board_id?: string;
           user_id?: string;
           role?: "admin" | "member" | "viewer";
           created_at?: string;
+          can_edit?: boolean;
+          can_comment?: boolean;
+          can_view?: boolean;
         };
-        Relationships: [
-          {
-            foreignKeyName: "board_memberships_board_id_fkey";
-            columns: ["board_id"];
-            isOneToOne: false;
-            referencedRelation: "boards";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "board_memberships_user_id_fkey";
-            columns: ["user_id"];
-            isOneToOne: false;
-            referencedRelation: "profiles";
-            referencedColumns: ["id"];
-          }
-        ];
+        Relationships: [];
       };
       board_groups: {
         Row: {
@@ -207,6 +149,7 @@ export interface Database {
           position: number;
           color: string | null;
           created_at: string;
+          deleted_at: string | null;
         };
         Insert: {
           id?: string;
@@ -215,6 +158,7 @@ export interface Database {
           position: number;
           color?: string | null;
           created_at?: string;
+          deleted_at?: string | null;
         };
         Update: {
           id?: string;
@@ -223,16 +167,9 @@ export interface Database {
           position?: number;
           color?: string | null;
           created_at?: string;
+          deleted_at?: string | null;
         };
-        Relationships: [
-          {
-            foreignKeyName: "board_groups_board_id_fkey";
-            columns: ["board_id"];
-            isOneToOne: false;
-            referencedRelation: "boards";
-            referencedColumns: ["id"];
-          }
-        ];
+        Relationships: [];
       };
       board_columns: {
         Row: {
@@ -265,15 +202,7 @@ export interface Database {
           position?: number;
           created_at?: string;
         };
-        Relationships: [
-          {
-            foreignKeyName: "board_columns_board_id_fkey";
-            columns: ["board_id"];
-            isOneToOne: false;
-            referencedRelation: "boards";
-            referencedColumns: ["id"];
-          }
-        ];
+        Relationships: [];
       };
       board_items: {
         Row: {
@@ -284,9 +213,14 @@ export interface Database {
           position: number;
           assignee_id: string | null;
           due_date: string | null;
+          start_date: string | null;
+          parent_id: string | null;
+          estimated_minutes: number | null;
           created_by: string;
           created_at: string;
           updated_at: string;
+          deleted_at: string | null;
+          version: number;
         };
         Insert: {
           id?: string;
@@ -296,9 +230,14 @@ export interface Database {
           position: number;
           assignee_id?: string | null;
           due_date?: string | null;
+          start_date?: string | null;
+          parent_id?: string | null;
+          estimated_minutes?: number | null;
           created_by: string;
           created_at?: string;
           updated_at?: string;
+          deleted_at?: string | null;
+          version?: number;
         };
         Update: {
           id?: string;
@@ -308,40 +247,16 @@ export interface Database {
           position?: number;
           assignee_id?: string | null;
           due_date?: string | null;
+          start_date?: string | null;
+          parent_id?: string | null;
+          estimated_minutes?: number | null;
           created_by?: string;
           created_at?: string;
           updated_at?: string;
+          deleted_at?: string | null;
+          version?: number;
         };
-        Relationships: [
-          {
-            foreignKeyName: "board_items_board_id_fkey";
-            columns: ["board_id"];
-            isOneToOne: false;
-            referencedRelation: "boards";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "board_items_group_id_fkey";
-            columns: ["group_id"];
-            isOneToOne: false;
-            referencedRelation: "board_groups";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "board_items_assignee_id_fkey";
-            columns: ["assignee_id"];
-            isOneToOne: false;
-            referencedRelation: "profiles";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "board_items_created_by_fkey";
-            columns: ["created_by"];
-            isOneToOne: false;
-            referencedRelation: "profiles";
-            referencedColumns: ["id"];
-          }
-        ];
+        Relationships: [];
       };
       item_cells: {
         Row: {
@@ -350,6 +265,7 @@ export interface Database {
           value: Json;
           updated_at: string;
           updated_by: string;
+          version: number;
         };
         Insert: {
           item_id: string;
@@ -357,6 +273,7 @@ export interface Database {
           value: Json;
           updated_at?: string;
           updated_by: string;
+          version?: number;
         };
         Update: {
           item_id?: string;
@@ -364,30 +281,9 @@ export interface Database {
           value?: Json;
           updated_at?: string;
           updated_by?: string;
+          version?: number;
         };
-        Relationships: [
-          {
-            foreignKeyName: "item_cells_item_id_fkey";
-            columns: ["item_id"];
-            isOneToOne: false;
-            referencedRelation: "board_items";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "item_cells_column_id_fkey";
-            columns: ["column_id"];
-            isOneToOne: false;
-            referencedRelation: "board_columns";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "item_cells_updated_by_fkey";
-            columns: ["updated_by"];
-            isOneToOne: false;
-            referencedRelation: "profiles";
-            referencedColumns: ["id"];
-          }
-        ];
+        Relationships: [];
       };
       item_comments: {
         Row: {
@@ -396,6 +292,7 @@ export interface Database {
           user_id: string;
           body: string;
           created_at: string;
+          deleted_at: string | null;
         };
         Insert: {
           id?: string;
@@ -403,6 +300,7 @@ export interface Database {
           user_id: string;
           body: string;
           created_at?: string;
+          deleted_at?: string | null;
         };
         Update: {
           id?: string;
@@ -410,23 +308,9 @@ export interface Database {
           user_id?: string;
           body?: string;
           created_at?: string;
+          deleted_at?: string | null;
         };
-        Relationships: [
-          {
-            foreignKeyName: "item_comments_item_id_fkey";
-            columns: ["item_id"];
-            isOneToOne: false;
-            referencedRelation: "board_items";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "item_comments_user_id_fkey";
-            columns: ["user_id"];
-            isOneToOne: false;
-            referencedRelation: "profiles";
-            referencedColumns: ["id"];
-          }
-        ];
+        Relationships: [];
       };
       item_attachments: {
         Row: {
@@ -438,6 +322,7 @@ export interface Database {
           size: number;
           created_by: string;
           created_at: string;
+          deleted_at: string | null;
         };
         Insert: {
           id?: string;
@@ -448,6 +333,7 @@ export interface Database {
           size: number;
           created_by: string;
           created_at?: string;
+          deleted_at?: string | null;
         };
         Update: {
           id?: string;
@@ -458,23 +344,9 @@ export interface Database {
           size?: number;
           created_by?: string;
           created_at?: string;
+          deleted_at?: string | null;
         };
-        Relationships: [
-          {
-            foreignKeyName: "item_attachments_item_id_fkey";
-            columns: ["item_id"];
-            isOneToOne: false;
-            referencedRelation: "board_items";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "item_attachments_created_by_fkey";
-            columns: ["created_by"];
-            isOneToOne: false;
-            referencedRelation: "profiles";
-            referencedColumns: ["id"];
-          }
-        ];
+        Relationships: [];
       };
       notifications: {
         Row: {
@@ -504,22 +376,7 @@ export interface Database {
           read_at?: string | null;
           created_at?: string;
         };
-        Relationships: [
-          {
-            foreignKeyName: "notifications_workspace_id_fkey";
-            columns: ["workspace_id"];
-            isOneToOne: false;
-            referencedRelation: "workspaces";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "notifications_user_id_fkey";
-            columns: ["user_id"];
-            isOneToOne: false;
-            referencedRelation: "profiles";
-            referencedColumns: ["id"];
-          }
-        ];
+        Relationships: [];
       };
       activity_log: {
         Row: {
@@ -552,25 +409,313 @@ export interface Database {
           diff?: Json;
           created_at?: string;
         };
-        Relationships: [
-          {
-            foreignKeyName: "activity_log_workspace_id_fkey";
-            columns: ["workspace_id"];
-            isOneToOne: false;
-            referencedRelation: "workspaces";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "activity_log_actor_id_fkey";
-            columns: ["actor_id"];
-            isOneToOne: false;
-            referencedRelation: "profiles";
-            referencedColumns: ["id"];
-          }
-        ];
+        Relationships: [];
+      };
+      // Phase 2.1 - Saved Views
+      board_views: {
+        Row: {
+          id: string;
+          board_id: string;
+          name: string;
+          owner_id: string;
+          visibility: "private" | "shared";
+          config: Json;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          board_id: string;
+          name: string;
+          owner_id: string;
+          visibility?: "private" | "shared";
+          config?: Json;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          board_id?: string;
+          name?: string;
+          owner_id?: string;
+          visibility?: "private" | "shared";
+          config?: Json;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      // Phase 2.2 - Templates
+      board_templates: {
+        Row: {
+          id: string;
+          workspace_id: string;
+          name: string;
+          description: string | null;
+          template_json: Json;
+          created_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          workspace_id: string;
+          name: string;
+          description?: string | null;
+          template_json: Json;
+          created_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          workspace_id?: string;
+          name?: string;
+          description?: string | null;
+          template_json?: Json;
+          created_by?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      // Phase 2.3 - Automations
+      automation_rules: {
+        Row: {
+          id: string;
+          workspace_id: string;
+          board_id: string | null;
+          name: string;
+          is_enabled: boolean;
+          trigger: Json;
+          conditions: Json;
+          actions: Json;
+          created_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          workspace_id: string;
+          board_id?: string | null;
+          name: string;
+          is_enabled?: boolean;
+          trigger: Json;
+          conditions?: Json;
+          actions: Json;
+          created_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          workspace_id?: string;
+          board_id?: string | null;
+          name?: string;
+          is_enabled?: boolean;
+          trigger?: Json;
+          conditions?: Json;
+          actions?: Json;
+          created_by?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      automation_runs: {
+        Row: {
+          id: string;
+          rule_id: string;
+          item_id: string | null;
+          status: "pending" | "running" | "success" | "failed";
+          started_at: string;
+          finished_at: string | null;
+          error: Json | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          rule_id: string;
+          item_id?: string | null;
+          status?: "pending" | "running" | "success" | "failed";
+          started_at?: string;
+          finished_at?: string | null;
+          error?: Json | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          rule_id?: string;
+          item_id?: string | null;
+          status?: "pending" | "running" | "success" | "failed";
+          started_at?: string;
+          finished_at?: string | null;
+          error?: Json | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      // Phase 2.4 - Dashboards
+      dashboards: {
+        Row: {
+          id: string;
+          workspace_id: string;
+          name: string;
+          is_default: boolean;
+          created_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          workspace_id: string;
+          name: string;
+          is_default?: boolean;
+          created_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          workspace_id?: string;
+          name?: string;
+          is_default?: boolean;
+          created_by?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      dashboard_widgets: {
+        Row: {
+          id: string;
+          dashboard_id: string;
+          type: string;
+          config: Json;
+          position: number;
+          size: "small" | "medium" | "large";
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          dashboard_id: string;
+          type: string;
+          config?: Json;
+          position?: number;
+          size?: "small" | "medium" | "large";
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          dashboard_id?: string;
+          type?: string;
+          config?: Json;
+          position?: number;
+          size?: "small" | "medium" | "large";
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      // Phase 2.5 - Column Restrictions
+      column_restrictions: {
+        Row: {
+          id: string;
+          column_id: string;
+          role: "admin" | "member" | "viewer";
+          can_view: boolean;
+          can_edit: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          column_id: string;
+          role: "admin" | "member" | "viewer";
+          can_view?: boolean;
+          can_edit?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          column_id?: string;
+          role?: "admin" | "member" | "viewer";
+          can_view?: boolean;
+          can_edit?: boolean;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      // Phase 3.1 - Item Dependencies
+      item_dependencies: {
+        Row: {
+          id: string;
+          source_item_id: string;
+          target_item_id: string;
+          type: "blocks" | "blocked_by" | "relates_to";
+          created_by: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          source_item_id: string;
+          target_item_id: string;
+          type: "blocks" | "blocked_by" | "relates_to";
+          created_by: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          source_item_id?: string;
+          target_item_id?: string;
+          type?: "blocks" | "blocked_by" | "relates_to";
+          created_by?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      // Phase 3.2 - Time Tracking
+      time_entries: {
+        Row: {
+          id: string;
+          item_id: string;
+          user_id: string;
+          duration_minutes: number;
+          description: string | null;
+          started_at: string | null;
+          ended_at: string | null;
+          is_running: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          item_id: string;
+          user_id: string;
+          duration_minutes: number;
+          description?: string | null;
+          started_at?: string | null;
+          ended_at?: string | null;
+          is_running?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          item_id?: string;
+          user_id?: string;
+          duration_minutes?: number;
+          description?: string | null;
+          started_at?: string | null;
+          ended_at?: string | null;
+          is_running?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
       };
     };
-    Views: Record<string, never>;
+    Views: {
+      [_ in never]: never;
+    };
     Functions: {
       is_workspace_member: {
         Args: {
@@ -593,6 +738,84 @@ export interface Database {
         };
         Returns: boolean;
       };
+      soft_delete_board: {
+        Args: {
+          b_id: string;
+        };
+        Returns: undefined;
+      };
+      restore_board: {
+        Args: {
+          b_id: string;
+        };
+        Returns: undefined;
+      };
+      soft_delete_item: {
+        Args: {
+          i_id: string;
+        };
+        Returns: undefined;
+      };
+      restore_item: {
+        Args: {
+          i_id: string;
+        };
+        Returns: undefined;
+      };
+      purge_deleted_records: {
+        Args: {
+          days_old: number;
+        };
+        Returns: {
+          boards_purged: number;
+          items_purged: number;
+          comments_purged: number;
+          attachments_purged: number;
+        }[];
+      };
+      create_default_dashboard: {
+        Args: {
+          p_workspace_id: string;
+          p_created_by: string;
+        };
+        Returns: string;
+      };
+      create_board_from_template: {
+        Args: {
+          p_template_id: string;
+          p_board_name: string;
+          p_workspace_id: string;
+        };
+        Returns: string;
+      };
+      can_edit_board: {
+        Args: {
+          b_id: string;
+          uid: string;
+        };
+        Returns: boolean;
+      };
+      can_comment_board: {
+        Args: {
+          b_id: string;
+          uid: string;
+        };
+        Returns: boolean;
+      };
+      can_view_column: {
+        Args: {
+          col_id: string;
+          uid: string;
+        };
+        Returns: boolean;
+      };
+      can_edit_column: {
+        Args: {
+          col_id: string;
+          uid: string;
+        };
+        Returns: boolean;
+      };
     };
     Enums: {
       workspace_role: "owner" | "admin" | "member" | "viewer";
@@ -602,8 +825,14 @@ export interface Database {
       notification_type: "mention" | "assignment" | "status_change" | "due_soon" | "comment";
       entity_type: "item" | "cell" | "comment" | "attachment" | "member" | "board" | "group";
       action_type: "created" | "updated" | "deleted";
+      view_visibility: "private" | "shared";
+      automation_status: "pending" | "running" | "success" | "failed";
+      widget_size: "small" | "medium" | "large";
+      dependency_type: "blocks" | "blocked_by" | "relates_to";
     };
-    CompositeTypes: Record<string, never>;
+    CompositeTypes: {
+      [_ in never]: never;
+    };
   };
 }
 
@@ -719,6 +948,15 @@ export type ItemComment = Tables<"item_comments">;
 export type ItemAttachment = Tables<"item_attachments">;
 export type Notification = Tables<"notifications">;
 export type ActivityLog = Tables<"activity_log">;
+export type BoardView = Tables<"board_views">;
+export type BoardTemplate = Tables<"board_templates">;
+export type AutomationRule = Tables<"automation_rules">;
+export type AutomationRun = Tables<"automation_runs">;
+export type Dashboard = Tables<"dashboards">;
+export type DashboardWidget = Tables<"dashboard_widgets">;
+export type ColumnRestriction = Tables<"column_restrictions">;
+export type ItemDependency = Tables<"item_dependencies">;
+export type TimeEntry = Tables<"time_entries">;
 
 // Insertable types
 export type Insertable<T extends keyof PublicSchema["Tables"]> =
