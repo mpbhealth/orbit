@@ -1,5 +1,56 @@
 {
-  "node": {},
+  "node": {
+    "2c19c251c7eb67f16efe49a2885e819bbaf88246": {
+      "workers": {
+        "app/(auth)/login/page": "(action-browser)/./node_modules/next/dist/build/webpack/loaders/next-flight-action-entry-loader.js?actions=%5B%5B%22%2FUsers%2Fqloudagent%2FDocuments%2FGitHub%2Forbit%2Fsrc%2Flib%2Factions%2Fauth.ts%22%2C%5B%22updateProfile%22%2C%22login%22%2C%22logout%22%2C%22signup%22%2C%22getCurrentProfile%22%5D%5D%5D&__client_imported__=true!",
+        "app/(auth)/signup/page": "(action-browser)/./node_modules/next/dist/build/webpack/loaders/next-flight-action-entry-loader.js?actions=%5B%5B%22%2FUsers%2Fqloudagent%2FDocuments%2FGitHub%2Forbit%2Fsrc%2Flib%2Factions%2Fauth.ts%22%2C%5B%22updateProfile%22%2C%22login%22%2C%22logout%22%2C%22signup%22%2C%22getCurrentProfile%22%5D%5D%5D&__client_imported__=true!"
+      },
+      "layer": {
+        "app/(auth)/login/page": "action-browser",
+        "app/(auth)/signup/page": "action-browser"
+      }
+    },
+    "54b56feca98f7289aa1c0dc11fdaaf2efbc54ed5": {
+      "workers": {
+        "app/(auth)/login/page": "(action-browser)/./node_modules/next/dist/build/webpack/loaders/next-flight-action-entry-loader.js?actions=%5B%5B%22%2FUsers%2Fqloudagent%2FDocuments%2FGitHub%2Forbit%2Fsrc%2Flib%2Factions%2Fauth.ts%22%2C%5B%22updateProfile%22%2C%22login%22%2C%22logout%22%2C%22signup%22%2C%22getCurrentProfile%22%5D%5D%5D&__client_imported__=true!",
+        "app/(auth)/signup/page": "(action-browser)/./node_modules/next/dist/build/webpack/loaders/next-flight-action-entry-loader.js?actions=%5B%5B%22%2FUsers%2Fqloudagent%2FDocuments%2FGitHub%2Forbit%2Fsrc%2Flib%2Factions%2Fauth.ts%22%2C%5B%22updateProfile%22%2C%22login%22%2C%22logout%22%2C%22signup%22%2C%22getCurrentProfile%22%5D%5D%5D&__client_imported__=true!"
+      },
+      "layer": {
+        "app/(auth)/login/page": "action-browser",
+        "app/(auth)/signup/page": "action-browser"
+      }
+    },
+    "6c04a165f5ef6c10902c97b22c4cd8b9b7256003": {
+      "workers": {
+        "app/(auth)/login/page": "(action-browser)/./node_modules/next/dist/build/webpack/loaders/next-flight-action-entry-loader.js?actions=%5B%5B%22%2FUsers%2Fqloudagent%2FDocuments%2FGitHub%2Forbit%2Fsrc%2Flib%2Factions%2Fauth.ts%22%2C%5B%22updateProfile%22%2C%22login%22%2C%22logout%22%2C%22signup%22%2C%22getCurrentProfile%22%5D%5D%5D&__client_imported__=true!",
+        "app/(auth)/signup/page": "(action-browser)/./node_modules/next/dist/build/webpack/loaders/next-flight-action-entry-loader.js?actions=%5B%5B%22%2FUsers%2Fqloudagent%2FDocuments%2FGitHub%2Forbit%2Fsrc%2Flib%2Factions%2Fauth.ts%22%2C%5B%22updateProfile%22%2C%22login%22%2C%22logout%22%2C%22signup%22%2C%22getCurrentProfile%22%5D%5D%5D&__client_imported__=true!"
+      },
+      "layer": {
+        "app/(auth)/login/page": "action-browser",
+        "app/(auth)/signup/page": "action-browser"
+      }
+    },
+    "c6ab75054d22c000268c1017954d3cf9ae35116c": {
+      "workers": {
+        "app/(auth)/login/page": "(action-browser)/./node_modules/next/dist/build/webpack/loaders/next-flight-action-entry-loader.js?actions=%5B%5B%22%2FUsers%2Fqloudagent%2FDocuments%2FGitHub%2Forbit%2Fsrc%2Flib%2Factions%2Fauth.ts%22%2C%5B%22updateProfile%22%2C%22login%22%2C%22logout%22%2C%22signup%22%2C%22getCurrentProfile%22%5D%5D%5D&__client_imported__=true!",
+        "app/(auth)/signup/page": "(action-browser)/./node_modules/next/dist/build/webpack/loaders/next-flight-action-entry-loader.js?actions=%5B%5B%22%2FUsers%2Fqloudagent%2FDocuments%2FGitHub%2Forbit%2Fsrc%2Flib%2Factions%2Fauth.ts%22%2C%5B%22updateProfile%22%2C%22login%22%2C%22logout%22%2C%22signup%22%2C%22getCurrentProfile%22%5D%5D%5D&__client_imported__=true!"
+      },
+      "layer": {
+        "app/(auth)/login/page": "action-browser",
+        "app/(auth)/signup/page": "action-browser"
+      }
+    },
+    "d83af9faab1650ec6462149c935adc622512b805": {
+      "workers": {
+        "app/(auth)/login/page": "(action-browser)/./node_modules/next/dist/build/webpack/loaders/next-flight-action-entry-loader.js?actions=%5B%5B%22%2FUsers%2Fqloudagent%2FDocuments%2FGitHub%2Forbit%2Fsrc%2Flib%2Factions%2Fauth.ts%22%2C%5B%22updateProfile%22%2C%22login%22%2C%22logout%22%2C%22signup%22%2C%22getCurrentProfile%22%5D%5D%5D&__client_imported__=true!",
+        "app/(auth)/signup/page": "(action-browser)/./node_modules/next/dist/build/webpack/loaders/next-flight-action-entry-loader.js?actions=%5B%5B%22%2FUsers%2Fqloudagent%2FDocuments%2FGitHub%2Forbit%2Fsrc%2Flib%2Factions%2Fauth.ts%22%2C%5B%22updateProfile%22%2C%22login%22%2C%22logout%22%2C%22signup%22%2C%22getCurrentProfile%22%5D%5D%5D&__client_imported__=true!"
+      },
+      "layer": {
+        "app/(auth)/login/page": "action-browser",
+        "app/(auth)/signup/page": "action-browser"
+      }
+    }
+  },
   "edge": {},
   "encryptionKey": "SrAczbekQJhKsPFIMdoKjYxmFUMRa5QpUY/x4g0F++g="
 }
