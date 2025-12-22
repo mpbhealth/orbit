@@ -1,44 +1,65 @@
 import { NextRequest, NextResponse } from "next/server";
-import { checkDueDateAutomations } from "@/lib/automations/engine";
+import { processDueApproachingAutomations, processOverdueEscalations } from "@/lib/automations/engine";
 
 /**
- * GET /api/automations/cron
- * Cron job endpoint for time-based automations
+ * POST /api/automations/cron
  * 
- * This endpoint is called by Vercel Cron or similar scheduler
- * to check for due date approaching items
+ * Cron endpoint for processing scheduled automations
+ * Should be called by a cron service (e.g., Vercel Cron, GitHub Actions)
+ * 
+ * Security: Requires CRON_SECRET header
  */
-export async function GET(request: NextRequest) {
+export async function POST(request: NextRequest) {
+  // Verify cron secret
+  const cronSecret = process.env.CRON_SECRET;
+  const authHeader = request.headers.get("authorization");
+
+  if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const body = await request.json().catch(() => ({}));
+  const jobType = body.type || "all";
+
   try {
-    // Verify cron secret in production
-    const authHeader = request.headers.get("authorization");
-    const cronSecret = process.env.CRON_SECRET;
-    
-    if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const results: Record<string, boolean> = {};
+
+    if (jobType === "all" || jobType === "due_approaching") {
+      await processDueApproachingAutomations();
+      results.due_approaching = true;
     }
 
-    console.log("Running automation cron job...");
-    
-    await checkDueDateAutomations();
-    
-    console.log("Automation cron job completed");
+    if (jobType === "all" || jobType === "overdue_escalation") {
+      await processOverdueEscalations();
+      results.overdue_escalation = true;
+    }
 
-    return NextResponse.json({ 
-      success: true, 
-      timestamp: new Date().toISOString() 
+    return NextResponse.json({
+      success: true,
+      processed: results,
+      timestamp: new Date().toISOString(),
     });
   } catch (error) {
-    console.error("Error in automation cron:", error);
+    console.error("Cron job error:", error);
     return NextResponse.json(
-      { error: "Internal server error" },
+      {
+        error: "Cron job failed",
+        details: error instanceof Error ? error.message : "Unknown error",
+      },
       { status: 500 }
     );
   }
 }
 
-// Also support POST for manual triggering
-export async function POST(request: NextRequest) {
-  return GET(request);
+/**
+ * GET /api/automations/cron
+ * 
+ * Health check for cron endpoint
+ */
+export async function GET() {
+  return NextResponse.json({
+    status: "ok",
+    endpoint: "automations-cron",
+    jobs: ["due_approaching", "overdue_escalation"],
+  });
 }
-

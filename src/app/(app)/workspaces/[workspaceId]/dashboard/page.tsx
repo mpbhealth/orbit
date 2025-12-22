@@ -1,60 +1,114 @@
-import { notFound } from "next/navigation";
-import { getWorkspaceWithRole } from "@/lib/db/workspaces";
-import { getWorkspaceBoards } from "@/lib/db/boards";
-import { getDefaultDashboard, getDashboardWidgets, createDefaultDashboard } from "@/lib/db/dashboards";
-import { Header } from "@/components/layout/header";
-import { DashboardClient } from "./dashboard-client";
-import { canManageWorkspace } from "@/lib/utils/permissions";
+import { Suspense } from "react";
+import { getUser, createClient } from "@/lib/supabase/server";
+import { redirect } from "next/navigation";
+import { DashboardContent } from "./DashboardContent";
+import { Loader2 } from "lucide-react";
 
-interface DashboardPageProps {
-  params: Promise<{ workspaceId: string }>;
+interface PageProps {
+  params: { workspaceId: string };
 }
 
-export default async function DashboardPage({ params }: DashboardPageProps) {
-  const { workspaceId } = await params;
+export const metadata = {
+  title: "Dashboard | MPB Orbit",
+  description: "Workspace dashboard and analytics",
+};
 
-  const workspace = await getWorkspaceWithRole(workspaceId);
+async function getDashboardData(workspaceId: string, userId: string) {
+  const supabase = await createClient();
 
-  if (!workspace) {
-    notFound();
+  // Get workspace boards
+  const { data: boards } = await supabase
+    .from("boards")
+    .select("id, name")
+    .eq("workspace_id", workspaceId)
+    .is("deleted_at", null);
+
+  // Get all items
+  const { data: items } = await supabase
+    .from("board_items")
+    .select(`
+      id,
+      name,
+      assignee_id,
+      due_date,
+      created_at,
+      updated_at,
+      board_id,
+      group_id
+    `)
+    .in("board_id", boards?.map((b) => b.id) || [])
+    .is("deleted_at", null)
+    .is("parent_id", null);
+
+  // Get status cells
+  const itemIds = items?.map((i) => i.id) || [];
+  const { data: statusCells } = await supabase
+    .from("item_cells")
+    .select(`
+      item_id,
+      value,
+      column:board_columns!inner (
+        id,
+        type,
+        config
+      )
+    `)
+    .in("item_id", itemIds)
+    .eq("board_columns.type", "status");
+
+  // Get workspace members
+  const { data: members } = await supabase
+    .from("workspace_memberships")
+    .select(`
+      user_id,
+      role,
+      profile:profiles (
+        id,
+        full_name,
+        avatar_url
+      )
+    `)
+    .eq("workspace_id", workspaceId)
+    .eq("status", "active");
+
+  // Get recent activity
+  const { data: recentActivity } = await supabase
+    .from("activity_log")
+    .select("*")
+    .eq("workspace_id", workspaceId)
+    .order("created_at", { ascending: false })
+    .limit(20);
+
+  return {
+    boards: boards || [],
+    items: items || [],
+    statusCells: statusCells || [],
+    members: members || [],
+    recentActivity: recentActivity || [],
+  };
+}
+
+export default async function DashboardPage({ params }: PageProps) {
+  const user = await getUser();
+
+  if (!user) {
+    redirect("/login");
   }
 
-  // Get or create default dashboard
-  let dashboard = await getDefaultDashboard(workspaceId);
-
-  if (!dashboard) {
-    // Create default dashboard
-    const result = await createDefaultDashboard(workspaceId);
-    if (result.success && result.dashboardId) {
-      dashboard = await getDefaultDashboard(workspaceId);
-    }
-  }
-
-  const [widgets, boards] = await Promise.all([
-    dashboard ? getDashboardWidgets(dashboard.id) : Promise.resolve([]),
-    getWorkspaceBoards(workspaceId),
-  ]);
-
-  const canManage = canManageWorkspace(workspace.role);
+  const { workspaceId } = params;
+  const data = await getDashboardData(workspaceId, user.id);
 
   return (
-    <div className="flex flex-col h-full">
-      <Header
-        breadcrumbs={[
-          { label: workspace.name, href: `/workspaces/${workspaceId}/boards` },
-          { label: "Dashboard" },
-        ]}
-      />
-
-      <div className="flex-1 p-6">
-        <DashboardClient
-          dashboard={dashboard}
-          widgets={widgets}
-          boards={boards}
-          workspaceId={workspaceId}
-          canManage={canManage}
-        />
-      </div>
+    <div className="flex flex-col h-full overflow-hidden">
+      <Suspense
+        fallback={
+          <div className="flex items-center justify-center h-full">
+            <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+          </div>
+        }
+      >
+        <DashboardContent workspaceId={workspaceId} initialData={data} />
+      </Suspense>
     </div>
   );
 }

@@ -11,7 +11,9 @@ export type WidgetType =
   | "overdue_count" 
   | "throughput" 
   | "aging" 
-  | "recent_activity";
+  | "recent_activity"
+  | "time_logged"
+  | "team_workload";
 
 export type WidgetSize = "small" | "medium" | "large";
 

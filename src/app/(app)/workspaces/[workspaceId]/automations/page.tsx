@@ -1,51 +1,76 @@
-import { notFound } from "next/navigation";
-import { getWorkspaceWithRole } from "@/lib/db/workspaces";
-import { getWorkspaceAutomations } from "@/lib/db/automations";
-import { getWorkspaceBoards } from "@/lib/db/boards";
-import { getWorkspaceMembers } from "@/lib/db/items";
-import { Header } from "@/components/layout/header";
-import { AutomationsClient } from "./automations-client";
-import { canManageWorkspace } from "@/lib/utils/permissions";
+import { Suspense } from "react";
+import { getUser, createClient } from "@/lib/supabase/server";
+import { redirect } from "next/navigation";
+import { AutomationsContent } from "./AutomationsContent";
+import { Loader2 } from "lucide-react";
 
-interface AutomationsPageProps {
-  params: Promise<{ workspaceId: string }>;
+interface PageProps {
+  params: { workspaceId: string };
 }
 
-export default async function AutomationsPage({ params }: AutomationsPageProps) {
-  const { workspaceId } = await params;
+export const metadata = {
+  title: "Automations | MPB Orbit",
+  description: "Automation rules and workflow builder",
+};
 
-  const workspace = await getWorkspaceWithRole(workspaceId);
+async function getAutomationsData(workspaceId: string) {
+  const supabase = await createClient();
 
-  if (!workspace) {
-    notFound();
+  // Get automation rules
+  const { data: rules } = await supabase
+    .from("automation_rules")
+    .select("*")
+    .eq("workspace_id", workspaceId)
+    .order("created_at", { ascending: false });
+
+  // Get recent runs
+  const ruleIds = rules?.map((r) => r.id) || [];
+  const { data: runs } = await supabase
+    .from("automation_runs")
+    .select("*")
+    .in("rule_id", ruleIds)
+    .order("created_at", { ascending: false })
+    .limit(50);
+
+  // Get boards for rule building
+  const { data: boards } = await supabase
+    .from("boards")
+    .select("id, name")
+    .eq("workspace_id", workspaceId)
+    .is("deleted_at", null);
+
+  return {
+    rules: rules || [],
+    runs: runs || [],
+    boards: boards || [],
+  };
+}
+
+export default async function AutomationsPage({ params }: PageProps) {
+  const user = await getUser();
+
+  if (!user) {
+    redirect("/login");
   }
 
-  const [automations, boards, members] = await Promise.all([
-    getWorkspaceAutomations(workspaceId),
-    getWorkspaceBoards(workspaceId),
-    getWorkspaceMembers(workspaceId),
-  ]);
-
-  const canManage = canManageWorkspace(workspace.role);
+  const { workspaceId } = params;
+  const data = await getAutomationsData(workspaceId);
 
   return (
-    <div className="flex flex-col h-full">
-      <Header
-        breadcrumbs={[
-          { label: workspace.name, href: `/workspaces/${workspaceId}/boards` },
-          { label: "Automations" },
-        ]}
-      />
-
-      <div className="flex-1 p-6">
-        <AutomationsClient
-          automations={automations}
-          boards={boards}
-          members={members}
+    <div className="flex flex-col h-full overflow-hidden">
+      <Suspense
+        fallback={
+          <div className="flex items-center justify-center h-full">
+            <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+          </div>
+        }
+      >
+        <AutomationsContent
           workspaceId={workspaceId}
-          canManage={canManage}
+          userId={user.id}
+          initialData={data}
         />
-      </div>
+      </Suspense>
     </div>
   );
 }

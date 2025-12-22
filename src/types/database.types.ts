@@ -672,6 +672,438 @@ export interface Database {
         };
         Relationships: [];
       };
+      // Phase 4.1 - Webhooks
+      webhooks: {
+        Row: {
+          id: string;
+          workspace_id: string;
+          name: string;
+          url: string;
+          events: string[];
+          secret: string | null;
+          is_enabled: boolean;
+          headers: Json;
+          created_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          workspace_id: string;
+          name: string;
+          url: string;
+          events: string[];
+          secret?: string | null;
+          is_enabled?: boolean;
+          headers?: Json;
+          created_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          workspace_id?: string;
+          name?: string;
+          url?: string;
+          events?: string[];
+          secret?: string | null;
+          is_enabled?: boolean;
+          headers?: Json;
+          created_by?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      webhook_logs: {
+        Row: {
+          id: string;
+          webhook_id: string;
+          event: string;
+          payload: Json;
+          response_status: number | null;
+          response_body: string | null;
+          error: string | null;
+          duration_ms: number | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          webhook_id: string;
+          event: string;
+          payload: Json;
+          response_status?: number | null;
+          response_body?: string | null;
+          error?: string | null;
+          duration_ms?: number | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          webhook_id?: string;
+          event?: string;
+          payload?: Json;
+          response_status?: number | null;
+          response_body?: string | null;
+          error?: string | null;
+          duration_ms?: number | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      // Phase 4.2 - Public Forms
+      public_forms: {
+        Row: {
+          id: string;
+          board_id: string;
+          name: string;
+          description: string | null;
+          slug: string;
+          fields: Json;
+          target_group_id: string | null;
+          default_assignee_id: string | null;
+          is_enabled: boolean;
+          requires_captcha: boolean;
+          thank_you_message: string;
+          notify_on_submission: boolean;
+          submission_count: number;
+          created_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          board_id: string;
+          name: string;
+          description?: string | null;
+          slug: string;
+          fields?: Json;
+          target_group_id?: string | null;
+          default_assignee_id?: string | null;
+          is_enabled?: boolean;
+          requires_captcha?: boolean;
+          thank_you_message?: string;
+          notify_on_submission?: boolean;
+          submission_count?: number;
+          created_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          board_id?: string;
+          name?: string;
+          description?: string | null;
+          slug?: string;
+          fields?: Json;
+          target_group_id?: string | null;
+          default_assignee_id?: string | null;
+          is_enabled?: boolean;
+          requires_captcha?: boolean;
+          thank_you_message?: string;
+          notify_on_submission?: boolean;
+          submission_count?: number;
+          created_by?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      form_submissions: {
+        Row: {
+          id: string;
+          form_id: string;
+          data: Json;
+          item_id: string | null;
+          ip_address: string | null;
+          user_agent: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          form_id: string;
+          data: Json;
+          item_id?: string | null;
+          ip_address?: string | null;
+          user_agent?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          form_id?: string;
+          data?: Json;
+          item_id?: string | null;
+          ip_address?: string | null;
+          user_agent?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      // Orbit Command OS - Dock Preferences
+      user_dock_prefs: {
+        Row: {
+          user_id: string;
+          dock_order: string[];
+          enabled_actions: string[];
+          collapsed: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          dock_order?: string[];
+          enabled_actions?: string[];
+          collapsed?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          dock_order?: string[];
+          enabled_actions?: string[];
+          collapsed?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      // Orbit Command OS - Workspace Channels
+      workspace_channels: {
+        Row: {
+          id: string;
+          workspace_id: string;
+          name: string;
+          description: string | null;
+          type: "public" | "private" | "board" | "item" | "dm";
+          board_id: string | null;
+          item_id: string | null;
+          is_archived: boolean;
+          created_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          workspace_id: string;
+          name: string;
+          description?: string | null;
+          type?: "public" | "private" | "board" | "item" | "dm";
+          board_id?: string | null;
+          item_id?: string | null;
+          is_archived?: boolean;
+          created_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          workspace_id?: string;
+          name?: string;
+          description?: string | null;
+          type?: "public" | "private" | "board" | "item" | "dm";
+          board_id?: string | null;
+          item_id?: string | null;
+          is_archived?: boolean;
+          created_by?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      // Orbit Command OS - Channel Memberships
+      channel_memberships: {
+        Row: {
+          channel_id: string;
+          user_id: string;
+          role: "owner" | "admin" | "member";
+          is_muted: boolean;
+          last_read_at: string;
+          created_at: string;
+        };
+        Insert: {
+          channel_id: string;
+          user_id: string;
+          role?: "owner" | "admin" | "member";
+          is_muted?: boolean;
+          last_read_at?: string;
+          created_at?: string;
+        };
+        Update: {
+          channel_id?: string;
+          user_id?: string;
+          role?: "owner" | "admin" | "member";
+          is_muted?: boolean;
+          last_read_at?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      // Orbit Command OS - Channel Messages
+      channel_messages: {
+        Row: {
+          id: string;
+          channel_id: string;
+          author_id: string;
+          body: string;
+          attachments: Json;
+          parent_message_id: string | null;
+          is_edited: boolean;
+          is_pinned: boolean;
+          reactions: Json;
+          metadata: Json;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          channel_id: string;
+          author_id: string;
+          body: string;
+          attachments?: Json;
+          parent_message_id?: string | null;
+          is_edited?: boolean;
+          is_pinned?: boolean;
+          reactions?: Json;
+          metadata?: Json;
+          created_at?: string;
+          updated_at?: string;
+          deleted_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          channel_id?: string;
+          author_id?: string;
+          body?: string;
+          attachments?: Json;
+          parent_message_id?: string | null;
+          is_edited?: boolean;
+          is_pinned?: boolean;
+          reactions?: Json;
+          metadata?: Json;
+          created_at?: string;
+          updated_at?: string;
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      // Orbit Command OS - User Presence
+      user_presence: {
+        Row: {
+          user_id: string;
+          workspace_id: string | null;
+          status: "online" | "away" | "busy" | "offline";
+          current_board_id: string | null;
+          current_item_id: string | null;
+          last_seen_at: string;
+          created_at: string;
+        };
+        Insert: {
+          user_id: string;
+          workspace_id?: string | null;
+          status?: "online" | "away" | "busy" | "offline";
+          current_board_id?: string | null;
+          current_item_id?: string | null;
+          last_seen_at?: string;
+          created_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          workspace_id?: string | null;
+          status?: "online" | "away" | "busy" | "offline";
+          current_board_id?: string | null;
+          current_item_id?: string | null;
+          last_seen_at?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      // Orbit Command OS - AI Runs
+      ai_runs: {
+        Row: {
+          id: string;
+          workspace_id: string;
+          user_id: string;
+          action: "summarize" | "daily_digest" | "generate_tasks" | "risk_radar" | "automation_from_english" | "rewrite";
+          entity_type: string | null;
+          entity_id: string | null;
+          input: Json;
+          output: Json | null;
+          prompt_hash: string | null;
+          model: string;
+          tokens_used: number;
+          duration_ms: number;
+          status: "pending" | "running" | "success" | "failed";
+          error: Json | null;
+          confirmed_by: string | null;
+          confirmed_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          workspace_id: string;
+          user_id: string;
+          action: "summarize" | "daily_digest" | "generate_tasks" | "risk_radar" | "automation_from_english" | "rewrite";
+          entity_type?: string | null;
+          entity_id?: string | null;
+          input: Json;
+          output?: Json | null;
+          prompt_hash?: string | null;
+          model?: string;
+          tokens_used?: number;
+          duration_ms?: number;
+          status?: "pending" | "running" | "success" | "failed";
+          error?: Json | null;
+          confirmed_by?: string | null;
+          confirmed_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          workspace_id?: string;
+          user_id?: string;
+          action?: "summarize" | "daily_digest" | "generate_tasks" | "risk_radar" | "automation_from_english" | "rewrite";
+          entity_type?: string | null;
+          entity_id?: string | null;
+          input?: Json;
+          output?: Json | null;
+          prompt_hash?: string | null;
+          model?: string;
+          tokens_used?: number;
+          duration_ms?: number;
+          status?: "pending" | "running" | "success" | "failed";
+          error?: Json | null;
+          confirmed_by?: string | null;
+          confirmed_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      // Orbit Command OS - Automation Events
+      automation_events: {
+        Row: {
+          id: string;
+          run_id: string;
+          event_type: string;
+          event_data: Json;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          run_id: string;
+          event_type: string;
+          event_data?: Json;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          run_id?: string;
+          event_type?: string;
+          event_data?: Json;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       // Phase 3.2 - Time Tracking
       time_entries: {
         Row: {
@@ -957,6 +1389,17 @@ export type DashboardWidget = Tables<"dashboard_widgets">;
 export type ColumnRestriction = Tables<"column_restrictions">;
 export type ItemDependency = Tables<"item_dependencies">;
 export type TimeEntry = Tables<"time_entries">;
+export type UserDockPrefs = Tables<"user_dock_prefs">;
+export type WorkspaceChannel = Tables<"workspace_channels">;
+export type ChannelMembership = Tables<"channel_memberships">;
+export type ChannelMessage = Tables<"channel_messages">;
+export type UserPresence = Tables<"user_presence">;
+export type AIRun = Tables<"ai_runs">;
+export type AutomationEvent = Tables<"automation_events">;
+export type Webhook = Tables<"webhooks">;
+export type WebhookLog = Tables<"webhook_logs">;
+export type PublicForm = Tables<"public_forms">;
+export type FormSubmission = Tables<"form_submissions">;
 
 // Insertable types
 export type Insertable<T extends keyof PublicSchema["Tables"]> =

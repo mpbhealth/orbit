@@ -232,9 +232,15 @@ export async function updateWidget(
 ): Promise<{ success: boolean; error?: string }> {
   const supabase = await createClient();
 
+  // Cast config to Json for Supabase
+  const dbUpdates: Record<string, unknown> = { ...updates };
+  if (updates.config) {
+    dbUpdates.config = updates.config as unknown as Json;
+  }
+
   const { error } = await supabase
     .from("dashboard_widgets")
-    .update(updates)
+    .update(dbUpdates)
     .eq("id", widgetId);
 
   if (error) {

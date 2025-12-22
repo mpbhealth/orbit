@@ -56,7 +56,7 @@ export function parseTrigger(json: Json): AutomationTrigger {
  */
 export function parseActions(json: Json): AutomationAction[] {
   if (!Array.isArray(json)) return [];
-  return json as AutomationAction[];
+  return json as unknown as AutomationAction[];
 }
 
 /**
@@ -64,6 +64,6 @@ export function parseActions(json: Json): AutomationAction[] {
  */
 export function parseConditions(json: Json): AutomationCondition[] {
   if (!Array.isArray(json)) return [];
-  return json as AutomationCondition[];
+  return json as unknown as AutomationCondition[];
 }
 

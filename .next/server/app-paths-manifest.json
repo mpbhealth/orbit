@@ -1,21 +1,6 @@
 {
   "/_not-found/page": "app/_not-found/page.js",
-  "/api/automations/evaluate/route": "app/api/automations/evaluate/route.js",
-  "/api/items/[itemId]/subitems/route": "app/api/items/[itemId]/subitems/route.js",
-  "/api/automations/cron/route": "app/api/automations/cron/route.js",
-  "/api/notifications/check-due/route": "app/api/notifications/check-due/route.js",
-  "/auth/callback/route": "app/auth/callback/route.js",
+  "/(auth)/signup/page": "app/(auth)/signup/page.js",
   "/(app)/page": "app/(app)/page.js",
-  "/(app)/workspaces/[workspaceId]/boards/[boardId]/calendar/page": "app/(app)/workspaces/[workspaceId]/boards/[boardId]/calendar/page.js",
-  "/(app)/workspaces/[workspaceId]/boards/[boardId]/page": "app/(app)/workspaces/[workspaceId]/boards/[boardId]/page.js",
-  "/(app)/workspaces/[workspaceId]/boards/[boardId]/kanban/page": "app/(app)/workspaces/[workspaceId]/boards/[boardId]/kanban/page.js",
-  "/(app)/workspaces/[workspaceId]/dashboard/page": "app/(app)/workspaces/[workspaceId]/dashboard/page.js",
-  "/(app)/workspaces/[workspaceId]/boards/page": "app/(app)/workspaces/[workspaceId]/boards/page.js",
-  "/(app)/workspaces/[workspaceId]/automations/page": "app/(app)/workspaces/[workspaceId]/automations/page.js",
-  "/(app)/workspaces/[workspaceId]/saved-views/page": "app/(app)/workspaces/[workspaceId]/saved-views/page.js",
-  "/(auth)/login/page": "app/(auth)/login/page.js",
-  "/(app)/workspaces/[workspaceId]/settings/page": "app/(app)/workspaces/[workspaceId]/settings/page.js",
-  "/(app)/workspaces/[workspaceId]/templates/page": "app/(app)/workspaces/[workspaceId]/templates/page.js",
-  "/(app)/notifications/page": "app/(app)/notifications/page.js",
-  "/(auth)/signup/page": "app/(auth)/signup/page.js"
+  "/(auth)/login/page": "app/(auth)/login/page.js"
 }

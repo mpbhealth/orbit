@@ -129,6 +129,7 @@ export function KanbanBoard({
                 value: targetStatusId === "__none__" ? {} : { optionId: targetStatusId },
                 updated_at: new Date().toISOString(),
                 updated_by: "",
+                version: (item.cells[statusColumn.id]?.version || 0) + 1,
               },
             },
           };

@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@300;400;500;600;700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -24,6 +26,11 @@
     --input: 214.3 31.8% 91.4%;
     --ring: 200 89% 48%;
     --radius: 0.5rem;
+    
+    /* Orbit Command OS colors */
+    --orbit-glow: 200 89% 60%;
+    --orbit-surface: 0 0% 98%;
+    --orbit-glass: 0 0% 100% / 0.7;
   }
 
   .dark {
@@ -46,6 +53,11 @@
     --border: 217.2 32.6% 17.5%;
     --input: 217.2 32.6% 17.5%;
     --ring: 200 89% 48%;
+    
+    /* Orbit Command OS dark colors */
+    --orbit-glow: 200 89% 50%;
+    --orbit-surface: 222.2 84% 6%;
+    --orbit-glass: 222.2 84% 8% / 0.8;
   }
 }
 
@@ -97,5 +109,168 @@
 
 .drop-target {
   @apply bg-primary/10 border-primary border-dashed;
+}
+
+/* ============================================================================
+   ORBIT COMMAND OS STYLES
+   ============================================================================ */
+
+/* Glassmorphic surfaces */
+.orbit-glass {
+  @apply bg-background/70 dark:bg-background/50;
+  @apply backdrop-blur-xl backdrop-saturate-150;
+  @apply border border-border/50 dark:border-white/10;
+  @apply shadow-lg shadow-black/5 dark:shadow-black/20;
+}
+
+.orbit-glass-elevated {
+  @apply bg-background/80 dark:bg-background/60;
+  @apply backdrop-blur-2xl backdrop-saturate-200;
+  @apply border border-border/60 dark:border-white/15;
+  @apply shadow-xl shadow-black/10 dark:shadow-black/30;
+  @apply ring-1 ring-white/10 dark:ring-white/5;
+}
+
+/* Command dock glow effect */
+.orbit-dock-glow {
+  @apply relative;
+}
+
+.orbit-dock-glow::before {
+  content: '';
+  @apply absolute -inset-1 rounded-3xl;
+  @apply bg-gradient-to-t from-primary/20 via-primary/5 to-transparent;
+  @apply opacity-0 transition-opacity duration-300;
+  @apply blur-xl;
+  z-index: -1;
+}
+
+.orbit-dock-glow:hover::before {
+  @apply opacity-100;
+}
+
+/* Animated gradient backgrounds */
+@keyframes orbit-gradient {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.orbit-gradient-bg {
+  background: linear-gradient(
+    -45deg,
+    hsl(var(--primary) / 0.1),
+    hsl(200 80% 60% / 0.1),
+    hsl(260 80% 60% / 0.1),
+    hsl(var(--primary) / 0.1)
+  );
+  background-size: 400% 400%;
+  animation: orbit-gradient 15s ease infinite;
+}
+
+/* Pulse animation for active states */
+@keyframes orbit-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 hsl(var(--primary) / 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 8px hsl(var(--primary) / 0);
+  }
+}
+
+.orbit-pulse {
+  animation: orbit-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Typing indicator dots */
+@keyframes orbit-typing {
+  0%, 60%, 100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(-4px);
+  }
+}
+
+.orbit-typing-dot {
+  animation: orbit-typing 1.4s infinite;
+}
+
+.orbit-typing-dot:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.orbit-typing-dot:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+/* Staggered fade-in for lists */
+@keyframes orbit-stagger-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.orbit-stagger > * {
+  animation: orbit-stagger-in 0.3s ease-out both;
+}
+
+.orbit-stagger > *:nth-child(1) { animation-delay: 0ms; }
+.orbit-stagger > *:nth-child(2) { animation-delay: 50ms; }
+.orbit-stagger > *:nth-child(3) { animation-delay: 100ms; }
+.orbit-stagger > *:nth-child(4) { animation-delay: 150ms; }
+.orbit-stagger > *:nth-child(5) { animation-delay: 200ms; }
+.orbit-stagger > *:nth-child(6) { animation-delay: 250ms; }
+.orbit-stagger > *:nth-child(7) { animation-delay: 300ms; }
+.orbit-stagger > *:nth-child(8) { animation-delay: 350ms; }
+.orbit-stagger > *:nth-child(9) { animation-delay: 400ms; }
+.orbit-stagger > *:nth-child(10) { animation-delay: 450ms; }
+
+/* Status indicator colors */
+.orbit-status-online {
+  @apply bg-emerald-500;
+  box-shadow: 0 0 0 2px hsl(var(--background)), 0 0 8px hsl(142.1 76.2% 36.3% / 0.5);
+}
+
+.orbit-status-away {
+  @apply bg-amber-500;
+  box-shadow: 0 0 0 2px hsl(var(--background)), 0 0 8px hsl(37.7 92.1% 50.2% / 0.5);
+}
+
+.orbit-status-busy {
+  @apply bg-red-500;
+  box-shadow: 0 0 0 2px hsl(var(--background)), 0 0 8px hsl(0 72.2% 50.6% / 0.5);
+}
+
+/* Focus ring for command palette inputs */
+.orbit-focus-ring:focus {
+  @apply outline-none ring-2 ring-primary/50 ring-offset-2 ring-offset-background;
+}
+
+/* Subtle hover lift effect */
+.orbit-lift {
+  @apply transition-all duration-200;
+}
+
+.orbit-lift:hover {
+  @apply -translate-y-0.5 shadow-md;
+}
+
+/* Keyboard shortcut styling */
+kbd.orbit-kbd {
+  @apply inline-flex items-center justify-center;
+  @apply px-1.5 py-0.5 rounded;
+  @apply bg-muted border border-border;
+  @apply text-[10px] font-mono font-medium;
+  @apply text-muted-foreground;
+  box-shadow: 0 1px 0 1px hsl(var(--border));
 }
 

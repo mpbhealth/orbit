@@ -1,165 +1,217 @@
 import { createAdminClient } from "@/lib/supabase/server";
-import {
-  type AutomationTrigger,
-  type AutomationAction,
-  type AutomationCondition,
-  parseTrigger,
-  parseActions,
-  parseConditions,
-  createAutomationRun,
-  updateAutomationRun,
-} from "@/lib/db/automations";
-import type { AutomationRule, BoardItem, Json } from "@/types/database.types";
+import type { Json } from "@/types/database.types";
 
-export interface TriggerEvent {
-  type: AutomationTrigger["type"];
-  itemId: string;
-  boardId: string;
-  workspaceId: string;
-  oldValue?: unknown;
-  newValue?: unknown;
+// ============================================================================
+// AUTOMATION ENGINE
+// ============================================================================
+
+export interface AutomationTrigger {
+  type: "status_change" | "due_approaching" | "item_created" | "assignee_changed" | "message_mention" | "new_attachment";
+  config: {
+    fromStatus?: string;
+    toStatus?: string;
+    daysBeforeDue?: number;
+    mentionKeyword?: string;
+  };
+}
+
+export interface AutomationCondition {
+  field: string;
+  operator: "equals" | "not_equals" | "contains" | "not_contains" | "is_empty" | "is_not_empty";
+  value: string;
+}
+
+export interface AutomationAction {
+  type: "assign_user" | "set_due_date" | "post_comment" | "notify" | "move_group" | "set_column" | "create_subitem" | "send_message";
+  config: {
+    userId?: string;
+    daysFromNow?: number;
+    comment?: string;
+    channelId?: string;
+    message?: string;
+    groupId?: string;
+    columnId?: string;
+    columnValue?: string;
+    subitemName?: string;
+  };
+}
+
+export interface AutomationRule {
+  id: string;
+  workspace_id: string;
+  board_id: string | null;
+  name: string;
+  is_enabled: boolean;
+  trigger: AutomationTrigger;
+  conditions: AutomationCondition[];
+  actions: AutomationAction[];
+}
+
+export interface AutomationEvent {
+  type: "trigger_matched" | "condition_checked" | "action_executed" | "action_failed" | "run_completed" | "run_failed";
+  data: Record<string, any>;
+  timestamp: string;
 }
 
 /**
- * Evaluate and execute automations for a trigger event
+ * Evaluate if an automation should run based on event
  */
-export async function evaluateAutomations(event: TriggerEvent): Promise<void> {
-  const adminClient = await createAdminClient();
-
-  // Find matching automation rules
-  const { data: rules, error } = await adminClient
-    .from("automation_rules")
-    .select("*")
-    .eq("workspace_id", event.workspaceId)
-    .eq("is_enabled", true)
-    .or(`board_id.eq.${event.boardId},board_id.is.null`);
-
-  if (error || !rules) {
-    console.error("Error fetching automation rules:", error);
-    return;
+export async function evaluateAutomation(
+  rule: AutomationRule,
+  event: {
+    type: string;
+    itemId?: string;
+    oldValue?: any;
+    newValue?: any;
+    userId?: string;
+    channelId?: string;
+    messageId?: string;
   }
+): Promise<boolean> {
+  const { trigger, conditions } = rule;
 
-  // Filter rules by trigger type
-  const matchingRules = rules.filter((rule) => {
-    const trigger = parseTrigger(rule.trigger);
-    return trigger.type === event.type && matchesTriggerConfig(trigger, event);
-  });
-
-  // Execute each matching rule
-  for (const rule of matchingRules) {
-    await executeRule(rule, event);
-  }
-}
-
-/**
- * Check if an event matches the trigger configuration
- */
-function matchesTriggerConfig(trigger: AutomationTrigger, event: TriggerEvent): boolean {
+  // Check trigger match
   switch (trigger.type) {
     case "status_change":
-      if (trigger.config.fromStatus && trigger.config.fromStatus !== event.oldValue) {
-        return false;
-      }
-      if (trigger.config.toStatus && trigger.config.toStatus !== event.newValue) {
-        return false;
-      }
-      return true;
+      if (event.type !== "cell_updated") return false;
+      if (trigger.config.fromStatus && event.oldValue !== trigger.config.fromStatus) return false;
+      if (trigger.config.toStatus && event.newValue !== trigger.config.toStatus) return false;
+      break;
 
     case "item_created":
+      if (event.type !== "item_created") return false;
+      break;
+
     case "assignee_changed":
-      return true;
+      if (event.type !== "assignee_changed") return false;
+      break;
+
+    case "message_mention":
+      if (event.type !== "message_created") return false;
+      if (trigger.config.mentionKeyword) {
+        // Check if keyword is mentioned in message
+      }
+      break;
 
     case "due_approaching":
-      // This is handled by the cron job, not real-time events
+      // Handled by cron
       return false;
 
     default:
       return false;
   }
+
+  // Check conditions (if any)
+  if (conditions && conditions.length > 0) {
+    // Fetch item data and check conditions
+    const adminClient = await createAdminClient();
+    if (event.itemId) {
+      const { data: item } = await adminClient
+        .from("board_items")
+        .select("*, cells:item_cells(*)")
+        .eq("id", event.itemId)
+        .single();
+
+      if (item) {
+        for (const condition of conditions) {
+          const cellValue = getCellValue(item, condition.field);
+          if (!evaluateCondition(cellValue, condition.operator, condition.value)) {
+            return false;
+          }
+        }
+      }
+    }
+  }
+
+  return true;
 }
 
 /**
- * Execute a single automation rule
+ * Execute automation actions
  */
-async function executeRule(rule: AutomationRule, event: TriggerEvent): Promise<void> {
+export async function executeAutomation(
+  rule: AutomationRule,
+  context: {
+    itemId?: string;
+    userId?: string;
+    channelId?: string;
+    messageId?: string;
+  }
+): Promise<{ success: boolean; runId: string; events: AutomationEvent[] }> {
   const adminClient = await createAdminClient();
-  
-  // Create a run record
-  const runResult = await createAutomationRun(rule.id, event.itemId);
-  if (!runResult.success || !runResult.runId) {
-    console.error("Failed to create automation run:", runResult.error);
-    return;
+  const events: AutomationEvent[] = [];
+
+  // Create automation run
+  const { data: runData, error: runError } = await adminClient
+    .from("automation_runs")
+    .insert({
+      rule_id: rule.id,
+      item_id: context.itemId,
+      status: "running",
+      started_at: new Date().toISOString(),
+    })
+    .select("id")
+    .single();
+
+  if (runError || !runData) {
+    return { success: false, runId: "", events: [] };
   }
 
-  const runId = runResult.runId;
+  const runId = runData.id;
 
   try {
-    // Update status to running
-    await updateAutomationRun(runId, "running");
+    // Execute each action
+    for (const action of rule.actions) {
+      const actionEvent = await executeAction(action, context, rule.workspace_id);
+      events.push(actionEvent);
 
-    // Get the item
-    const { data: item } = await adminClient
-      .from("board_items")
-      .select("*, item_cells(*)")
-      .eq("id", event.itemId)
-      .single();
+      // Log event
+      await adminClient.from("automation_events").insert({
+        run_id: runId,
+        event_type: actionEvent.type,
+        event_data: actionEvent.data as unknown as Json,
+      });
 
-    if (!item) {
-      await updateAutomationRun(runId, "failed", "Item not found");
-      return;
+      if (actionEvent.type === "action_failed") {
+        throw new Error(actionEvent.data.error);
+      }
     }
 
-    // Check conditions
-    const conditions = parseConditions(rule.conditions);
-    if (conditions.length > 0 && !checkConditions(item, conditions)) {
-      await updateAutomationRun(runId, "success"); // Conditions not met, but not an error
-      return;
-    }
+    // Mark run as success
+    await adminClient
+      .from("automation_runs")
+      .update({
+        status: "success",
+        finished_at: new Date().toISOString(),
+      })
+      .eq("id", runId);
 
-    // Execute actions
-    const actions = parseActions(rule.actions);
-    for (const action of actions) {
-      await executeAction(action, item, event.workspaceId);
-    }
+    events.push({
+      type: "run_completed",
+      data: { actionsExecuted: rule.actions.length },
+      timestamp: new Date().toISOString(),
+    });
 
-    await updateAutomationRun(runId, "success");
+    return { success: true, runId, events };
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : "Unknown error";
-    await updateAutomationRun(runId, "failed", errorMessage);
-    console.error("Automation execution failed:", error);
-  }
-}
+    // Mark run as failed
+    await adminClient
+      .from("automation_runs")
+      .update({
+        status: "failed",
+        finished_at: new Date().toISOString(),
+        error: { message: error instanceof Error ? error.message : "Unknown error" },
+      })
+      .eq("id", runId);
 
-/**
- * Check if an item meets all conditions
- */
-function checkConditions(
-  item: BoardItem & { item_cells: Array<{ column_id: string; value: Json }> },
-  conditions: AutomationCondition[]
-): boolean {
-  for (const condition of conditions) {
-    const cell = item.item_cells.find((c) => c.column_id === condition.columnId);
-    const cellValue = cell?.value;
+    events.push({
+      type: "run_failed",
+      data: { error: error instanceof Error ? error.message : "Unknown error" },
+      timestamp: new Date().toISOString(),
+    });
 
-    switch (condition.operator) {
-      case "equals":
-        if (cellValue !== condition.value) return false;
-        break;
-      case "not_equals":
-        if (cellValue === condition.value) return false;
-        break;
-      case "contains":
-        if (!String(cellValue).includes(String(condition.value))) return false;
-        break;
-      case "isEmpty":
-        if (cellValue !== null && cellValue !== undefined && cellValue !== "") return false;
-        break;
-      case "isNotEmpty":
-        if (cellValue === null || cellValue === undefined || cellValue === "") return false;
-        break;
-    }
+    return { success: false, runId, events };
   }
-  return true;
 }
 
 /**
@@ -167,147 +219,284 @@ function checkConditions(
  */
 async function executeAction(
   action: AutomationAction,
-  item: BoardItem,
+  context: { itemId?: string; userId?: string; channelId?: string; messageId?: string },
   workspaceId: string
-): Promise<void> {
+): Promise<AutomationEvent> {
   const adminClient = await createAdminClient();
+  const timestamp = new Date().toISOString();
 
-  switch (action.type) {
-    case "assign_user":
-      if (action.config.userId) {
-        await adminClient
-          .from("board_items")
-          .update({ assignee_id: action.config.userId })
-          .eq("id", item.id);
-      }
-      break;
+  try {
+    switch (action.type) {
+      case "assign_user":
+        if (context.itemId && action.config.userId) {
+          await adminClient
+            .from("board_items")
+            .update({ assignee_id: action.config.userId })
+            .eq("id", context.itemId);
 
-    case "set_due_date":
-      if (action.config.daysFromNow !== undefined) {
-        const dueDate = new Date();
-        dueDate.setDate(dueDate.getDate() + action.config.daysFromNow);
-        await adminClient
-          .from("board_items")
-          .update({ due_date: dueDate.toISOString().split("T")[0] })
-          .eq("id", item.id);
-      }
-      break;
+          // Create notification
+          await adminClient.from("notifications").insert({
+            workspace_id: workspaceId,
+            user_id: action.config.userId,
+            type: "assignment",
+            payload: {
+              itemId: context.itemId,
+              assignedBy: "automation",
+            },
+          });
+        }
+        return { type: "action_executed", data: { action: "assign_user" }, timestamp };
 
-    case "post_comment":
-      if (action.config.comment) {
-        // Get a system user or the rule creator
-        await adminClient.from("item_comments").insert({
-          item_id: item.id,
-          user_id: item.created_by, // Use item creator as fallback
-          body: action.config.comment,
-        });
-      }
-      break;
+      case "set_due_date":
+        if (context.itemId && action.config.daysFromNow !== undefined) {
+          const dueDate = new Date();
+          dueDate.setDate(dueDate.getDate() + action.config.daysFromNow);
+          await adminClient
+            .from("board_items")
+            .update({ due_date: dueDate.toISOString().split("T")[0] })
+            .eq("id", context.itemId);
+        }
+        return { type: "action_executed", data: { action: "set_due_date" }, timestamp };
 
-    case "notify":
-      if (action.config.notifyUserIds && action.config.notifyUserIds.length > 0) {
-        const notifications = action.config.notifyUserIds.map((userId) => ({
-          workspace_id: workspaceId,
-          user_id: userId,
-          type: "mention" as const,
-          payload: {
-            itemId: item.id,
-            itemName: item.name,
-            message: "Automation notification",
-          },
-        }));
-        await adminClient.from("notifications").insert(notifications);
-      }
-      break;
+      case "post_comment":
+        if (context.itemId && action.config.comment) {
+          await adminClient.from("item_comments").insert({
+            item_id: context.itemId,
+            user_id: context.userId || "system",
+            body: action.config.comment,
+          });
+        }
+        return { type: "action_executed", data: { action: "post_comment" }, timestamp };
 
-    case "move_group":
-      if (action.config.groupId) {
-        await adminClient
-          .from("board_items")
-          .update({ group_id: action.config.groupId })
-          .eq("id", item.id);
-      }
-      break;
+      case "notify":
+        if (action.config.userId) {
+          await adminClient.from("notifications").insert({
+            workspace_id: workspaceId,
+            user_id: action.config.userId,
+            type: "mention",
+            payload: {
+              message: action.config.message,
+              itemId: context.itemId,
+              source: "automation",
+            },
+          });
+        }
+        return { type: "action_executed", data: { action: "notify" }, timestamp };
 
-    case "set_column":
-      if (action.config.columnId && action.config.value !== undefined) {
-        await adminClient.from("item_cells").upsert(
-          {
-            item_id: item.id,
-            column_id: action.config.columnId,
-            value: action.config.value as Json,
-            updated_by: item.created_by,
-          },
-          { onConflict: "item_id,column_id" }
-        );
-      }
-      break;
+      case "move_group":
+        if (context.itemId && action.config.groupId) {
+          await adminClient
+            .from("board_items")
+            .update({ group_id: action.config.groupId })
+            .eq("id", context.itemId);
+        }
+        return { type: "action_executed", data: { action: "move_group" }, timestamp };
+
+      case "set_column":
+        if (context.itemId && action.config.columnId && action.config.columnValue) {
+          await adminClient.from("item_cells").upsert(
+            {
+              item_id: context.itemId,
+              column_id: action.config.columnId,
+              value: action.config.columnValue,
+              updated_by: context.userId || "system",
+            },
+            { onConflict: "item_id,column_id" }
+          );
+        }
+        return { type: "action_executed", data: { action: "set_column" }, timestamp };
+
+      case "create_subitem":
+        if (context.itemId && action.config.subitemName) {
+          const { data: parent } = await adminClient
+            .from("board_items")
+            .select("board_id, group_id")
+            .eq("id", context.itemId)
+            .single();
+
+          if (parent) {
+            await adminClient.from("board_items").insert({
+              board_id: parent.board_id,
+              group_id: parent.group_id,
+              parent_id: context.itemId,
+              name: action.config.subitemName,
+              position: 0,
+              created_by: context.userId || "system",
+            });
+          }
+        }
+        return { type: "action_executed", data: { action: "create_subitem" }, timestamp };
+
+      case "send_message":
+        if (action.config.channelId && action.config.message) {
+          await adminClient.from("channel_messages").insert({
+            channel_id: action.config.channelId,
+            author_id: context.userId || "system",
+            body: action.config.message,
+          });
+        }
+        return { type: "action_executed", data: { action: "send_message" }, timestamp };
+
+      default:
+        return { type: "action_failed", data: { error: `Unknown action type: ${action.type}` }, timestamp };
+    }
+  } catch (error) {
+    return {
+      type: "action_failed",
+      data: { action: action.type, error: error instanceof Error ? error.message : "Unknown error" },
+      timestamp,
+    };
   }
 }
 
 /**
- * Check for due date approaching items (called by cron)
+ * Get cell value from item
  */
-export async function checkDueDateAutomations(): Promise<void> {
+function getCellValue(item: any, field: string): string {
+  if (field === "name") return item.name;
+  if (field === "assignee_id") return item.assignee_id;
+  if (field === "due_date") return item.due_date;
+  if (field === "group_id") return item.group_id;
+
+  const cell = item.cells?.find((c: any) => c.column_id === field);
+  return cell?.value ?? "";
+}
+
+/**
+ * Evaluate a condition
+ */
+function evaluateCondition(value: string, operator: string, expected: string): boolean {
+  const normalizedValue = String(value).toLowerCase();
+  const normalizedExpected = expected.toLowerCase();
+
+  switch (operator) {
+    case "equals":
+      return normalizedValue === normalizedExpected;
+    case "not_equals":
+      return normalizedValue !== normalizedExpected;
+    case "contains":
+      return normalizedValue.includes(normalizedExpected);
+    case "not_contains":
+      return !normalizedValue.includes(normalizedExpected);
+    case "is_empty":
+      return !value || value === "";
+    case "is_not_empty":
+      return !!value && value !== "";
+    default:
+      return true;
+  }
+}
+
+// ============================================================================
+// CRON-BASED AUTOMATIONS
+// ============================================================================
+
+/**
+ * Process due date approaching automations
+ * Should be called by a cron job
+ */
+export async function processDueApproachingAutomations(): Promise<void> {
   const adminClient = await createAdminClient();
 
-  // Find all enabled due_approaching rules
-  const { data: rules, error } = await adminClient
+  // Get all enabled rules with due_approaching trigger
+  const { data: rules } = await adminClient
     .from("automation_rules")
     .select("*")
-    .eq("is_enabled", true);
+    .eq("is_enabled", true)
+    .contains("trigger", { type: "due_approaching" });
 
-  if (error || !rules) {
-    console.error("Error fetching automation rules:", error);
-    return;
-  }
+  if (!rules) return;
 
-  const dueDateRules = rules.filter((rule) => {
-    const trigger = parseTrigger(rule.trigger);
-    return trigger.type === "due_approaching";
-  });
-
-  for (const rule of dueDateRules) {
-    const trigger = parseTrigger(rule.trigger);
+  for (const rule of rules) {
+    const trigger = rule.trigger as unknown as AutomationTrigger;
     const daysBeforeDue = trigger.config.daysBeforeDue || 1;
 
-    // Calculate the target date
+    // Find items with due dates approaching
     const targetDate = new Date();
     targetDate.setDate(targetDate.getDate() + daysBeforeDue);
     const targetDateStr = targetDate.toISOString().split("T")[0];
 
-    // Find items with matching due date
-    let query = adminClient
+    const query = adminClient
       .from("board_items")
-      .select("*")
+      .select("id, assignee_id")
       .eq("due_date", targetDateStr)
       .is("deleted_at", null);
 
     if (rule.board_id) {
-      query = query.eq("board_id", rule.board_id);
+      query.eq("board_id", rule.board_id);
     }
 
     const { data: items } = await query;
 
     if (items) {
       for (const item of items) {
-        // Get workspace_id from board
-        const { data: board } = await adminClient
-          .from("boards")
-          .select("workspace_id")
-          .eq("id", item.board_id)
-          .single();
-
-        if (board) {
-          await executeRule(rule, {
-            type: "due_approaching",
-            itemId: item.id,
-            boardId: item.board_id,
-            workspaceId: board.workspace_id,
-          });
-        }
+        await executeAutomation(rule as unknown as AutomationRule, {
+          itemId: item.id,
+          userId: item.assignee_id,
+        });
       }
     }
   }
 }
 
+/**
+ * Process overdue escalation automations
+ * Should be called by a cron job
+ */
+export async function processOverdueEscalations(): Promise<void> {
+  const adminClient = await createAdminClient();
+
+  // Find all overdue items
+  const today = new Date().toISOString().split("T")[0];
+
+  const { data: overdueItems } = await adminClient
+    .from("board_items")
+    .select(`
+      id,
+      name,
+      assignee_id,
+      due_date,
+      board:boards!inner (
+        workspace_id
+      )
+    `)
+    .lt("due_date", today)
+    .is("deleted_at", null);
+
+  if (!overdueItems) return;
+
+  // Group by workspace and notify
+  const byWorkspace = new Map<string, typeof overdueItems>();
+
+  for (const item of overdueItems) {
+    const wsId = (item.board as any).workspace_id;
+    if (!byWorkspace.has(wsId)) {
+      byWorkspace.set(wsId, []);
+    }
+    byWorkspace.get(wsId)!.push(item);
+  }
+
+  // Create escalation notifications for workspace admins
+  for (const [workspaceId, items] of byWorkspace) {
+    const { data: admins } = await adminClient
+      .from("workspace_memberships")
+      .select("user_id")
+      .eq("workspace_id", workspaceId)
+      .in("role", ["owner", "admin"]);
+
+    if (admins) {
+      for (const admin of admins) {
+        await adminClient.from("notifications").insert({
+          workspace_id: workspaceId,
+          user_id: admin.user_id,
+          type: "due_soon",
+          payload: {
+            type: "overdue_escalation",
+            itemCount: items.length,
+            items: items.slice(0, 5).map((i) => ({ id: i.id, name: i.name })),
+          },
+        });
+      }
+    }
+  }
+}

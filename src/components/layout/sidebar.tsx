@@ -11,6 +11,9 @@ import {
   FileStack,
   Filter,
   Orbit,
+  User,
+  MessageSquare,
+  Calendar,
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { Button } from "@/components/ui/button";
@@ -37,6 +40,11 @@ export function Sidebar() {
 
   const mainNavItems: NavItem[] = [
     {
+      href: "/my-work",
+      label: "My Work",
+      icon: User,
+    },
+    {
       href: `${basePath}/boards`,
       label: "Boards",
       icon: LayoutGrid,
@@ -50,28 +58,29 @@ export function Sidebar() {
 
   const phase2Items: NavItem[] = [
     {
+      href: `${basePath}/messages`,
+      label: "Messages",
+      icon: MessageSquare,
+    },
+    {
       href: `${basePath}/dashboard`,
       label: "Dashboard",
       icon: LayoutDashboard,
-      badge: "Soon",
     },
     {
       href: `${basePath}/automations`,
       label: "Automations",
       icon: Zap,
-      badge: "Soon",
+    },
+    {
+      href: `${basePath}/calendar`,
+      label: "Calendar",
+      icon: Calendar,
     },
     {
       href: `${basePath}/templates`,
       label: "Templates",
       icon: FileStack,
-      badge: "Soon",
-    },
-    {
-      href: `${basePath}/saved-views`,
-      label: "Saved Views",
-      icon: Filter,
-      badge: "Soon",
     },
   ];
 
@@ -106,7 +115,7 @@ export function Sidebar() {
 
         <div className="mb-2">
           <p className="px-3 text-xs font-medium text-muted-foreground uppercase tracking-wider">
-            Coming Soon
+            Workspace
           </p>
         </div>
         <nav className="space-y-1">
@@ -114,8 +123,7 @@ export function Sidebar() {
             <NavLink
               key={item.href}
               item={item}
-              isActive={false}
-              disabled
+              isActive={pathname === item.href || pathname.startsWith(item.href + "/")}
             />
           ))}
         </nav>

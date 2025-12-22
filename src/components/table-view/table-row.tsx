@@ -15,6 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -42,6 +43,8 @@ interface TableRowProps {
   isExpanded?: boolean;
   onToggleExpand?: () => void;
   hasSubitems?: boolean;
+  isSelected?: boolean;
+  onSelectionChange?: (itemId: string) => void;
 }
 
 export function TableRow({
@@ -54,6 +57,8 @@ export function TableRow({
   isExpanded = false,
   onToggleExpand,
   hasSubitems = false,
+  isSelected = false,
+  onSelectionChange,
 }: TableRowProps) {
   const [isEditingName, setIsEditingName] = useState(false);
   const [name, setName] = useState(item.name);
@@ -79,12 +84,24 @@ export function TableRow({
       className={cn(
         "flex group border-t hover:bg-muted/30 transition-colors",
         isDeleting && "opacity-50 pointer-events-none",
-        isSubitem && "bg-muted/10"
+        isSubitem && "bg-muted/10",
+        isSelected && "bg-primary/5"
       )}
     >
-      {/* Row actions / expand toggle */}
+      {/* Row actions / expand toggle / checkbox */}
       <div className="w-12 shrink-0 flex items-center justify-center">
-        {showExpandToggle ? (
+        {/* Show checkbox or expand toggle based on context */}
+        {onSelectionChange && !isSubitem ? (
+          <div className={cn(
+            "transition-opacity",
+            isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+          )}>
+            <Checkbox
+              checked={isSelected}
+              onCheckedChange={() => onSelectionChange(item.id)}
+            />
+          </div>
+        ) : showExpandToggle ? (
           <Button
             variant="ghost"
             size="icon"

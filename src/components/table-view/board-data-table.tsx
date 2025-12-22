@@ -1,14 +1,17 @@
 "use client";
 
 import { useState, useCallback, useRef, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { Plus, ChevronDown, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { TableRow } from "./table-row";
 import { ColumnHeader } from "./column-header";
 import { AddColumnDialog } from "./add-column-dialog";
+import { BulkActionToolbar } from "./bulk-action-toolbar";
 import { createItem } from "@/lib/actions/items";
 import { canEditItems } from "@/lib/utils/permissions";
 import { cn } from "@/lib/utils/cn";
@@ -38,14 +41,41 @@ export function BoardDataTable({
   members,
   workspaceRole,
 }: BoardDataTableProps) {
+  const router = useRouter();
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
   const [subitemsByParent, setSubitemsByParent] = useState<Record<string, ItemWithCells[]>>({});
   const [newItemName, setNewItemName] = useState<Record<string, string>>({});
   const [isAddingItem, setIsAddingItem] = useState<Record<string, boolean>>({});
+  const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set());
   const parentRef = useRef<HTMLDivElement>(null);
 
   const canEdit = canEditItems(workspaceRole);
+
+  const toggleItemSelection = useCallback((itemId: string) => {
+    setSelectedItems((prev) => {
+      const next = new Set(prev);
+      if (next.has(itemId)) {
+        next.delete(itemId);
+      } else {
+        next.add(itemId);
+      }
+      return next;
+    });
+  }, []);
+
+  const selectAllItems = useCallback(() => {
+    setSelectedItems(new Set(items.map((i) => i.id)));
+  }, [items]);
+
+  const clearSelection = useCallback(() => {
+    setSelectedItems(new Set());
+  }, []);
+
+  const handleBulkActionComplete = useCallback(() => {
+    router.refresh();
+    clearSelection();
+  }, [router, clearSelection]);
 
   // Group items by group_id
   const itemsByGroup = useMemo(() => {
@@ -205,6 +235,8 @@ export function BoardDataTable({
               isExpanded={row.isExpanded}
               hasSubitems={hasSubitems}
               onToggleExpand={hasSubitems ? () => toggleItemExpanded(row.item.id) : undefined}
+              isSelected={selectedItems.has(row.item.id)}
+              onSelectionChange={canEdit ? toggleItemSelection : undefined}
             />
           </div>
         );
@@ -272,11 +304,28 @@ export function BoardDataTable({
     }
   };
 
+  const allItemsSelected = items.length > 0 && selectedItems.size === items.length;
+  const someItemsSelected = selectedItems.size > 0 && selectedItems.size < items.length;
+
   return (
     <div className="h-full flex flex-col">
       {/* Header row - fixed */}
       <div className="sticky top-0 z-20 flex border-b bg-muted/50 backdrop-blur-sm">
-        <div className="w-12 shrink-0" /> {/* Expand/collapse column */}
+        <div className="w-12 shrink-0 flex items-center justify-center">
+          {canEdit && (
+            <Checkbox
+              checked={allItemsSelected}
+              indeterminate={someItemsSelected}
+              onCheckedChange={(checked) => {
+                if (checked) {
+                  selectAllItems();
+                } else {
+                  clearSelection();
+                }
+              }}
+            />
+          )}
+        </div>
         <div className="w-80 shrink-0 px-4 py-2 font-medium text-sm border-r">
           Item
         </div>
@@ -337,6 +386,17 @@ export function BoardDataTable({
           </div>
         )}
       </div>
+
+      {/* Bulk action toolbar */}
+      {canEdit && (
+        <BulkActionToolbar
+          selectedIds={selectedItems}
+          onClearSelection={clearSelection}
+          members={members}
+          groups={board.groups}
+          onActionComplete={handleBulkActionComplete}
+        />
+      )}
     </div>
   );
 }
