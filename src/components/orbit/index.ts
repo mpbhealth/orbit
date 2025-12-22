@@ -9,4 +9,5 @@ export { QuickAddDialog } from "./QuickAddDialog";
 export { FocusModePanel } from "./FocusModePanel";
 export { AICopilotPanel } from "./AICopilotPanel";
 export { SlashCommandInput } from "./SlashCommandInput";
+export { QuicklinksPanel } from "./QuicklinksPanel";
 
