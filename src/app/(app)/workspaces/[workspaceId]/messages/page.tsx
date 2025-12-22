@@ -61,9 +61,15 @@ async function getMessagesData(workspaceId: string, userId: string) {
     .eq("workspace_id", workspaceId)
     .gte("last_seen_at", fiveMinutesAgo);
 
+  // Transform data to match expected types
+  const transformedMembers = (members || []).map((m: any) => ({
+    ...m,
+    profile: Array.isArray(m.profile) ? m.profile[0] : m.profile,
+  }));
+
   return {
     channels: channels || [],
-    members: members || [],
+    members: transformedMembers,
     onlineUsers: onlineUsers || [],
   };
 }

@@ -54,19 +54,25 @@ export async function POST(request: NextRequest) {
 
     // Log the AI run
     const startTime = Date.now();
-    const { data: runData, error: runError } = await adminClient
-      .from("ai_runs")
-      .insert({
-        workspace_id: workspaceId,
-        user_id: user.id,
-        action: action.replace("-", "_") as any,
-        entity_type: entityType,
-        entity_id: entityId,
-        input: { prompt },
-        status: "running",
-      })
-      .select("id")
-      .single();
+    let runData: { id: string } | null = null;
+    
+    if (workspaceId) {
+      const result = await adminClient
+        .from("ai_runs")
+        .insert({
+          workspace_id: workspaceId,
+          user_id: user.id,
+          action: action.replace("-", "_") as any,
+          entity_type: entityType || null,
+          entity_id: entityId || null,
+          input: { prompt },
+          status: "running",
+        })
+        .select("id")
+        .single();
+      
+      runData = result.data;
+    }
 
     // Generate the system prompt based on action
     const systemPrompt = getSystemPrompt(action);

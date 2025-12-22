@@ -5,11 +5,11 @@ import { SettingsClient } from "./settings-client";
 import { canManageWorkspace } from "@/lib/utils/permissions";
 
 interface SettingsPageProps {
-  params: Promise<{ workspaceId: string }>;
+  params: { workspaceId: string };
 }
 
 export default async function SettingsPage({ params }: SettingsPageProps) {
-  const { workspaceId } = await params;
+  const { workspaceId } = params;
 
   const workspace = await getWorkspaceWithRole(workspaceId);
 

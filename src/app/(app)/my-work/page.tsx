@@ -75,8 +75,21 @@ async function getMyWorkData(userId: string) {
     statusCells = data || [];
   }
 
+  // Transform data to match expected types (Supabase returns arrays for joins)
+  const transformedItems = (assignedItems || []).map((item: any) => ({
+    ...item,
+    board: Array.isArray(item.board) ? item.board[0] : item.board,
+    group: Array.isArray(item.group) ? item.group[0] : item.group,
+  })).map((item: any) => ({
+    ...item,
+    board: {
+      ...item.board,
+      workspace: Array.isArray(item.board?.workspace) ? item.board.workspace[0] : item.board?.workspace,
+    },
+  }));
+
   return {
-    items: assignedItems || [],
+    items: transformedItems,
     notifications: notifications || [],
     statusCells,
   };

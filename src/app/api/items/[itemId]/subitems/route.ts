@@ -3,9 +3,9 @@ import { getSubitems } from "@/lib/db/items";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ itemId: string }> }
+  { params }: { params: { itemId: string } }
 ) {
-  const { itemId } = await params;
+  const { itemId } = params;
 
   try {
     const subitems = await getSubitems(itemId);

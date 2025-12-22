@@ -76,11 +76,23 @@ async function getCalendarData(workspaceId: string) {
     .eq("workspace_id", workspaceId)
     .eq("status", "active");
 
+  // Transform data to match expected types
+  const transformedItems = (items || []).map((item: any) => ({
+    ...item,
+    group: Array.isArray(item.group) ? item.group[0] : item.group,
+    board: Array.isArray(item.board) ? item.board[0] : item.board,
+  }));
+
+  const transformedMembers = (members || []).map((m: any) => ({
+    ...m,
+    profile: Array.isArray(m.profile) ? m.profile[0] : m.profile,
+  }));
+
   return {
     boards: boards || [],
-    items: items || [],
+    items: transformedItems,
     statusCells: statusCells || [],
-    members: members || [],
+    members: transformedMembers,
   };
 }
 

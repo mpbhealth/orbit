@@ -1,0 +1,319 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { 
+  Rocket, 
+  Sparkles, 
+  ChevronDown, 
+  ChevronUp,
+  Settings,
+  Maximize2,
+  RefreshCw,
+} from "lucide-react";
+import { cn } from "@/lib/utils/cn";
+import { MissionBriefing } from "./MissionBriefing";
+import { LiveConsoleStrip } from "./LiveConsoleStrip";
+import { GalaxyQuicklinks } from "./GalaxyQuicklinks";
+import { StationZoneHeader } from "./StationZoneHeader";
+import { 
+  UserStation, 
+  MissionBriefingData, 
+  QuicklinkGalaxy,
+  StationZone,
+} from "@/types/station.types";
+import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+
+interface StarshipStationProps {
+  station: UserStation;
+  briefingData: MissionBriefingData | null;
+  galaxies: QuicklinkGalaxy[];
+  onRefreshBriefing?: () => void;
+  onUpdateStation?: (updates: Partial<UserStation>) => void;
+}
+
+export function StarshipStation({
+  station,
+  briefingData,
+  galaxies,
+  onRefreshBriefing,
+  onUpdateStation,
+}: StarshipStationProps) {
+  const [collapsedZones, setCollapsedZones] = useState<Record<StationZone, boolean>>({
+    briefing: station.layout_config.zones.briefing.collapsed,
+    alerts: station.layout_config.zones.alerts.collapsed,
+    queues: station.layout_config.zones.queues.collapsed,
+    myWork: station.layout_config.zones.myWork.collapsed,
+    tools: false,
+  });
+  
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [showWelcome, setShowWelcome] = useState(true);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setShowWelcome(false), 3000);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const toggleZone = (zone: StationZone) => {
+    setCollapsedZones(prev => ({ ...prev, [zone]: !prev[zone] }));
+  };
+
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    await onRefreshBriefing?.();
+    setTimeout(() => setIsRefreshing(false), 1000);
+  };
+
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return "Good morning";
+    if (hour < 17) return "Good afternoon";
+    return "Good evening";
+  };
+
+  return (
+    <TooltipProvider>
+      <div className="h-full overflow-auto pb-24 orbit-scrollbar">
+        {/* Starship Background */}
+        <div className="fixed inset-0 pointer-events-none overflow-hidden">
+          <div className="absolute inset-0 orbit-aurora opacity-50" />
+          <div className="absolute top-0 left-1/4 w-96 h-96 bg-cyan-500/5 rounded-full blur-3xl" />
+          <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-violet-500/5 rounded-full blur-3xl" />
+        </div>
+
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+          {/* Welcome Header */}
+          <AnimatePresence>
+            {showWelcome && (
+              <motion.div
+                initial={{ opacity: 0, y: -20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -20 }}
+                className="text-center py-8"
+              >
+                <motion.div
+                  animate={{ rotate: [0, 10, -10, 0] }}
+                  transition={{ duration: 2, repeat: Infinity, repeatDelay: 3 }}
+                  className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-violet-500/20 border border-cyan-500/30 mb-4"
+                >
+                  <Rocket className="w-8 h-8 text-cyan-400" />
+                </motion.div>
+                <h1 className="text-3xl font-bold text-white mb-2">
+                  {getGreeting()}, Commander
+                </h1>
+                <p className="text-slate-400">
+                  Your Starship Command Station is ready
+                </p>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Station Header */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+            className="flex items-center justify-between"
+          >
+            <div className="flex items-center gap-3">
+              <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500/20 to-violet-500/20 border border-white/10">
+                <Sparkles className="w-5 h-5 text-cyan-400" />
+              </div>
+              <div>
+                <h2 className="text-lg font-semibold text-white">
+                  {station.role_template === "custom" 
+                    ? "Command Station" 
+                    : `${station.role_template.charAt(0).toUpperCase() + station.role_template.slice(1)} Station`
+                  }
+                </h2>
+                <p className="text-sm text-slate-400">
+                  {new Date().toLocaleDateString("en-US", { 
+                    weekday: "long", 
+                    month: "long", 
+                    day: "numeric" 
+                  })}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={handleRefresh}
+                    className="text-slate-400 hover:text-white"
+                    disabled={isRefreshing}
+                  >
+                    <RefreshCw className={cn(
+                      "w-4 h-4",
+                      isRefreshing && "animate-spin"
+                    )} />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Refresh Briefing</TooltipContent>
+              </Tooltip>
+
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-slate-400 hover:text-white"
+                  >
+                    <Settings className="w-4 h-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Station Settings</TooltipContent>
+              </Tooltip>
+            </div>
+          </motion.div>
+
+          {/* ZONE: Mission Briefing (Top Center) */}
+          <motion.section
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+          >
+            <StationZoneHeader
+              title={station.layout_config.zones.briefing.title || "Mission Briefing"}
+              zone="briefing"
+              collapsed={collapsedZones.briefing}
+              onToggle={() => toggleZone("briefing")}
+              accentColor="cyan"
+            />
+            <AnimatePresence>
+              {!collapsedZones.briefing && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  <MissionBriefing 
+                    data={briefingData} 
+                    config={station.briefing_config}
+                    lastUpdated={station.last_briefing_at}
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </motion.section>
+
+          {/* Live Console Strips */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* ZONE: Alerts & Mentions */}
+            <motion.section
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3 }}
+            >
+              <StationZoneHeader
+                title={station.layout_config.zones.alerts.title || "Alerts & Mentions"}
+                zone="alerts"
+                collapsed={collapsedZones.alerts}
+                onToggle={() => toggleZone("alerts")}
+                accentColor="amber"
+                badge={briefingData?.mentions?.unread}
+              />
+              <AnimatePresence>
+                {!collapsedZones.alerts && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                  >
+                    <LiveConsoleStrip 
+                      type="alerts" 
+                      stationId={station.id}
+                    />
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </motion.section>
+
+            {/* ZONE: Queues */}
+            <motion.section
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.4 }}
+            >
+              <StationZoneHeader
+                title={station.layout_config.zones.queues.title || "Queues"}
+                zone="queues"
+                collapsed={collapsedZones.queues}
+                onToggle={() => toggleZone("queues")}
+                accentColor="violet"
+              />
+              <AnimatePresence>
+                {!collapsedZones.queues && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                  >
+                    <LiveConsoleStrip 
+                      type="queues" 
+                      stationId={station.id}
+                    />
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </motion.section>
+
+            {/* ZONE: My Work */}
+            <motion.section
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.5 }}
+            >
+              <StationZoneHeader
+                title={station.layout_config.zones.myWork.title || "My Work"}
+                zone="myWork"
+                collapsed={collapsedZones.myWork}
+                onToggle={() => toggleZone("myWork")}
+                accentColor="emerald"
+                badge={briefingData?.tasks?.dueToday}
+              />
+              <AnimatePresence>
+                {!collapsedZones.myWork && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                  >
+                    <LiveConsoleStrip 
+                      type="myWork" 
+                      stationId={station.id}
+                    />
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </motion.section>
+          </div>
+
+          {/* ZONE: Galaxy Quicklinks */}
+          <motion.section
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.6 }}
+          >
+            <GalaxyQuicklinks 
+              galaxies={galaxies}
+              pinnedGalaxyIds={station.layout_config.pinnedGalaxies}
+            />
+          </motion.section>
+        </div>
+      </div>
+    </TooltipProvider>
+  );
+}
+

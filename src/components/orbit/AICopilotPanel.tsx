@@ -11,16 +11,14 @@ import {
   AlertTriangle,
   MessageSquare,
   Wand2,
-  Send,
   Loader2,
   Copy,
   Check,
   ChevronRight,
+  ArrowLeft,
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { useWorkspace } from "@/providers/workspace-provider";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/lib/hooks/use-toast";
 
 interface AICopilotPanelProps {
@@ -40,7 +38,7 @@ interface AIActionConfig {
   icon: React.ElementType;
   label: string;
   description: string;
-  color: string;
+  glow: "cyan" | "violet" | "emerald" | "amber" | "rose";
 }
 
 const aiActions: AIActionConfig[] = [
@@ -49,44 +47,77 @@ const aiActions: AIActionConfig[] = [
     icon: FileText,
     label: "Summarize Thread",
     description: "Get a summary of item comments & activity",
-    color: "blue",
+    glow: "cyan",
   },
   {
     id: "daily-digest",
     icon: Calendar,
     label: "Daily Digest",
     description: "Generate a digest of today's activity",
-    color: "emerald",
+    glow: "emerald",
   },
   {
     id: "generate-tasks",
     icon: Wand2,
     label: "Generate Tasks",
     description: "Create tasks from text or messages",
-    color: "purple",
+    glow: "violet",
   },
   {
     id: "risk-radar",
     icon: AlertTriangle,
     label: "Risk Radar",
     description: "Identify blockers and overdue clusters",
-    color: "amber",
+    glow: "amber",
   },
   {
     id: "automation-from-english",
     icon: Zap,
     label: "Create Automation",
     description: "Describe a rule in plain English",
-    color: "rose",
+    glow: "rose",
   },
   {
     id: "rewrite",
     icon: MessageSquare,
     label: "Rewrite / Reply",
     description: "Generate professional responses",
-    color: "teal",
+    glow: "cyan",
   },
 ];
+
+const glowColors: Record<string, { bg: string; border: string; text: string; icon: string }> = {
+  cyan: { 
+    bg: "bg-cyan-400/10", 
+    border: "border-cyan-400/20", 
+    text: "text-cyan-300", 
+    icon: "text-cyan-400 group-hover:text-cyan-300" 
+  },
+  violet: { 
+    bg: "bg-violet-400/10", 
+    border: "border-violet-400/20", 
+    text: "text-violet-300", 
+    icon: "text-violet-400 group-hover:text-violet-300" 
+  },
+  emerald: { 
+    bg: "bg-emerald-400/10", 
+    border: "border-emerald-400/20", 
+    text: "text-emerald-300", 
+    icon: "text-emerald-400 group-hover:text-emerald-300" 
+  },
+  amber: { 
+    bg: "bg-amber-400/10", 
+    border: "border-amber-400/20", 
+    text: "text-amber-300", 
+    icon: "text-amber-400 group-hover:text-amber-300" 
+  },
+  rose: { 
+    bg: "bg-rose-400/10", 
+    border: "border-rose-400/20", 
+    text: "text-rose-300", 
+    icon: "text-rose-400 group-hover:text-rose-300" 
+  },
+};
 
 export function AICopilotPanel({ onClose }: AICopilotPanelProps) {
   const { currentWorkspace } = useWorkspace();
@@ -174,43 +205,43 @@ export function AICopilotPanel({ onClose }: AICopilotPanelProps) {
     }
   };
 
+  const selectedActionConfig = aiActions.find(a => a.id === selectedAction);
+
   return (
-    <div className={cn(
-      "w-[480px] max-h-[600px] rounded-2xl overflow-hidden flex flex-col",
-      "bg-background/95 dark:bg-background/90",
-      "backdrop-blur-xl backdrop-saturate-150",
-      "border border-border/50 dark:border-white/10",
-      "shadow-2xl shadow-black/20",
-    )}>
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-border/50">
-        <div className="flex items-center gap-2 text-sm font-medium">
-          <div className="relative">
-            <Sparkles className="w-4 h-4 text-rose-500" />
-            <div className="absolute inset-0 animate-pulse">
-              <Sparkles className="w-4 h-4 text-rose-500 blur-sm" />
+    <div className="orbit-panel-elevated w-[480px] max-h-[600px] overflow-hidden flex flex-col orbit-noise">
+      {/* Header with violet accent line */}
+      <div className="relative">
+        <div className="absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-violet-400/40 to-transparent" />
+        
+        <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.06]">
+          <div className="flex items-center gap-2 text-sm font-medium">
+            <div className="relative flex items-center justify-center w-6 h-6 rounded-lg bg-violet-400/15">
+              <Sparkles className="w-3.5 h-3.5 text-violet-400" />
+              <div className="absolute inset-0 rounded-lg animate-pulse">
+                <div className="w-full h-full rounded-lg bg-violet-400/20 blur-sm" />
+              </div>
             </div>
+            <span className="text-slate-200">AI Copilot</span>
+            {selectedAction && (
+              <>
+                <ChevronRight className="w-3 h-3 text-slate-500" />
+                <span className="text-slate-400">
+                  {selectedActionConfig?.label}
+                </span>
+              </>
+            )}
           </div>
-          <span>AI Copilot</span>
-          {selectedAction && (
-            <>
-              <ChevronRight className="w-3 h-3 text-muted-foreground" />
-              <span className="text-muted-foreground">
-                {aiActions.find(a => a.id === selectedAction)?.label}
-              </span>
-            </>
-          )}
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-lg hover:bg-white/[0.06] transition-colors text-slate-400 hover:text-slate-200"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
-        <button
-          onClick={onClose}
-          className="p-1 rounded-md hover:bg-accent transition-colors"
-        >
-          <X className="w-4 h-4" />
-        </button>
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-auto">
+      <div className="flex-1 overflow-auto orbit-scrollbar">
         <AnimatePresence mode="wait">
           {!selectedAction ? (
             <motion.div
@@ -220,36 +251,39 @@ export function AICopilotPanel({ onClose }: AICopilotPanelProps) {
               exit={{ opacity: 0, x: -20 }}
               className="p-4 grid grid-cols-2 gap-2"
             >
-              {aiActions.map((action) => (
-                <motion.button
-                  key={action.id}
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  onClick={() => setSelectedAction(action.id)}
-                  className={cn(
-                    "flex flex-col gap-2 p-4 rounded-xl text-left",
-                    "border border-border/50 hover:border-border",
-                    "bg-accent/30 hover:bg-accent/50 transition-all",
-                    "group"
-                  )}
-                >
-                  <action.icon className={cn(
-                    "w-5 h-5 transition-colors",
-                    action.color === "blue" && "text-blue-500 group-hover:text-blue-400",
-                    action.color === "emerald" && "text-emerald-500 group-hover:text-emerald-400",
-                    action.color === "purple" && "text-purple-500 group-hover:text-purple-400",
-                    action.color === "amber" && "text-amber-500 group-hover:text-amber-400",
-                    action.color === "rose" && "text-rose-500 group-hover:text-rose-400",
-                    action.color === "teal" && "text-teal-500 group-hover:text-teal-400",
-                  )} />
-                  <div>
-                    <div className="font-medium text-sm">{action.label}</div>
-                    <div className="text-xs text-muted-foreground mt-0.5">
-                      {action.description}
+              {aiActions.map((action, index) => {
+                const colors = glowColors[action.glow];
+                return (
+                  <motion.button
+                    key={action.id}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: index * 0.05 }}
+                    whileHover={{ scale: 1.02, y: -2 }}
+                    whileTap={{ scale: 0.98 }}
+                    onClick={() => setSelectedAction(action.id)}
+                    className={cn(
+                      "flex flex-col gap-3 p-4 rounded-xl text-left",
+                      "bg-white/[0.02] border border-white/[0.06]",
+                      "hover:bg-white/[0.04] hover:border-white/10",
+                      "transition-all duration-200 group"
+                    )}
+                  >
+                    <div className={cn(
+                      "flex items-center justify-center w-9 h-9 rounded-xl",
+                      colors.bg, colors.border, "border"
+                    )}>
+                      <action.icon className={cn("w-4.5 h-4.5 transition-colors", colors.icon)} />
                     </div>
-                  </div>
-                </motion.button>
-              ))}
+                    <div>
+                      <div className="font-medium text-sm text-slate-200">{action.label}</div>
+                      <div className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                        {action.description}
+                      </div>
+                    </div>
+                  </motion.button>
+                );
+              })}
             </motion.div>
           ) : (
             <motion.div
@@ -265,25 +299,36 @@ export function AICopilotPanel({ onClose }: AICopilotPanelProps) {
                   setPrompt("");
                   setResult(null);
                 }}
-                className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+                className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-300 transition-colors"
               >
-                ← Back to actions
+                <ArrowLeft className="w-3 h-3" />
+                Back to actions
               </button>
 
               <div className="space-y-3">
-                <Textarea
+                <textarea
                   ref={textareaRef}
                   value={prompt}
                   onChange={(e) => setPrompt(e.target.value)}
                   onKeyDown={handleKeyDown}
                   placeholder={getPlaceholder()}
-                  className="min-h-[100px] resize-none bg-accent/30 border-border/50"
+                  className={cn(
+                    "w-full min-h-[120px] px-4 py-3 rounded-xl resize-none",
+                    "bg-white/[0.03] border border-white/[0.06]",
+                    "text-slate-100 placeholder:text-slate-500 text-sm",
+                    "focus:outline-none focus:border-violet-400/30 focus:ring-2 focus:ring-violet-400/10",
+                    "transition-all duration-200"
+                  )}
                 />
 
-                <Button
+                <button
                   onClick={handleGenerate}
                   disabled={!prompt.trim() || isGenerating}
-                  className="w-full gap-2"
+                  className={cn(
+                    "w-full flex items-center justify-center gap-2",
+                    "orbit-btn-secondary px-4 py-2.5 font-medium",
+                    "disabled:opacity-50 disabled:cursor-not-allowed"
+                  )}
                 >
                   {isGenerating ? (
                     <>
@@ -296,7 +341,7 @@ export function AICopilotPanel({ onClose }: AICopilotPanelProps) {
                       Generate
                     </>
                   )}
-                </Button>
+                </button>
               </div>
 
               {/* Result */}
@@ -308,17 +353,21 @@ export function AICopilotPanel({ onClose }: AICopilotPanelProps) {
                     className="space-y-2"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-medium text-muted-foreground">
+                      <span className="text-xs font-medium text-slate-400">
                         Result
                       </span>
                       <button
                         onClick={handleCopy}
-                        className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                        className={cn(
+                          "flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs",
+                          "text-slate-400 hover:text-slate-200",
+                          "hover:bg-white/[0.04] transition-all duration-200"
+                        )}
                       >
                         {copied ? (
                           <>
-                            <Check className="w-3 h-3" />
-                            Copied!
+                            <Check className="w-3 h-3 text-emerald-400" />
+                            <span className="text-emerald-400">Copied!</span>
                           </>
                         ) : (
                           <>
@@ -328,8 +377,11 @@ export function AICopilotPanel({ onClose }: AICopilotPanelProps) {
                         )}
                       </button>
                     </div>
-                    <div className="p-4 rounded-lg bg-accent/50 border border-border/50">
-                      <pre className="whitespace-pre-wrap text-sm font-mono">
+                    <div className={cn(
+                      "p-4 rounded-xl",
+                      "bg-white/[0.02] border border-white/[0.06]"
+                    )}>
+                      <pre className="whitespace-pre-wrap text-sm font-mono text-slate-300 leading-relaxed">
                         {result}
                       </pre>
                     </div>
@@ -342,14 +394,14 @@ export function AICopilotPanel({ onClose }: AICopilotPanelProps) {
       </div>
 
       {/* Footer */}
-      <div className="px-4 py-2 border-t border-border/50 bg-muted/30">
-        <div className="flex items-center justify-center gap-4 text-xs text-muted-foreground">
-          <span className="flex items-center gap-1">
-            Powered by <Sparkles className="w-3 h-3 text-rose-500" /> Google Gemini
+      <div className="px-4 py-2.5 border-t border-white/[0.06] bg-white/[0.02]">
+        <div className="flex items-center justify-center gap-4 text-xs text-slate-500">
+          <span className="flex items-center gap-1.5">
+            Powered by <Sparkles className="w-3 h-3 text-violet-400" /> Google Gemini
           </span>
           {selectedAction && (
-            <span>
-              <kbd className="px-1.5 py-0.5 bg-background rounded border text-[10px]">⌘↵</kbd> to generate
+            <span className="flex items-center gap-1.5">
+              <kbd className="orbit-kbd">⌘↵</kbd> to generate
             </span>
           )}
         </div>
@@ -357,4 +409,3 @@ export function AICopilotPanel({ onClose }: AICopilotPanelProps) {
     </div>
   );
 }
-

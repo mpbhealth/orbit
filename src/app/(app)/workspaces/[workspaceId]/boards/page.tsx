@@ -9,11 +9,11 @@ import { CreateBoardDialog } from "@/components/boards/create-board-dialog";
 import { canCreateBoards } from "@/lib/utils/permissions";
 
 interface BoardsPageProps {
-  params: Promise<{ workspaceId: string }>;
+  params: { workspaceId: string };
 }
 
 export default async function BoardsPage({ params }: BoardsPageProps) {
-  const { workspaceId } = await params;
+  const { workspaceId } = params;
   
   const workspace = await getWorkspaceWithRole(workspaceId);
 

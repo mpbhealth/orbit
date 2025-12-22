@@ -8,11 +8,11 @@ import { canEditItems } from "@/lib/utils/permissions";
 import { getWorkspaceWithRole } from "@/lib/db/workspaces";
 
 interface TimelinePageProps {
-  params: Promise<{ workspaceId: string; boardId: string }>;
+  params: { workspaceId: string; boardId: string };
 }
 
 export default async function TimelinePage({ params }: TimelinePageProps) {
-  const { workspaceId, boardId } = await params;
+  const { workspaceId, boardId } = params;
 
   const [workspace, board, items, members] = await Promise.all([
     getWorkspaceWithRole(workspaceId),

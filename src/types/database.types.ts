@@ -1144,6 +1144,315 @@ export interface Database {
         };
         Relationships: [];
       };
+      // ============================================================================
+      // ORBIT UNIVERSE LAYER - Personal Stations, Galaxy Quicklinks, Role Templates
+      // ============================================================================
+      // User Stations (one per user per workspace)
+      user_stations: {
+        Row: {
+          id: string;
+          workspace_id: string;
+          user_id: string;
+          name: string;
+          layout_version: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          workspace_id: string;
+          user_id: string;
+          name?: string;
+          layout_version?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          workspace_id?: string;
+          user_id?: string;
+          name?: string;
+          layout_version?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      // Station Widgets
+      station_widgets: {
+        Row: {
+          id: string;
+          station_id: string;
+          type: "mission_briefing" | "my_work" | "mentions" | "queue" | "kpi" | "quicklinks" | "channel_feed" | "board_list" | "calendar_preview" | "recent_activity" | "team_workload" | "integration_signals";
+          title: string;
+          position: Json;
+          config: Json;
+          is_pinned: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          station_id: string;
+          type: "mission_briefing" | "my_work" | "mentions" | "queue" | "kpi" | "quicklinks" | "channel_feed" | "board_list" | "calendar_preview" | "recent_activity" | "team_workload" | "integration_signals";
+          title: string;
+          position?: Json;
+          config?: Json;
+          is_pinned?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          station_id?: string;
+          type?: "mission_briefing" | "my_work" | "mentions" | "queue" | "kpi" | "quicklinks" | "channel_feed" | "board_list" | "calendar_preview" | "recent_activity" | "team_workload" | "integration_signals";
+          title?: string;
+          position?: Json;
+          config?: Json;
+          is_pinned?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      // User Station Preferences
+      user_station_prefs: {
+        Row: {
+          user_id: string;
+          workspace_id: string;
+          theme: Json | null;
+          grid_cols: number;
+          compact_mode: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          workspace_id: string;
+          theme?: Json | null;
+          grid_cols?: number;
+          compact_mode?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          workspace_id?: string;
+          theme?: Json | null;
+          grid_cols?: number;
+          compact_mode?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      // Quicklink Galaxies
+      quicklink_galaxies: {
+        Row: {
+          id: string;
+          workspace_id: string;
+          owner_id: string;
+          name: string;
+          icon: string | null;
+          color: string | null;
+          position: number;
+          is_collapsed: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          workspace_id: string;
+          owner_id: string;
+          name: string;
+          icon?: string | null;
+          color?: string | null;
+          position?: number;
+          is_collapsed?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          workspace_id?: string;
+          owner_id?: string;
+          name?: string;
+          icon?: string | null;
+          color?: string | null;
+          position?: number;
+          is_collapsed?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      // Quicklinks (planet tiles)
+      quicklinks: {
+        Row: {
+          id: string;
+          galaxy_id: string;
+          workspace_id: string;
+          owner_id: string;
+          label: string;
+          url: string;
+          icon_url: string | null;
+          emoji: string | null;
+          color: string | null;
+          is_pinned: boolean;
+          open_in: "new_tab" | "same_tab" | "modal";
+          position: number;
+          visit_count: number;
+          last_visited_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          galaxy_id: string;
+          workspace_id: string;
+          owner_id: string;
+          label: string;
+          url: string;
+          icon_url?: string | null;
+          emoji?: string | null;
+          color?: string | null;
+          is_pinned?: boolean;
+          open_in?: "new_tab" | "same_tab" | "modal";
+          position?: number;
+          visit_count?: number;
+          last_visited_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          galaxy_id?: string;
+          workspace_id?: string;
+          owner_id?: string;
+          label?: string;
+          url?: string;
+          icon_url?: string | null;
+          emoji?: string | null;
+          color?: string | null;
+          is_pinned?: boolean;
+          open_in?: "new_tab" | "same_tab" | "modal";
+          position?: number;
+          visit_count?: number;
+          last_visited_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      // Role Templates
+      role_templates: {
+        Row: {
+          id: string;
+          workspace_id: string | null;
+          key: "concierge" | "sales" | "accounting" | "it" | "leadership" | "custom";
+          name: string;
+          description: string | null;
+          icon: string | null;
+          color: string | null;
+          station_seed: Json;
+          dock_seed: Json;
+          quicklinks_seed: Json;
+          is_default: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          workspace_id?: string | null;
+          key: "concierge" | "sales" | "accounting" | "it" | "leadership" | "custom";
+          name: string;
+          description?: string | null;
+          icon?: string | null;
+          color?: string | null;
+          station_seed?: Json;
+          dock_seed?: Json;
+          quicklinks_seed?: Json;
+          is_default?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          workspace_id?: string | null;
+          key?: "concierge" | "sales" | "accounting" | "it" | "leadership" | "custom";
+          name?: string;
+          description?: string | null;
+          icon?: string | null;
+          color?: string | null;
+          station_seed?: Json;
+          dock_seed?: Json;
+          quicklinks_seed?: Json;
+          is_default?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      // User Role Profile
+      user_role_profile: {
+        Row: {
+          workspace_id: string;
+          user_id: string;
+          role_key: "concierge" | "sales" | "accounting" | "it" | "leadership" | "custom";
+          assigned_by: string | null;
+          assigned_at: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          workspace_id: string;
+          user_id: string;
+          role_key: "concierge" | "sales" | "accounting" | "it" | "leadership" | "custom";
+          assigned_by?: string | null;
+          assigned_at?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          workspace_id?: string;
+          user_id?: string;
+          role_key?: "concierge" | "sales" | "accounting" | "it" | "leadership" | "custom";
+          assigned_by?: string | null;
+          assigned_at?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      // Station Sessions
+      station_sessions: {
+        Row: {
+          id: string;
+          station_id: string;
+          user_id: string;
+          started_at: string;
+          ended_at: string | null;
+          duration_minutes: number | null;
+          notes: string | null;
+        };
+        Insert: {
+          id?: string;
+          station_id: string;
+          user_id: string;
+          started_at?: string;
+          ended_at?: string | null;
+          notes?: string | null;
+        };
+        Update: {
+          id?: string;
+          station_id?: string;
+          user_id?: string;
+          started_at?: string;
+          ended_at?: string | null;
+          notes?: string | null;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -1248,6 +1557,53 @@ export interface Database {
         };
         Returns: boolean;
       };
+      // Orbit Universe Layer Functions
+      is_workspace_admin: {
+        Args: {
+          ws_id: string;
+          uid: string;
+        };
+        Returns: boolean;
+      };
+      get_station_owner: {
+        Args: {
+          s_id: string;
+        };
+        Returns: string;
+      };
+      get_workspace_from_station: {
+        Args: {
+          s_id: string;
+        };
+        Returns: string;
+      };
+      get_galaxy_owner: {
+        Args: {
+          g_id: string;
+        };
+        Returns: string;
+      };
+      get_workspace_from_galaxy: {
+        Args: {
+          g_id: string;
+        };
+        Returns: string;
+      };
+      create_station_from_template: {
+        Args: {
+          p_workspace_id: string;
+          p_user_id: string;
+          p_template_key: "concierge" | "sales" | "accounting" | "it" | "leadership" | "custom";
+        };
+        Returns: string;
+      };
+      has_station_for_workspace: {
+        Args: {
+          ws_id: string;
+          uid: string;
+        };
+        Returns: boolean;
+      };
     };
     Enums: {
       workspace_role: "owner" | "admin" | "member" | "viewer";
@@ -1261,6 +1617,10 @@ export interface Database {
       automation_status: "pending" | "running" | "success" | "failed";
       widget_size: "small" | "medium" | "large";
       dependency_type: "blocks" | "blocked_by" | "relates_to";
+      // Orbit Universe Layer Enums
+      station_widget_type: "mission_briefing" | "my_work" | "mentions" | "queue" | "kpi" | "quicklinks" | "channel_feed" | "board_list" | "calendar_preview" | "recent_activity" | "team_workload" | "integration_signals";
+      role_template_key: "concierge" | "sales" | "accounting" | "it" | "leadership" | "custom";
+      quicklink_open_behavior: "new_tab" | "same_tab" | "modal";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -1400,6 +1760,42 @@ export type Webhook = Tables<"webhooks">;
 export type WebhookLog = Tables<"webhook_logs">;
 export type PublicForm = Tables<"public_forms">;
 export type FormSubmission = Tables<"form_submissions">;
+
+// Orbit Universe Layer exports
+export type UserStation = Tables<"user_stations">;
+export type StationWidget = Tables<"station_widgets">;
+export type UserStationPrefs = Tables<"user_station_prefs">;
+export type QuicklinkGalaxy = Tables<"quicklink_galaxies">;
+export type Quicklink = Tables<"quicklinks">;
+export type RoleTemplate = Tables<"role_templates">;
+export type UserRoleProfile = Tables<"user_role_profile">;
+export type StationSession = Tables<"station_sessions">;
+
+// Orbit Universe Type aliases
+export type StationWidgetType = Database["public"]["Enums"]["station_widget_type"];
+export type RoleTemplateKey = Database["public"]["Enums"]["role_template_key"];
+export type QuicklinkOpenBehavior = Database["public"]["Enums"]["quicklink_open_behavior"];
+
+// Widget position type
+export interface WidgetPosition {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+// Dock action config
+export interface DockActionConfig {
+  id: string;
+  enabled: boolean;
+  position: number;
+  hotkey?: string;
+}
+
+export interface DockLayout {
+  actions: DockActionConfig[];
+  collapsed: boolean;
+}
 
 // Insertable types
 export type Insertable<T extends keyof PublicSchema["Tables"]> =

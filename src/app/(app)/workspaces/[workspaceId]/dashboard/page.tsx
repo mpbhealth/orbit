@@ -79,11 +79,22 @@ async function getDashboardData(workspaceId: string, userId: string) {
     .order("created_at", { ascending: false })
     .limit(20);
 
+  // Transform data to match expected types
+  const transformedStatusCells = (statusCells || []).map((cell: any) => ({
+    ...cell,
+    column: Array.isArray(cell.column) ? cell.column[0] : cell.column,
+  }));
+
+  const transformedMembers = (members || []).map((m: any) => ({
+    ...m,
+    profile: Array.isArray(m.profile) ? m.profile[0] : m.profile,
+  }));
+
   return {
     boards: boards || [],
     items: items || [],
-    statusCells: statusCells || [],
-    members: members || [],
+    statusCells: transformedStatusCells,
+    members: transformedMembers,
     recentActivity: recentActivity || [],
   };
 }

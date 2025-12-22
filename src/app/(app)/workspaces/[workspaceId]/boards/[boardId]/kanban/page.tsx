@@ -6,11 +6,11 @@ import { Header } from "@/components/layout/header";
 import { KanbanBoard } from "@/components/kanban/kanban-board";
 
 interface KanbanPageProps {
-  params: Promise<{ workspaceId: string; boardId: string }>;
+  params: { workspaceId: string; boardId: string };
 }
 
 export default async function KanbanPage({ params }: KanbanPageProps) {
-  const { workspaceId, boardId } = await params;
+  const { workspaceId, boardId } = params;
 
   const [workspace, board, items, members] = await Promise.all([
     getWorkspaceWithRole(workspaceId),

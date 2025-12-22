@@ -259,10 +259,10 @@ async function executeAction(
         return { type: "action_executed", data: { action: "set_due_date" }, timestamp };
 
       case "post_comment":
-        if (context.itemId && action.config.comment) {
+        if (context.itemId && action.config.comment && context.userId) {
           await adminClient.from("item_comments").insert({
             item_id: context.itemId,
-            user_id: context.userId || "system",
+            user_id: context.userId,
             body: action.config.comment,
           });
         }
@@ -432,7 +432,7 @@ export async function processDueApproachingAutomations(): Promise<void> {
       for (const item of items) {
         await executeAutomation(rule as unknown as AutomationRule, {
           itemId: item.id,
-          userId: item.assignee_id,
+          userId: item.assignee_id || undefined,
         });
       }
     }

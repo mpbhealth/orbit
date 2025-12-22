@@ -6,7 +6,6 @@ import {
   X,
   Focus,
   Calendar,
-  Clock,
   AlertCircle,
   CheckCircle2,
   Circle,
@@ -147,38 +146,38 @@ export function FocusModePanel({ onClose }: FocusModePanelProps) {
   };
 
   return (
-    <div className={cn(
-      "w-[400px] max-h-[500px] rounded-2xl overflow-hidden flex flex-col",
-      "bg-background/95 dark:bg-background/90",
-      "backdrop-blur-xl backdrop-saturate-150",
-      "border border-border/50 dark:border-white/10",
-      "shadow-2xl shadow-black/20",
-    )}>
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-border/50">
-        <div className="flex items-center gap-2 text-sm font-medium">
-          <Focus className="w-4 h-4 text-indigo-500" />
-          <span>Focus Mode</span>
+    <div className="orbit-panel-elevated w-[400px] max-h-[500px] overflow-hidden flex flex-col orbit-noise">
+      {/* Header with cyan accent line */}
+      <div className="relative">
+        <div className="absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-cyan-400/40 to-transparent" />
+        
+        <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.06]">
+          <div className="flex items-center gap-2 text-sm font-medium">
+            <div className="flex items-center justify-center w-6 h-6 rounded-lg bg-cyan-400/15">
+              <Focus className="w-3.5 h-3.5 text-cyan-400" />
+            </div>
+            <span className="text-slate-200">Focus Mode</span>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-lg hover:bg-white/[0.06] transition-colors text-slate-400 hover:text-slate-200"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
-        <button
-          onClick={onClose}
-          className="p-1 rounded-md hover:bg-accent transition-colors"
-        >
-          <X className="w-4 h-4" />
-        </button>
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 p-2 border-b border-border/50 bg-muted/30">
+      <div className="flex gap-1 p-2 border-b border-white/[0.06] bg-white/[0.02]">
         {tabs.map((tab) => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
             className={cn(
-              "flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors",
+              "flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium transition-all duration-200",
               activeTab === tab.id
-                ? "bg-background shadow-sm text-foreground"
-                : "text-muted-foreground hover:text-foreground hover:bg-background/50"
+                ? "bg-cyan-400/10 border border-cyan-400/20 text-cyan-300"
+                : "text-slate-500 hover:text-slate-300 hover:bg-white/[0.04] border border-transparent"
             )}
           >
             <tab.icon className="w-3.5 h-3.5" />
@@ -187,8 +186,10 @@ export function FocusModePanel({ onClose }: FocusModePanelProps) {
               <span className={cn(
                 "min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full text-[10px] font-bold",
                 tab.id === "overdue" && tab.count > 0
-                  ? "bg-red-500/20 text-red-500"
-                  : "bg-primary/10 text-primary"
+                  ? "bg-rose-500/20 text-rose-400"
+                  : activeTab === tab.id
+                  ? "bg-cyan-400/20 text-cyan-300"
+                  : "bg-white/10 text-slate-400"
               )}>
                 {tab.count}
               </span>
@@ -198,47 +199,52 @@ export function FocusModePanel({ onClose }: FocusModePanelProps) {
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-auto p-2">
+      <div className="flex-1 overflow-auto p-2 orbit-scrollbar">
         {isLoading ? (
           <div className="flex items-center justify-center py-12">
-            <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+            <Loader2 className="w-6 h-6 animate-spin text-cyan-400/60" />
           </div>
         ) : filteredItems.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
-            <CheckCircle2 className="w-10 h-10 mb-3 text-emerald-500" />
-            <p className="font-medium">You're all caught up!</p>
-            <p className="text-sm">No items in this category</p>
+          <div className="flex flex-col items-center justify-center py-12 text-slate-400">
+            <div className="flex items-center justify-center w-12 h-12 rounded-2xl bg-emerald-400/10 mb-3">
+              <CheckCircle2 className="w-6 h-6 text-emerald-400" />
+            </div>
+            <p className="font-medium text-slate-200">You're all caught up!</p>
+            <p className="text-sm text-slate-500">No items in this category</p>
           </div>
         ) : (
           <div className="space-y-1">
-            {filteredItems.map((item) => (
+            {filteredItems.map((item, index) => (
               <motion.button
                 key={item.id}
                 initial={{ opacity: 0, y: 5 }}
                 animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.03 }}
                 onClick={() => handleItemClick(item)}
                 className={cn(
-                  "w-full flex items-center gap-3 p-3 rounded-lg text-left",
-                  "hover:bg-accent transition-colors group"
+                  "w-full flex items-center gap-3 p-3 rounded-xl text-left",
+                  "bg-white/[0.02] border border-transparent",
+                  "hover:bg-white/[0.05] hover:border-white/[0.06]",
+                  "transition-all duration-200 group"
                 )}
               >
                 <div className={cn(
-                  "w-2 h-2 rounded-full flex-shrink-0",
-                  item.category === "overdue" && "bg-red-500",
-                  item.category === "today" && "bg-amber-500",
-                  item.category === "mentioned" && "bg-blue-500",
-                  item.category === "upcoming" && "bg-muted-foreground"
+                  "w-2.5 h-2.5 rounded-full flex-shrink-0",
+                  item.category === "overdue" && "bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.5)]",
+                  item.category === "today" && "bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.5)]",
+                  item.category === "mentioned" && "bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.5)]",
+                  item.category === "upcoming" && "bg-slate-500"
                 )} />
                 
                 <div className="flex-1 min-w-0">
-                  <div className="font-medium truncate">{item.name}</div>
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <div className="font-medium text-slate-200 truncate">{item.name}</div>
+                  <div className="flex items-center gap-2 text-xs text-slate-500">
                     <span>{item.boardName}</span>
                     {item.dueDate && (
                       <>
                         <span>•</span>
                         <span className={cn(
-                          item.category === "overdue" && "text-red-500 font-medium"
+                          item.category === "overdue" && "text-rose-400 font-medium"
                         )}>
                           {isToday(new Date(item.dueDate))
                             ? "Today"
@@ -251,7 +257,7 @@ export function FocusModePanel({ onClose }: FocusModePanelProps) {
                   </div>
                 </div>
                 
-                <ChevronRight className="w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+                <ChevronRight className="w-4 h-4 text-slate-600 opacity-0 group-hover:opacity-100 transition-opacity" />
               </motion.button>
             ))}
           </div>
@@ -259,13 +265,13 @@ export function FocusModePanel({ onClose }: FocusModePanelProps) {
       </div>
 
       {/* Footer */}
-      <div className="px-4 py-2 border-t border-border/50 bg-muted/30">
+      <div className="px-4 py-2.5 border-t border-white/[0.06] bg-white/[0.02]">
         <button
           onClick={() => {
             router.push("/my-work");
             onClose();
           }}
-          className="w-full text-center text-xs text-primary hover:underline"
+          className="w-full text-center text-xs text-cyan-400 hover:text-cyan-300 transition-colors"
         >
           View all in My Work →
         </button>
@@ -273,4 +279,3 @@ export function FocusModePanel({ onClose }: FocusModePanelProps) {
     </div>
   );
 }
-

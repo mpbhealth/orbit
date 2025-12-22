@@ -6,11 +6,11 @@ import { Header } from "@/components/layout/header";
 import { BoardDataTable } from "@/components/table-view/board-data-table";
 
 interface BoardPageProps {
-  params: Promise<{ workspaceId: string; boardId: string }>;
+  params: { workspaceId: string; boardId: string };
 }
 
 export default async function BoardPage({ params }: BoardPageProps) {
-  const { workspaceId, boardId } = await params;
+  const { workspaceId, boardId } = params;
 
   const [workspace, board, items, members] = await Promise.all([
     getWorkspaceWithRole(workspaceId),

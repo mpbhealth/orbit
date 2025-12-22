@@ -67,17 +67,20 @@ interface Message {
   channel_id: string;
   author_id: string;
   body: string;
-  attachments: any[];
+  attachments: any;
   parent_message_id: string | null;
   is_edited: boolean;
   is_pinned: boolean;
-  reactions: Record<string, string[]>;
+  reactions: any;
   created_at: string;
+  updated_at?: string;
+  deleted_at?: string | null;
+  metadata?: any;
   author?: {
     id: string;
     full_name: string | null;
     avatar_url: string | null;
-  };
+  } | null;
 }
 
 interface MessagesContentProps {
@@ -137,7 +140,12 @@ export function MessagesContent({
         .limit(100);
 
       if (data) {
-        setMessages(data);
+        // Transform author from array to single object
+        const transformed = data.map((msg: any) => ({
+          ...msg,
+          author: Array.isArray(msg.author) ? msg.author[0] : msg.author,
+        }));
+        setMessages(transformed);
         setTimeout(() => {
           messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
         }, 100);
@@ -166,7 +174,7 @@ export function MessagesContent({
             .eq("id", payload.new.author_id)
             .single();
 
-          setMessages((prev) => [...prev, { ...payload.new as Message, author }]);
+          setMessages((prev) => [...prev, { ...payload.new as Message, author: author || undefined }]);
           setTimeout(() => {
             messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
           }, 100);

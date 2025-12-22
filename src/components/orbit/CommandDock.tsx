@@ -13,18 +13,12 @@ import {
   Focus,
   Timer,
   Mic,
-  Command,
-  X,
-  ChevronUp,
-  LayoutGrid,
-  Calendar,
-  Clock,
-  AlertCircle,
+  Rocket,
+  Bell,
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { useWorkspace } from "@/providers/workspace-provider";
 import { useUser } from "@/providers/supabase-provider";
-import { Button } from "@/components/ui/button";
 import {
   Tooltip,
   TooltipContent,
@@ -41,21 +35,20 @@ export interface DockAction {
   icon: React.ElementType;
   label: string;
   shortcut?: string;
-  color?: string;
+  glow?: "cyan" | "violet" | "emerald" | "amber" | "rose";
   badge?: number;
   onClick?: () => void;
 }
 
 const defaultDockActions: DockAction[] = [
-  { id: "quick-add", icon: Plus, label: "Quick Add", shortcut: "N", color: "emerald" },
-  { id: "message", icon: MessageSquare, label: "Message", shortcut: "M", color: "blue" },
-  { id: "inbox", icon: AtSign, label: "Mentions", shortcut: "I", color: "amber" },
-  { id: "automations", icon: Zap, label: "Automations", shortcut: "A", color: "purple" },
-  { id: "ai-copilot", icon: Sparkles, label: "AI Copilot", shortcut: "⌥⌘K", color: "rose" },
-  { id: "search", icon: Search, label: "Search", shortcut: "⌘K", color: "sky" },
-  { id: "focus", icon: Focus, label: "Focus Mode", shortcut: "F", color: "indigo" },
-  { id: "timer", icon: Timer, label: "Timer", shortcut: "T", color: "teal" },
-  { id: "recorder", icon: Mic, label: "Voice Note", shortcut: "R", color: "orange" },
+  { id: "station", icon: Rocket, label: "Station", shortcut: "S", glow: "cyan" },
+  { id: "quick-add", icon: Plus, label: "Quick Add", shortcut: "N", glow: "emerald" },
+  { id: "message", icon: MessageSquare, label: "Message", shortcut: "M", glow: "cyan" },
+  { id: "inbox", icon: Bell, label: "Notifications", shortcut: "I", glow: "amber" },
+  { id: "automations", icon: Zap, label: "Automations", shortcut: "A", glow: "violet" },
+  { id: "ai-copilot", icon: Sparkles, label: "AI Copilot", shortcut: "⌥⌘K", glow: "violet" },
+  { id: "search", icon: Search, label: "Search", shortcut: "⌘K", glow: "cyan" },
+  { id: "focus", icon: Focus, label: "Focus Mode", shortcut: "F", glow: "cyan" },
 ];
 
 export function CommandDock() {
@@ -63,7 +56,6 @@ export function CommandDock() {
   const { currentWorkspace } = useWorkspace();
   const { user } = useUser();
   
-  const [isExpanded, setIsExpanded] = useState(false);
   const [activePanel, setActivePanel] = useState<string | null>(null);
   const [showSlashCommand, setShowSlashCommand] = useState(false);
   const [mentionCount, setMentionCount] = useState(0);
@@ -141,6 +133,11 @@ export function CommandDock() {
 
   const handleDockAction = useCallback((actionId: string) => {
     switch (actionId) {
+      case "station":
+        if (currentWorkspace) {
+          router.push(`/workspaces/${currentWorkspace.id}/station`);
+        }
+        break;
       case "quick-add":
         setActivePanel(activePanel === "quick-add" ? null : "quick-add");
         break;
@@ -239,49 +236,56 @@ export function CommandDock() {
           animate={{ y: 0 }}
           className="pointer-events-auto"
         >
+          {/* Dock Container with Orbit styling */}
           <div className={cn(
-            "relative flex items-center gap-1 px-2 py-2 rounded-2xl",
-            "bg-background/70 dark:bg-background/50",
-            "backdrop-blur-xl backdrop-saturate-150",
-            "border border-border/50 dark:border-white/10",
-            "shadow-lg shadow-black/5 dark:shadow-black/20",
-            "ring-1 ring-white/10 dark:ring-white/5",
+            "relative flex items-center gap-1 px-3 py-2.5",
+            "orbit-dock orbit-dock-gradient orbit-noise"
           )}>
-            {/* Dock glow effect */}
-            <div className="absolute inset-0 rounded-2xl bg-gradient-to-t from-primary/5 to-transparent pointer-events-none" />
+            {/* Inner glow accent line */}
+            <div className="absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-cyan-400/30 to-transparent" />
             
             {/* Dock Actions */}
-            {dockActions.map((action, index) => (
-              <DockItem
-                key={action.id}
-                action={action}
-                isActive={activePanel === action.id}
-                onClick={() => handleDockAction(action.id)}
-                index={index}
-              />
-            ))}
+            <div className="flex items-center gap-1">
+              {dockActions.map((action, index) => (
+                <DockItem
+                  key={action.id}
+                  action={action}
+                  isActive={activePanel === action.id}
+                  onClick={() => handleDockAction(action.id)}
+                  index={index}
+                />
+              ))}
+            </div>
 
             {/* Separator */}
-            <div className="w-px h-8 bg-border/50 mx-1" />
+            <div className="w-px h-8 orbit-divider mx-2" />
 
-            {/* Command hint */}
+            {/* Command hint button */}
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
                   onClick={() => setShowSlashCommand(true)}
                   className={cn(
-                    "flex items-center gap-1.5 px-3 py-1.5 rounded-lg",
-                    "text-xs text-muted-foreground",
-                    "hover:bg-accent/50 transition-colors",
-                    "border border-border/50"
+                    "flex items-center gap-2 px-3.5 py-2 rounded-xl",
+                    "text-sm text-slate-400 hover:text-slate-200",
+                    "bg-white/[0.03] hover:bg-white/[0.06]",
+                    "border border-white/[0.06] hover:border-white/10",
+                    "transition-all duration-200"
                   )}
                 >
-                  <span className="font-mono">/</span>
-                  <span className="hidden sm:inline">command</span>
-                </button>
+                  <span className="font-mono text-cyan-400/80">/</span>
+                  <span className="hidden sm:inline font-medium">command</span>
+                </motion.button>
               </TooltipTrigger>
-              <TooltipContent side="top">
-                <p>Press <kbd className="px-1.5 py-0.5 bg-muted rounded text-xs">/</kbd> for commands</p>
+              <TooltipContent 
+                side="top" 
+                className="orbit-panel-elevated px-3 py-2"
+              >
+                <p className="flex items-center gap-2 text-sm">
+                  Press <kbd className="orbit-kbd">/</kbd> for quick commands
+                </p>
               </TooltipContent>
             </Tooltip>
           </div>
@@ -298,75 +302,100 @@ interface DockItemProps {
   index: number;
 }
 
-function DockItem({ action, isActive, onClick, index }: DockItemProps) {
+function DockItem({ action, isActive, onClick }: DockItemProps) {
   const Icon = action.icon;
   
-  const colorMap: Record<string, string> = {
-    emerald: "hover:bg-emerald-500/10 hover:text-emerald-500 hover:border-emerald-500/30",
-    blue: "hover:bg-blue-500/10 hover:text-blue-500 hover:border-blue-500/30",
-    amber: "hover:bg-amber-500/10 hover:text-amber-500 hover:border-amber-500/30",
-    purple: "hover:bg-purple-500/10 hover:text-purple-500 hover:border-purple-500/30",
-    rose: "hover:bg-rose-500/10 hover:text-rose-500 hover:border-rose-500/30",
-    sky: "hover:bg-sky-500/10 hover:text-sky-500 hover:border-sky-500/30",
-    indigo: "hover:bg-indigo-500/10 hover:text-indigo-500 hover:border-indigo-500/30",
-    teal: "hover:bg-teal-500/10 hover:text-teal-500 hover:border-teal-500/30",
-    orange: "hover:bg-orange-500/10 hover:text-orange-500 hover:border-orange-500/30",
+  const glowClasses: Record<string, string> = {
+    cyan: "hover:text-cyan-400 hover:bg-cyan-400/10 hover:border-cyan-400/20",
+    violet: "hover:text-violet-400 hover:bg-violet-400/10 hover:border-violet-400/20",
+    emerald: "hover:text-emerald-400 hover:bg-emerald-400/10 hover:border-emerald-400/20",
+    amber: "hover:text-amber-400 hover:bg-amber-400/10 hover:border-amber-400/20",
+    rose: "hover:text-rose-400 hover:bg-rose-400/10 hover:border-rose-400/20",
   };
 
-  const activeColorMap: Record<string, string> = {
-    emerald: "bg-emerald-500/20 text-emerald-500 border-emerald-500/50",
-    blue: "bg-blue-500/20 text-blue-500 border-blue-500/50",
-    amber: "bg-amber-500/20 text-amber-500 border-amber-500/50",
-    purple: "bg-purple-500/20 text-purple-500 border-purple-500/50",
-    rose: "bg-rose-500/20 text-rose-500 border-rose-500/50",
-    sky: "bg-sky-500/20 text-sky-500 border-sky-500/50",
-    indigo: "bg-indigo-500/20 text-indigo-500 border-indigo-500/50",
-    teal: "bg-teal-500/20 text-teal-500 border-teal-500/50",
-    orange: "bg-orange-500/20 text-orange-500 border-orange-500/50",
+  const activeClasses: Record<string, string> = {
+    cyan: "text-cyan-400 bg-cyan-400/15 border-cyan-400/30 shadow-orbit-glow-cyan",
+    violet: "text-violet-400 bg-violet-400/15 border-violet-400/30 shadow-orbit-glow-violet",
+    emerald: "text-emerald-400 bg-emerald-400/15 border-emerald-400/30 shadow-orbit-glow-emerald",
+    amber: "text-amber-400 bg-amber-400/15 border-amber-400/30",
+    rose: "text-rose-400 bg-rose-400/15 border-rose-400/30",
+  };
+
+  const glowEffects: Record<string, string> = {
+    cyan: "orbit-glow-cyan",
+    violet: "orbit-glow-violet",
+    emerald: "orbit-glow-emerald",
+    amber: "orbit-glow-amber",
+    rose: "orbit-glow-rose",
   };
 
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <motion.button
-          whileHover={{ scale: 1.1, y: -4 }}
+          whileHover={{ scale: 1.12, y: -4 }}
           whileTap={{ scale: 0.95 }}
           onClick={onClick}
           className={cn(
+            "orbit-dock-item",
             "relative flex items-center justify-center w-11 h-11 rounded-xl",
-            "text-muted-foreground border border-transparent",
+            "text-slate-400 border border-transparent",
             "transition-all duration-200",
-            action.color && colorMap[action.color],
-            isActive && action.color && activeColorMap[action.color],
+            action.glow && glowClasses[action.glow],
+            action.glow && glowEffects[action.glow],
+            isActive && action.glow && activeClasses[action.glow],
           )}
         >
-          <Icon className="w-5 h-5" />
+          <Icon className="w-5 h-5" strokeWidth={1.75} />
           
           {/* Badge */}
           {action.badge && action.badge > 0 && (
-            <span className="absolute -top-1 -right-1 flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold text-white bg-red-500 rounded-full">
+            <motion.span 
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              className={cn(
+                "absolute -top-1 -right-1",
+                "flex items-center justify-center",
+                "min-w-[18px] h-[18px] px-1",
+                "text-[10px] font-bold text-white",
+                "bg-rose-500 rounded-full",
+                "shadow-lg shadow-rose-500/30"
+              )}
+            >
               {action.badge > 99 ? "99+" : action.badge}
-            </span>
+            </motion.span>
           )}
           
-          {/* Active indicator */}
+          {/* Active indicator dot */}
           {isActive && (
             <motion.div
               layoutId="dock-active-indicator"
-              className="absolute -bottom-1 w-1 h-1 rounded-full bg-primary"
+              className={cn(
+                "absolute -bottom-1 w-1.5 h-1.5 rounded-full",
+                action.glow === "cyan" && "bg-cyan-400",
+                action.glow === "violet" && "bg-violet-400",
+                action.glow === "emerald" && "bg-emerald-400",
+                action.glow === "amber" && "bg-amber-400",
+                action.glow === "rose" && "bg-rose-400",
+                !action.glow && "bg-cyan-400"
+              )}
             />
           )}
         </motion.button>
       </TooltipTrigger>
-      <TooltipContent side="top" className="flex items-center gap-2">
-        <span>{action.label}</span>
-        {action.shortcut && (
-          <kbd className="px-1.5 py-0.5 bg-muted rounded text-xs font-mono">
-            {action.shortcut}
-          </kbd>
-        )}
+      <TooltipContent 
+        side="top" 
+        className="orbit-panel-elevated px-3 py-2"
+      >
+        <div className="flex items-center gap-3">
+          <span className="text-sm font-medium text-slate-200">{action.label}</span>
+          {action.shortcut && (
+            <kbd className="orbit-kbd">
+              {action.shortcut}
+            </kbd>
+          )}
+        </div>
       </TooltipContent>
     </Tooltip>
   );
 }
-

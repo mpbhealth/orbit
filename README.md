@@ -1,309 +1,249 @@
-# MPB Orbit
+# MPB Orbit - Command OS
 
-**Internal Project Command for MPB Health**
+**The Monday.com Destroyer**
 
-MPB Orbit is a secure, Monday.com-style internal project management application built with Next.js 14, TypeScript, and Supabase. It provides boards, real-time collaboration, and workflow automation for MPB Health teams.
+MPB Orbit is a next-generation internal project management platform built with a Command OS architecture. It combines project management, team communication, workflow automation, and AI assistance in a unified experience featuring the signature **Command Dock** - a persistent bottom-center interface that makes the whole system feel like a weapon.
+
+![Orbit Command OS](https://via.placeholder.com/800x400?text=MPB+Orbit+Command+OS)
+
+## 🚀 What Makes Orbit Different
+
+### Command Dock (Signature Feature)
+A persistent, floating dock at the bottom-center of every authenticated screen:
+- **Quick Add** - Create tasks instantly with ⌘N
+- **Messages** - Team communication channels
+- **Mentions Inbox** - Unread mentions and assignments
+- **Automations** - Create and manage workflow rules
+- **AI Copilot** - Gemini-powered AI assistant
+- **Search** - Global search with ⌘K
+- **Focus Mode** - My Tasks, Today, Overdue
+- **Timer** - Deep work timer
+- **Recorder** - Voice notes (coming soon)
+
+### Command Palette & Slash Commands
+- **⌘K** opens the global command palette
+- **/** opens quick slash commands
+- **G then B** - Go to Boards
+- **G then M** - Go to My Work
+- **G then D** - Go to Dashboard
 
 ## Features
 
-### Phase 1 (MVP - Fully Implemented)
+### ✅ Phase 1: Core PM Features
+- Multi-workspace support with role-based access
+- Customizable boards with 8 column types
+- Table, Kanban, and Calendar views
+- Real-time collaboration
+- Comments, @mentions, attachments
+- Activity logging
 
-- **Authentication & Roles**
-  - Supabase Auth with email/password
-  - Profile management
-  - Workspace-based permissions (Owner, Admin, Member, Viewer)
+### ✅ Phase 2: Command OS Foundation
+- **Command Dock** - Bottom-center floating dock
+- **Command Palette** - Global search and actions
+- **My Work** - Personal task dashboard
+- **Focus Mode** - Today, Overdue, Mentioned
 
-- **Multi-Workspace Support**
-  - Users can belong to multiple workspaces
-  - Workspace switcher with role badges
-  - Workspace-level settings
+### ✅ Phase 3: Team Communication
+- **Workspace Channels** - Public/private channels
+- **Board Discussions** - Auto-created per board
+- **Item Threads** - Comments upgraded to threads
+- **Real-time Presence** - See who's online and where
 
-- **Boards & Items**
-  - Create/edit/delete boards
-  - Board groups (like "To Do", "In Progress", "Done")
-  - Customizable columns with 8 types:
-    - Text, Number, Status, Date, Person, Checkbox, Tags, Link
-  - Inline cell editing in table view
+### ✅ Phase 4: Automations
+- **Trigger Library** - Status change, due date, item created, mentions
+- **Action Library** - Assign, notify, move, set column, post message
+- **Automation Builder** - Visual rule builder
+- **Run History** - Full audit trail with replays
+- **Cron Jobs** - Due soon/overdue escalations
 
-- **Views**
-  - **Table View**: Spreadsheet-like interface with inline editing
-  - **Kanban View**: Drag-and-drop between status columns
-  - **Calendar View**: Month/week view driven by due dates
+### ✅ Phase 5: AI Copilot
+- **Summarize Thread** - Condense item discussions
+- **Daily Digest** - Board/workspace activity summary
+- **Generate Tasks** - Extract tasks from text
+- **Risk Radar** - Identify blockers and overdue clusters
+- **Automation from English** - Describe rules in plain language
+- **Rewrite / Reply** - Professional response generation
 
-- **Collaboration**
-  - Item comments with @mentions
-  - File attachments via Supabase Storage
-  - Activity log tracking changes
-  - Real-time updates via Supabase Realtime
-
-- **Notifications**
-  - In-app notification inbox
-  - Notification types: mention, assignment, status change, due soon, comment
-  - Real-time notification bell with unread count
-
-### Phase 2 (Coming Soon)
-
-- Saved views with filters and sorts
-- Board templates
-- Workflow automations
-- Workspace KPI dashboard
+### ✅ Phase 6: Views & Dashboards
+- **Dashboard** - Workspace analytics with charts
+- **Timeline/Gantt** - Visual project timeline
+- **Workload View** - Team capacity by assignee
+- **Calendar** - Month/week/timeline views
 
 ## Tech Stack
 
 - **Frontend**: Next.js 14 (App Router), React 18, TypeScript
-- **Styling**: Tailwind CSS, shadcn/ui
+- **Styling**: Tailwind CSS, shadcn/ui, Framer Motion
 - **Backend**: Supabase (Auth, PostgreSQL, Realtime, Storage)
+- **Charts**: Recharts
+- **AI**: Google Gemini API
 - **Drag & Drop**: @dnd-kit
-- **Date Handling**: date-fns
-- **Form Validation**: Zod
-- **Testing**: Playwright (E2E), Vitest (Unit)
-
-## Prerequisites
-
-- Node.js 18+ and npm
-- Supabase account and project
-- Supabase CLI (for local development)
 
 ## Quick Start
 
-### 1. Clone the Repository
+### 1. Clone and Install
 
 ```bash
 git clone https://github.com/mpbhealth/orbit.git
 cd orbit
-```
-
-### 2. Install Dependencies
-
-```bash
 npm install
 ```
 
-### 3. Set Up Environment Variables
+### 2. Environment Setup
 
-Create a `.env.local` file in the project root:
+Create `.env.local`:
 
 ```bash
-# Supabase Configuration
+# Supabase
 NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
-
-# Server-side only - NEVER expose to client
 SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 
-# App Configuration
+# App
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 NEXT_PUBLIC_APP_NAME="MPB Orbit"
 
-# Optional: For due date notification cron
+# AI (optional - enables AI Copilot)
+GOOGLE_GEMINI_API_KEY=your-gemini-api-key
+GEMINI_MODEL=gemini-pro
+
+# Cron (for scheduled automations)
 CRON_SECRET=your-cron-secret
 ```
 
-### 4. Set Up Supabase
+### 3. Database Setup
 
-#### Option A: Using Supabase Dashboard
-
-1. Create a new project at [supabase.com](https://supabase.com)
-2. Go to SQL Editor
-3. Run the migration files in order:
-   - `supabase/migrations/00001_initial_schema.sql`
-   - `supabase/migrations/00002_rls_policies.sql`
-   - `supabase/migrations/00003_seed_data.sql` (optional)
-
-4. Create a storage bucket:
-   - Go to Storage > Create bucket
-   - Name: `attachments`
-   - Public: No (private)
-
-5. Copy your project URL and keys from Settings > API
-
-#### Option B: Using Supabase CLI (Local Development)
-
+Run migrations in order:
 ```bash
-# Install Supabase CLI
-npm install -g supabase
-
-# Login to Supabase
-supabase login
-
-# Start local Supabase
-supabase start
-
-# Apply migrations
 supabase db push
-
-# Get local credentials
-supabase status
+# Or manually run SQL files in Supabase Dashboard
 ```
 
-### 5. Create Storage Policies
+Key migrations:
+- `00001_initial_schema.sql` - Core tables
+- `00002_rls_policies.sql` - Security policies
+- `00008_phase2_automations.sql` - Automation rules
+- `00012_orbit_command_os.sql` - Channels, messages, presence, AI
 
-In Supabase Dashboard > Storage > attachments bucket > Policies:
-
-**Select Policy:**
-```sql
-CREATE POLICY "Workspace members can read attachments"
-ON storage.objects FOR SELECT
-USING (
-  bucket_id = 'attachments' AND
-  EXISTS (
-    SELECT 1 FROM workspace_memberships wm
-    JOIN boards b ON b.workspace_id = wm.workspace_id
-    WHERE wm.user_id = auth.uid()
-    AND wm.status = 'active'
-    AND storage.foldername(name)[1] = wm.workspace_id::text
-  )
-);
-```
-
-**Insert Policy:**
-```sql
-CREATE POLICY "Workspace members can upload attachments"
-ON storage.objects FOR INSERT
-WITH CHECK (
-  bucket_id = 'attachments' AND
-  EXISTS (
-    SELECT 1 FROM workspace_memberships wm
-    WHERE wm.user_id = auth.uid()
-    AND wm.status = 'active'
-    AND storage.foldername(name)[1] = wm.workspace_id::text
-  )
-);
-```
-
-**Delete Policy:**
-```sql
-CREATE POLICY "File owners can delete attachments"
-ON storage.objects FOR DELETE
-USING (
-  bucket_id = 'attachments' AND
-  owner_id = auth.uid()
-);
-```
-
-### 6. Create Test User & Seed Data
-
-1. Go to Authentication > Users
-2. Click "Add user" > "Create user"
-3. Email: `test@mpbhealth.com`
-4. Password: `testpass123`
-5. Copy the user's UUID from the table
-
-6. Run the seed function in SQL Editor:
-```sql
-SELECT seed_test_data('your-user-uuid-here');
-```
-
-### 7. Run Development Server
+### 4. Run Development Server
 
 ```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) and login with your test credentials.
+Open [http://localhost:3000](http://localhost:3000)
 
 ## Project Structure
 
 ```
 orbit/
 ├── src/
-│   ├── app/                    # Next.js App Router pages
-│   │   ├── (auth)/            # Auth pages (login, signup)
-│   │   ├── (app)/             # Authenticated app pages
-│   │   └── api/               # API routes
+│   ├── app/
+│   │   ├── (app)/              # Authenticated pages
+│   │   │   ├── my-work/        # My Work dashboard
+│   │   │   ├── workspaces/     # Workspace pages
+│   │   │   │   ├── [id]/boards/
+│   │   │   │   ├── [id]/messages/    # Team chat
+│   │   │   │   ├── [id]/dashboard/   # Analytics
+│   │   │   │   ├── [id]/automations/ # Rules
+│   │   │   │   └── [id]/calendar/    # Timeline
+│   │   │   └── notifications/
+│   │   ├── api/
+│   │   │   ├── ai/copilot/     # Gemini AI endpoint
+│   │   │   └── automations/    # Automation endpoints
+│   │   └── (auth)/             # Login/signup
 │   ├── components/
-│   │   ├── ui/                # shadcn/ui components
-│   │   ├── layout/            # Layout components
-│   │   ├── boards/            # Board-related components
-│   │   ├── table-view/        # Table view components
-│   │   ├── kanban/            # Kanban view components
-│   │   ├── calendar/          # Calendar view components
-│   │   ├── items/             # Item drawer components
-│   │   ├── notifications/     # Notification components
-│   │   └── shared/            # Shared components
+│   │   ├── orbit/              # Command OS components
+│   │   │   ├── CommandDock.tsx
+│   │   │   ├── QuickAddDialog.tsx
+│   │   │   ├── FocusModePanel.tsx
+│   │   │   ├── AICopilotPanel.tsx
+│   │   │   └── SlashCommandInput.tsx
+│   │   ├── ui/                 # shadcn/ui components
+│   │   ├── layout/             # Sidebar, header, etc.
+│   │   └── ...                 # Feature components
 │   ├── lib/
-│   │   ├── supabase/          # Supabase clients
-│   │   ├── db/                # Database query functions
-│   │   ├── actions/           # Server actions
-│   │   ├── hooks/             # React hooks
-│   │   └── utils/             # Utility functions
-│   ├── providers/             # React context providers
-│   └── types/                 # TypeScript types
+│   │   ├── automations/        # Automation engine
+│   │   ├── actions/            # Server actions
+│   │   └── supabase/           # Supabase clients
+│   └── types/                  # TypeScript types
 ├── supabase/
-│   ├── migrations/            # SQL migration files
-│   └── config.toml            # Local dev config
-├── tests/
-│   ├── e2e/                   # Playwright E2E tests
-│   └── unit/                  # Vitest unit tests
-└── ...config files
+│   └── migrations/             # SQL migrations
+└── tests/
 ```
 
-## Available Scripts
+## Keyboard Shortcuts
 
-```bash
-# Development
-npm run dev          # Start development server
-npm run build        # Build for production
-npm run start        # Start production server
+| Shortcut | Action |
+|----------|--------|
+| ⌘K | Open Command Palette |
+| / | Open Slash Commands |
+| ⌥⌘K | Open AI Copilot |
+| G then B | Go to Boards |
+| G then M | Go to My Work |
+| G then D | Go to Dashboard |
+| G then A | Go to Automations |
+| Esc | Close panels |
 
-# Code Quality
-npm run lint         # Run ESLint
-npm run typecheck    # Run TypeScript type checking
+## API Endpoints
 
-# Testing
-npm run test         # Run Playwright E2E tests
-npm run test:unit    # Run Vitest unit tests
+### AI Copilot
+```
+POST /api/ai/copilot
+{
+  "action": "summarize" | "daily-digest" | "generate-tasks" | "risk-radar" | "automation-from-english" | "rewrite",
+  "prompt": "Your input text",
+  "workspaceId": "uuid"
+}
+```
 
-# Database
-npm run db:migrate   # Push migrations to Supabase
-npm run db:reset     # Reset database
-npm run db:types     # Generate TypeScript types from schema
+### Automations
+```
+POST /api/automations/evaluate
+{
+  "event": "status_change" | "item_created" | ...,
+  "workspaceId": "uuid",
+  "itemId": "uuid",
+  "oldValue": "...",
+  "newValue": "..."
+}
+
+POST /api/automations/cron
+Authorization: Bearer ${CRON_SECRET}
+{
+  "type": "due_approaching" | "overdue_escalation" | "all"
+}
 ```
 
 ## Deployment
 
 ### Vercel (Recommended)
 
-1. Push your code to GitHub
-2. Import project in Vercel
-3. Add environment variables
-4. Deploy
+1. Connect your GitHub repo
+2. Add environment variables
+3. Deploy
 
-### Netlify
+### Cron Jobs (Vercel)
 
-1. Push your code to GitHub
-2. Import project in Netlify
-3. Add environment variables
-4. Build command: `npm run build`
-5. Publish directory: `.next`
-
-### Environment Variables for Production
-
-Make sure to set these in your deployment platform:
-
-- `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-- `SUPABASE_SERVICE_ROLE_KEY`
-- `NEXT_PUBLIC_APP_URL` (your production URL)
-- `CRON_SECRET` (for due date notifications)
+Add to `vercel.json`:
+```json
+{
+  "crons": [
+    {
+      "path": "/api/automations/cron",
+      "schedule": "0 9 * * *"
+    }
+  ]
+}
+```
 
 ## Security
 
-MPB Orbit uses strict Row Level Security (RLS) policies:
-
-- All database access is gated by workspace membership
-- Service role key is never exposed to the client
-- Storage policies enforce workspace-level access
-- Activity logs are insert-only from server-side
-- All server actions validate input with Zod
-
-## Contributing
-
-1. Create a feature branch
-2. Make your changes
-3. Run tests: `npm run test && npm run test:unit`
-4. Run linting: `npm run lint`
-5. Submit a pull request
+- **Strict RLS**: All database access gated by workspace membership
+- **No user_metadata**: Uses auth.uid() and membership tables
+- **Service role protection**: Never exposed to client
+- **AI guardrails**: User confirmation required for writes
+- **Audit trail**: All AI runs logged with prompt/output
 
 ## License
 
@@ -311,4 +251,4 @@ Proprietary - MPB Health © 2024. All rights reserved.
 
 ---
 
-**MPB Orbit** - Internal Project Command for MPB Health
+**MPB Orbit Command OS** - The Monday.com Destroyer 🚀

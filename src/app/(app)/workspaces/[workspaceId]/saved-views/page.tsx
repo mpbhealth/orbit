@@ -2,11 +2,11 @@ import { ComingSoon } from "@/components/shared/coming-soon";
 import { Header } from "@/components/layout/header";
 
 interface SavedViewsPageProps {
-  params: Promise<{ workspaceId: string }>;
+  params: { workspaceId: string };
 }
 
 export default async function SavedViewsPage({ params }: SavedViewsPageProps) {
-  const { workspaceId } = await params;
+  const { workspaceId } = params;
 
   return (
     <div className="flex flex-col h-full">

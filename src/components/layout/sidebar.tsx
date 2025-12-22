@@ -14,6 +14,9 @@ import {
   User,
   MessageSquare,
   Calendar,
+  Loader2,
+  Rocket,
+  Link,
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { Button } from "@/components/ui/button";
@@ -29,30 +32,41 @@ interface NavItem {
   label: string;
   icon: React.ElementType;
   badge?: string;
+  requiresWorkspace?: boolean;
 }
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { workspace } = useCurrentWorkspace();
+  const { workspace, isLoading } = useCurrentWorkspace();
 
   const workspaceId = workspace?.id;
   const basePath = workspaceId ? `/workspaces/${workspaceId}` : "";
 
   const mainNavItems: NavItem[] = [
     {
+      href: `${basePath}/station`,
+      label: "Station",
+      icon: Rocket,
+      requiresWorkspace: true,
+      badge: "NEW",
+    },
+    {
       href: "/my-work",
       label: "My Work",
       icon: User,
+      requiresWorkspace: false,
     },
     {
       href: `${basePath}/boards`,
       label: "Boards",
       icon: LayoutGrid,
+      requiresWorkspace: true,
     },
     {
       href: "/notifications",
       label: "Notifications",
       icon: Bell,
+      requiresWorkspace: false,
     },
   ];
 
@@ -61,26 +75,37 @@ export function Sidebar() {
       href: `${basePath}/messages`,
       label: "Messages",
       icon: MessageSquare,
+      requiresWorkspace: true,
+    },
+    {
+      href: `${basePath}/quicklinks`,
+      label: "Quicklinks",
+      icon: Link,
+      requiresWorkspace: true,
     },
     {
       href: `${basePath}/dashboard`,
       label: "Dashboard",
       icon: LayoutDashboard,
+      requiresWorkspace: true,
     },
     {
       href: `${basePath}/automations`,
       label: "Automations",
       icon: Zap,
+      requiresWorkspace: true,
     },
     {
       href: `${basePath}/calendar`,
       label: "Calendar",
       icon: Calendar,
+      requiresWorkspace: true,
     },
     {
       href: `${basePath}/templates`,
       label: "Templates",
       icon: FileStack,
+      requiresWorkspace: true,
     },
   ];
 
@@ -102,13 +127,17 @@ export function Sidebar() {
       {/* Navigation */}
       <ScrollArea className="flex-1 px-3 py-4">
         <nav className="space-y-1">
-          {mainNavItems.map((item) => (
-            <NavLink
-              key={item.href}
-              item={item}
-              isActive={pathname === item.href || pathname.startsWith(item.href + "/")}
-            />
-          ))}
+          {mainNavItems.map((item) => {
+            const isDisabled = item.requiresWorkspace && !workspaceId;
+            return (
+              <NavLink
+                key={item.label}
+                item={item}
+                isActive={pathname === item.href || pathname.startsWith(item.href + "/")}
+                disabled={isDisabled}
+              />
+            );
+          })}
         </nav>
 
         <Separator className="my-4" />
@@ -118,26 +147,40 @@ export function Sidebar() {
             Workspace
           </p>
         </div>
-        <nav className="space-y-1">
-          {phase2Items.map((item) => (
-            <NavLink
-              key={item.href}
-              item={item}
-              isActive={pathname === item.href || pathname.startsWith(item.href + "/")}
-            />
-          ))}
-        </nav>
+        
+        {isLoading ? (
+          <div className="flex items-center justify-center py-4">
+            <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+          </div>
+        ) : !workspaceId ? (
+          <div className="px-3 py-2 text-xs text-muted-foreground">
+            Select a workspace to access these features
+          </div>
+        ) : (
+          <nav className="space-y-1">
+            {phase2Items.map((item) => (
+              <NavLink
+                key={item.label}
+                item={item}
+                isActive={pathname === item.href || pathname.startsWith(item.href + "/")}
+                disabled={false}
+              />
+            ))}
+          </nav>
+        )}
 
         <Separator className="my-4" />
 
         <nav className="space-y-1">
           <NavLink
             item={{
-              href: `${basePath}/settings`,
+              href: workspaceId ? `${basePath}/settings` : "#",
               label: "Settings",
               icon: Settings,
+              requiresWorkspace: true,
             }}
             isActive={pathname.includes("/settings")}
+            disabled={!workspaceId}
           />
         </nav>
       </ScrollArea>

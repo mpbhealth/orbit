@@ -6,11 +6,11 @@ import { Header } from "@/components/layout/header";
 import { CalendarView } from "@/components/calendar/calendar-view";
 
 interface CalendarPageProps {
-  params: Promise<{ workspaceId: string; boardId: string }>;
+  params: { workspaceId: string; boardId: string };
 }
 
 export default async function CalendarPage({ params }: CalendarPageProps) {
-  const { workspaceId, boardId } = await params;
+  const { workspaceId, boardId } = params;
 
   const [workspace, board, items] = await Promise.all([
     getWorkspaceWithRole(workspaceId),

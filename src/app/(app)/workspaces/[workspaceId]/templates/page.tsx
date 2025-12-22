@@ -6,11 +6,11 @@ import { TemplateGalleryClient } from "./template-gallery-client";
 import { canManageWorkspace } from "@/lib/utils/permissions";
 
 interface TemplatesPageProps {
-  params: Promise<{ workspaceId: string }>;
+  params: { workspaceId: string };
 }
 
 export default async function TemplatesPage({ params }: TemplatesPageProps) {
-  const { workspaceId } = await params;
+  const { workspaceId } = params;
 
   const workspace = await getWorkspaceWithRole(workspaceId);
 
