@@ -1,0 +1,264 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { X, Calendar, User, Clock } from "lucide-react";
+import { format } from "date-fns";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Separator } from "@/components/ui/separator";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Badge } from "@/components/ui/badge";
+import { ItemComments } from "./item-comments";
+import { ItemAttachments } from "./item-attachments";
+import { ItemActivity } from "./item-activity";
+import { AssigneePicker } from "./assignee-picker";
+import { updateItem } from "@/lib/actions/items";
+import { formatDate, isOverdue, isDueSoon } from "@/lib/utils/dates";
+import { cn } from "@/lib/utils/cn";
+import { useSupabaseClient } from "@/providers/supabase-provider";
+import type { ItemWithCells, CommentWithAuthor, AttachmentWithUrl } from "@/types/app.types";
+import type { Profile, BoardColumn, ActivityLog } from "@/types/database.types";
+
+interface ItemDrawerProps {
+  item: ItemWithCells;
+  columns: BoardColumn[];
+  members: Profile[];
+  workspaceId: string;
+  onClose: () => void;
+  canEdit: boolean;
+}
+
+interface ActivityLogWithActor extends ActivityLog {
+  actor: Profile;
+}
+
+export function ItemDrawer({
+  item,
+  columns,
+  members,
+  workspaceId,
+  onClose,
+  canEdit,
+}: ItemDrawerProps) {
+  const supabase = useSupabaseClient();
+  const [name, setName] = useState(item.name);
+  const [isEditingName, setIsEditingName] = useState(false);
+  const [comments, setComments] = useState<CommentWithAuthor[]>([]);
+  const [attachments, setAttachments] = useState<AttachmentWithUrl[]>([]);
+  const [activity, setActivity] = useState<ActivityLogWithActor[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Fetch comments, attachments, and activity
+  useEffect(() => {
+    const fetchData = async () => {
+      setIsLoading(true);
+
+      const [commentsRes, attachmentsRes, activityRes] = await Promise.all([
+        supabase
+          .from("item_comments")
+          .select(`
+            *,
+            author:profiles!item_comments_user_id_fkey (
+              id,
+              full_name,
+              avatar_url
+            )
+          `)
+          .eq("item_id", item.id)
+          .order("created_at", { ascending: true }),
+        supabase
+          .from("item_attachments")
+          .select("*")
+          .eq("item_id", item.id)
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("activity_log")
+          .select(`
+            *,
+            actor:profiles!activity_log_actor_id_fkey (
+              id,
+              full_name,
+              avatar_url
+            )
+          `)
+          .eq("entity_id", item.id)
+          .order("created_at", { ascending: false })
+          .limit(50),
+      ]);
+
+      if (commentsRes.data) {
+        setComments(commentsRes.data as unknown as CommentWithAuthor[]);
+      }
+      if (attachmentsRes.data) {
+        setAttachments(attachmentsRes.data.map(a => ({ ...a, url: '' })));
+      }
+      if (activityRes.data) {
+        setActivity(activityRes.data as unknown as ActivityLogWithActor[]);
+      }
+
+      setIsLoading(false);
+    };
+
+    fetchData();
+  }, [item.id, supabase]);
+
+  const handleNameSave = async () => {
+    if (name.trim() !== item.name && canEdit) {
+      await updateItem(item.id, { name: name.trim() });
+    }
+    setIsEditingName(false);
+  };
+
+  const handleAssigneeChange = async (userId: string | null) => {
+    if (canEdit) {
+      await updateItem(item.id, { assignee_id: userId });
+    }
+  };
+
+  const handleDueDateChange = async (date: string | null) => {
+    if (canEdit) {
+      await updateItem(item.id, { due_date: date });
+    }
+  };
+
+  const dueDate = item.due_date;
+  const overdue = dueDate ? isOverdue(dueDate) : false;
+  const dueSoon = dueDate ? isDueSoon(dueDate) : false;
+
+  return (
+    <div className="fixed inset-y-0 right-0 w-full max-w-lg bg-background border-l shadow-xl z-50 flex flex-col animate-slide-in-right">
+      {/* Header */}
+      <div className="flex items-start justify-between p-4 border-b">
+        <div className="flex-1 pr-4">
+          {isEditingName && canEdit ? (
+            <Input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onBlur={handleNameSave}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleNameSave();
+                if (e.key === "Escape") {
+                  setName(item.name);
+                  setIsEditingName(false);
+                }
+              }}
+              autoFocus
+              className="text-lg font-semibold"
+            />
+          ) : (
+            <h2
+              onClick={() => canEdit && setIsEditingName(true)}
+              className={cn(
+                "text-lg font-semibold",
+                canEdit && "cursor-text hover:bg-muted/50 rounded px-1 -mx-1"
+              )}
+            >
+              {item.name}
+            </h2>
+          )}
+          <p className="text-sm text-muted-foreground mt-1">
+            Created {formatDate(item.created_at)}
+          </p>
+        </div>
+        <Button variant="ghost" size="icon" onClick={onClose}>
+          <X className="h-5 w-5" />
+        </Button>
+      </div>
+
+      {/* Properties */}
+      <div className="p-4 space-y-4 border-b">
+        <div className="grid grid-cols-2 gap-4">
+          {/* Assignee */}
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium flex items-center gap-2">
+              <User className="h-4 w-4 text-muted-foreground" />
+              Assignee
+            </label>
+            <AssigneePicker
+              value={item.assignee_id}
+              members={members}
+              onChange={handleAssigneeChange}
+              disabled={!canEdit}
+            />
+          </div>
+
+          {/* Due date */}
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium flex items-center gap-2">
+              <Calendar className="h-4 w-4 text-muted-foreground" />
+              Due Date
+            </label>
+            <Input
+              type="date"
+              value={item.due_date || ""}
+              onChange={(e) => handleDueDateChange(e.target.value || null)}
+              disabled={!canEdit}
+              className={cn(
+                "h-9",
+                overdue && "border-destructive text-destructive",
+                dueSoon && !overdue && "border-amber-500 text-amber-600"
+              )}
+            />
+            {overdue && (
+              <Badge variant="destructive" className="text-xs">
+                Overdue
+              </Badge>
+            )}
+            {dueSoon && !overdue && (
+              <Badge className="text-xs bg-amber-500/10 text-amber-600">
+                Due soon
+              </Badge>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <Tabs defaultValue="comments" className="flex-1 flex flex-col overflow-hidden">
+        <TabsList className="mx-4 mt-4">
+          <TabsTrigger value="comments">
+            Comments ({comments.length})
+          </TabsTrigger>
+          <TabsTrigger value="attachments">
+            Attachments ({attachments.length})
+          </TabsTrigger>
+          <TabsTrigger value="activity">Activity</TabsTrigger>
+        </TabsList>
+
+        <div className="flex-1 overflow-hidden">
+          <TabsContent value="comments" className="h-full m-0 p-4">
+            <ItemComments
+              itemId={item.id}
+              comments={comments}
+              members={members}
+              canEdit={canEdit}
+              onCommentAdded={(comment) =>
+                setComments((prev) => [...prev, comment])
+              }
+            />
+          </TabsContent>
+
+          <TabsContent value="attachments" className="h-full m-0 p-4">
+            <ItemAttachments
+              itemId={item.id}
+              workspaceId={workspaceId}
+              boardId={item.board_id}
+              attachments={attachments}
+              canEdit={canEdit}
+              onAttachmentAdded={(attachment) =>
+                setAttachments((prev) => [attachment, ...prev])
+              }
+            />
+          </TabsContent>
+
+          <TabsContent value="activity" className="h-full m-0 p-4">
+            <ItemActivity activity={activity} isLoading={isLoading} />
+          </TabsContent>
+        </div>
+      </Tabs>
+    </div>
+  );
+}
+

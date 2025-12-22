@@ -1,0 +1,20 @@
+import { Metadata } from "next";
+import { NotificationInbox } from "@/components/notifications/notification-inbox";
+import { Header } from "@/components/layout/header";
+
+export const metadata: Metadata = {
+  title: "Notifications - MPB Orbit",
+  description: "View your notifications",
+};
+
+export default function NotificationsPage() {
+  return (
+    <div className="flex flex-col h-full">
+      <Header title="Notifications" />
+      <div className="flex-1 p-6">
+        <NotificationInbox />
+      </div>
+    </div>
+  );
+}
+

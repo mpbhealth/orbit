@@ -1,0 +1,248 @@
+/**
+ * Application-specific types that extend database types
+ */
+
+import type {
+  Profile,
+  Workspace,
+  WorkspaceMembership,
+  Board,
+  BoardGroup,
+  BoardColumn,
+  BoardItem,
+  ItemCell,
+  ItemComment,
+  ItemAttachment,
+  Json,
+} from "./database.types";
+
+// Workspace with membership info
+export interface WorkspaceWithRole extends Workspace {
+  role: WorkspaceMembership["role"];
+}
+
+// Board with related data
+export interface BoardWithGroups extends Board {
+  groups: BoardGroup[];
+  columns: BoardColumn[];
+}
+
+// Item with cells resolved
+export interface ItemWithCells extends BoardItem {
+  cells: Record<string, ItemCell>;
+  assignee?: Profile | null;
+}
+
+// Column type configurations
+export interface StatusOption {
+  id: string;
+  label: string;
+  color: string;
+}
+
+export interface TagOption {
+  id: string;
+  label: string;
+  color: string;
+}
+
+export interface TextColumnConfig {
+  maxLength?: number;
+}
+
+export interface NumberColumnConfig {
+  format?: "currency" | "percent" | "number";
+  decimals?: number;
+}
+
+export interface StatusColumnConfig {
+  options: StatusOption[];
+}
+
+export interface DateColumnConfig {
+  includeTime?: boolean;
+}
+
+export interface PersonColumnConfig {
+  allowMultiple?: boolean;
+}
+
+export interface CheckboxColumnConfig {
+  // No config needed
+}
+
+export interface TagsColumnConfig {
+  options: TagOption[];
+}
+
+export interface LinkColumnConfig {
+  // No config needed
+}
+
+export type ColumnConfig =
+  | TextColumnConfig
+  | NumberColumnConfig
+  | StatusColumnConfig
+  | DateColumnConfig
+  | PersonColumnConfig
+  | CheckboxColumnConfig
+  | TagsColumnConfig
+  | LinkColumnConfig;
+
+// Cell value types
+export interface TextCellValue {
+  value: string;
+}
+
+export interface NumberCellValue {
+  value: number;
+}
+
+export interface StatusCellValue {
+  optionId: string;
+}
+
+export interface DateCellValue {
+  value: string; // ISO date string
+}
+
+export interface PersonCellValue {
+  userId: string;
+}
+
+export interface CheckboxCellValue {
+  checked: boolean;
+}
+
+export interface TagsCellValue {
+  optionIds: string[];
+}
+
+export interface LinkCellValue {
+  url: string;
+  text?: string;
+}
+
+export type CellValue =
+  | TextCellValue
+  | NumberCellValue
+  | StatusCellValue
+  | DateCellValue
+  | PersonCellValue
+  | CheckboxCellValue
+  | TagsCellValue
+  | LinkCellValue
+  | null;
+
+// Comment with author
+export interface CommentWithAuthor extends ItemComment {
+  author: Profile;
+}
+
+// Attachment with download URL
+export interface AttachmentWithUrl extends ItemAttachment {
+  url: string;
+}
+
+// Notification payload types
+export interface MentionNotificationPayload {
+  itemId: string;
+  itemName: string;
+  boardId: string;
+  boardName: string;
+  mentionedBy: string;
+  mentionedByName: string;
+  commentId: string;
+}
+
+export interface AssignmentNotificationPayload {
+  itemId: string;
+  itemName: string;
+  boardId: string;
+  boardName: string;
+  assignedBy: string;
+  assignedByName: string;
+}
+
+export interface StatusChangeNotificationPayload {
+  itemId: string;
+  itemName: string;
+  boardId: string;
+  boardName: string;
+  oldStatus: string;
+  newStatus: string;
+  changedBy: string;
+  changedByName: string;
+}
+
+export interface DueSoonNotificationPayload {
+  itemId: string;
+  itemName: string;
+  boardId: string;
+  boardName: string;
+  dueDate: string;
+}
+
+export interface CommentNotificationPayload {
+  itemId: string;
+  itemName: string;
+  boardId: string;
+  boardName: string;
+  commentId: string;
+  commentBy: string;
+  commentByName: string;
+}
+
+export type NotificationPayload =
+  | MentionNotificationPayload
+  | AssignmentNotificationPayload
+  | StatusChangeNotificationPayload
+  | DueSoonNotificationPayload
+  | CommentNotificationPayload;
+
+// Activity diff type
+export interface ActivityDiff {
+  field: string;
+  old: Json;
+  new: Json;
+}
+
+// Realtime event types
+export type RealtimeEvent = "INSERT" | "UPDATE" | "DELETE";
+
+export interface RealtimePayload<T> {
+  eventType: RealtimeEvent;
+  new: T;
+  old: T;
+}
+
+// View types for board
+export type BoardView = "table" | "kanban" | "calendar";
+
+// Sort direction
+export type SortDirection = "asc" | "desc";
+
+// Filter operator
+export type FilterOperator =
+  | "equals"
+  | "not_equals"
+  | "contains"
+  | "not_contains"
+  | "is_empty"
+  | "is_not_empty"
+  | "greater_than"
+  | "less_than";
+
+// Filter definition
+export interface ColumnFilter {
+  columnId: string;
+  operator: FilterOperator;
+  value: Json;
+}
+
+// Sort definition
+export interface ColumnSort {
+  columnId: string;
+  direction: SortDirection;
+}
+

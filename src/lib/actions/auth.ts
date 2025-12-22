@@ -1,0 +1,183 @@
+"use server";
+
+import { createClient } from "@/lib/supabase/server";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+
+// ============================================================================
+// VALIDATION SCHEMAS
+// ============================================================================
+
+const loginSchema = z.object({
+  email: z.string().email("Please enter a valid email address"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+});
+
+const signupSchema = z.object({
+  email: z.string().email("Please enter a valid email address"),
+  password: z.string().min(8, "Password must be at least 8 characters"),
+  fullName: z.string().min(2, "Name must be at least 2 characters"),
+});
+
+// ============================================================================
+// AUTH ACTIONS
+// ============================================================================
+
+export interface AuthResult {
+  success: boolean;
+  error?: string;
+}
+
+/**
+ * Sign in with email and password
+ */
+export async function login(formData: FormData): Promise<AuthResult> {
+  const supabase = await createClient();
+
+  // Validate input
+  const result = loginSchema.safeParse({
+    email: formData.get("email"),
+    password: formData.get("password"),
+  });
+
+  if (!result.success) {
+    return {
+      success: false,
+      error: result.error.errors[0].message,
+    };
+  }
+
+  const { email, password } = result.data;
+
+  const { error } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+  });
+
+  if (error) {
+    return {
+      success: false,
+      error: error.message,
+    };
+  }
+
+  revalidatePath("/", "layout");
+  redirect("/");
+}
+
+/**
+ * Sign up with email, password, and name
+ */
+export async function signup(formData: FormData): Promise<AuthResult> {
+  const supabase = await createClient();
+
+  // Validate input
+  const result = signupSchema.safeParse({
+    email: formData.get("email"),
+    password: formData.get("password"),
+    fullName: formData.get("fullName"),
+  });
+
+  if (!result.success) {
+    return {
+      success: false,
+      error: result.error.errors[0].message,
+    };
+  }
+
+  const { email, password, fullName } = result.data;
+
+  const { error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      data: {
+        full_name: fullName,
+      },
+    },
+  });
+
+  if (error) {
+    return {
+      success: false,
+      error: error.message,
+    };
+  }
+
+  revalidatePath("/", "layout");
+  redirect("/");
+}
+
+/**
+ * Sign out the current user
+ */
+export async function logout(): Promise<void> {
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+  revalidatePath("/", "layout");
+  redirect("/login");
+}
+
+/**
+ * Get the current user's profile
+ */
+export async function getCurrentProfile() {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return null;
+  }
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("*")
+    .eq("id", user.id)
+    .single();
+
+  return profile;
+}
+
+/**
+ * Update the current user's profile
+ */
+export async function updateProfile(formData: FormData): Promise<AuthResult> {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return {
+      success: false,
+      error: "Not authenticated",
+    };
+  }
+
+  const fullName = formData.get("fullName") as string;
+  const avatarUrl = formData.get("avatarUrl") as string | null;
+
+  const { error } = await supabase
+    .from("profiles")
+    .update({
+      full_name: fullName,
+      avatar_url: avatarUrl,
+    })
+    .eq("id", user.id);
+
+  if (error) {
+    return {
+      success: false,
+      error: error.message,
+    };
+  }
+
+  revalidatePath("/", "layout");
+  return { success: true };
+}
+
