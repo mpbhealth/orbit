@@ -640,3 +640,148 @@ kbd.orbit-kbd {
   pointer-events: none;
   border-radius: inherit;
 }
+
+/* ============================================================================
+   STARSHIP STATION STYLES
+   ============================================================================ */
+
+/* Station Zone Cards */
+.station-zone {
+  @apply rounded-2xl border border-white/10 overflow-hidden;
+  background: rgba(30, 41, 59, 0.25);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.station-zone-header {
+  @apply px-4 py-3 border-b border-white/5 flex items-center justify-between;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+/* Mission Briefing Card */
+.briefing-card {
+  @apply relative overflow-hidden rounded-xl border;
+  background: linear-gradient(135deg, rgba(34, 211, 238, 0.05) 0%, rgba(30, 41, 59, 0.3) 50%, rgba(167, 139, 250, 0.05) 100%);
+  border-color: rgba(34, 211, 238, 0.15);
+}
+
+.briefing-card::before {
+  content: '';
+  @apply absolute inset-0 pointer-events-none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.02) 0%, transparent 100%);
+}
+
+/* Quicklink Planet Tile */
+.planet-tile {
+  @apply relative rounded-xl border transition-all duration-300;
+  background: rgba(30, 41, 59, 0.35);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.planet-tile:hover {
+  transform: translateY(-4px) scale(1.02);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+/* Warp animation */
+@keyframes warp-streak {
+  0% {
+    transform: translateX(-100%) scaleX(0);
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(200%) scaleX(2);
+    opacity: 0;
+  }
+}
+
+.warp-effect {
+  animation: warp-streak 0.5s ease-out;
+}
+
+/* Starfield background */
+@keyframes twinkle {
+  0%, 100% { opacity: 0.2; }
+  50% { opacity: 0.8; }
+}
+
+.star {
+  @apply absolute w-px h-px bg-white rounded-full;
+  animation: twinkle 2s ease-in-out infinite;
+}
+
+/* Console strip item */
+.console-item {
+  @apply flex items-start gap-3 p-3 rounded-lg transition-all;
+  background: rgba(255, 255, 255, 0.02);
+  border-left: 2px solid transparent;
+}
+
+.console-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.console-item-priority-high {
+  border-left-color: theme('colors.rose.500');
+}
+
+.console-item-priority-medium {
+  border-left-color: theme('colors.amber.500');
+}
+
+/* Broadcast banner */
+.broadcast-banner {
+  @apply relative overflow-hidden rounded-xl border;
+  animation: broadcast-glow 3s ease-in-out infinite;
+}
+
+@keyframes broadcast-glow {
+  0%, 100% {
+    box-shadow: 0 0 20px rgba(34, 211, 238, 0.1);
+  }
+  50% {
+    box-shadow: 0 0 30px rgba(34, 211, 238, 0.2);
+  }
+}
+
+/* Role template cards */
+.role-template-card {
+  @apply relative overflow-hidden rounded-xl border border-white/10 p-6 text-center;
+  background: rgba(30, 41, 59, 0.25);
+  transition: all 0.3s ease;
+}
+
+.role-template-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(255, 255, 255, 0.2);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+}
+
+.role-template-card.selected {
+  border-color: rgba(34, 211, 238, 0.5);
+  box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.3), 0 20px 40px rgba(34, 211, 238, 0.1);
+}
+
+/* Orbit ring animation */
+@keyframes orbit-rotate {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.orbit-ring {
+  animation: orbit-rotate 20s linear infinite;
+}
+
+/* Floating animation for widgets */
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+.float-animation {
+  animation: float 3s ease-in-out infinite;
+}

@@ -1104,6 +1104,275 @@ export interface Database {
         };
         Relationships: [];
       };
+      // Orbit Universe - User Stations
+      user_stations: {
+        Row: {
+          id: string;
+          user_id: string;
+          workspace_id: string;
+          role_template: "concierge" | "sales" | "accounting" | "it" | "leadership" | "custom";
+          layout_config: Json;
+          briefing_config: Json;
+          last_briefing_at: string | null;
+          last_briefing_data: Json | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          workspace_id: string;
+          role_template?: "concierge" | "sales" | "accounting" | "it" | "leadership" | "custom";
+          layout_config?: Json;
+          briefing_config?: Json;
+          last_briefing_at?: string | null;
+          last_briefing_data?: Json | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          workspace_id?: string;
+          role_template?: "concierge" | "sales" | "accounting" | "it" | "leadership" | "custom";
+          layout_config?: Json;
+          briefing_config?: Json;
+          last_briefing_at?: string | null;
+          last_briefing_data?: Json | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      // Orbit Universe - Quicklink Galaxies
+      quicklink_galaxies: {
+        Row: {
+          id: string;
+          user_id: string | null;
+          workspace_id: string | null;
+          name: string;
+          description: string | null;
+          icon: string;
+          color: string;
+          position: number;
+          visibility: "personal" | "team" | "workspace";
+          is_pinned: boolean;
+          created_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string | null;
+          workspace_id?: string | null;
+          name: string;
+          description?: string | null;
+          icon?: string;
+          color?: string;
+          position?: number;
+          visibility?: "personal" | "team" | "workspace";
+          is_pinned?: boolean;
+          created_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string | null;
+          workspace_id?: string | null;
+          name?: string;
+          description?: string | null;
+          icon?: string;
+          color?: string;
+          position?: number;
+          visibility?: "personal" | "team" | "workspace";
+          is_pinned?: boolean;
+          created_by?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      // Orbit Universe - Quicklinks
+      quicklinks: {
+        Row: {
+          id: string;
+          galaxy_id: string;
+          label: string;
+          url: string;
+          description: string | null;
+          icon: string | null;
+          favicon_url: string | null;
+          color: string | null;
+          position: number;
+          is_pinned: boolean;
+          badge_source: string | null;
+          badge_count: number | null;
+          badge_updated_at: string | null;
+          required_roles: string[];
+          click_count: number;
+          last_clicked_at: string | null;
+          created_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          galaxy_id: string;
+          label: string;
+          url: string;
+          description?: string | null;
+          icon?: string | null;
+          favicon_url?: string | null;
+          color?: string | null;
+          position?: number;
+          is_pinned?: boolean;
+          badge_source?: string | null;
+          badge_count?: number | null;
+          badge_updated_at?: string | null;
+          required_roles?: string[];
+          click_count?: number;
+          last_clicked_at?: string | null;
+          created_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          galaxy_id?: string;
+          label?: string;
+          url?: string;
+          description?: string | null;
+          icon?: string | null;
+          favicon_url?: string | null;
+          color?: string | null;
+          position?: number;
+          is_pinned?: boolean;
+          badge_source?: string | null;
+          badge_count?: number | null;
+          badge_updated_at?: string | null;
+          required_roles?: string[];
+          click_count?: number;
+          last_clicked_at?: string | null;
+          created_by?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      // Orbit Universe - Broadcasts
+      broadcasts: {
+        Row: {
+          id: string;
+          workspace_id: string;
+          title: string;
+          body: string;
+          priority: "info" | "warning" | "critical" | "celebration";
+          target_roles: string[];
+          target_user_ids: string[];
+          status: "draft" | "active" | "expired" | "archived";
+          publish_at: string | null;
+          expires_at: string | null;
+          requires_acknowledgement: boolean;
+          acknowledgement_deadline: string | null;
+          attachments: Json;
+          action_url: string | null;
+          action_label: string | null;
+          view_count: number;
+          acknowledgement_count: number;
+          created_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          workspace_id: string;
+          title: string;
+          body: string;
+          priority?: "info" | "warning" | "critical" | "celebration";
+          target_roles?: string[];
+          target_user_ids?: string[];
+          status?: "draft" | "active" | "expired" | "archived";
+          publish_at?: string | null;
+          expires_at?: string | null;
+          requires_acknowledgement?: boolean;
+          acknowledgement_deadline?: string | null;
+          attachments?: Json;
+          action_url?: string | null;
+          action_label?: string | null;
+          view_count?: number;
+          acknowledgement_count?: number;
+          created_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          workspace_id?: string;
+          title?: string;
+          body?: string;
+          priority?: "info" | "warning" | "critical" | "celebration";
+          target_roles?: string[];
+          target_user_ids?: string[];
+          status?: "draft" | "active" | "expired" | "archived";
+          publish_at?: string | null;
+          expires_at?: string | null;
+          requires_acknowledgement?: boolean;
+          acknowledgement_deadline?: string | null;
+          attachments?: Json;
+          action_url?: string | null;
+          action_label?: string | null;
+          view_count?: number;
+          acknowledgement_count?: number;
+          created_by?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      // Orbit Universe - Role Templates
+      role_templates: {
+        Row: {
+          id: string;
+          role: "concierge" | "sales" | "accounting" | "it" | "leadership" | "custom";
+          name: string;
+          description: string | null;
+          default_layout: Json;
+          default_galaxies: Json;
+          default_widgets: Json;
+          icon: string;
+          color: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          role: "concierge" | "sales" | "accounting" | "it" | "leadership" | "custom";
+          name: string;
+          description?: string | null;
+          default_layout: Json;
+          default_galaxies?: Json;
+          default_widgets?: Json;
+          icon?: string;
+          color?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          role?: "concierge" | "sales" | "accounting" | "it" | "leadership" | "custom";
+          name?: string;
+          description?: string | null;
+          default_layout?: Json;
+          default_galaxies?: Json;
+          default_widgets?: Json;
+          icon?: string;
+          color?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       // Phase 3.2 - Time Tracking
       time_entries: {
         Row: {
@@ -1760,6 +2029,11 @@ export type Webhook = Tables<"webhooks">;
 export type WebhookLog = Tables<"webhook_logs">;
 export type PublicForm = Tables<"public_forms">;
 export type FormSubmission = Tables<"form_submissions">;
+export type UserStationRow = Tables<"user_stations">;
+export type QuicklinkGalaxyRow = Tables<"quicklink_galaxies">;
+export type QuicklinkRow = Tables<"quicklinks">;
+export type BroadcastRow = Tables<"broadcasts">;
+export type RoleTemplateRow = Tables<"role_templates">;
 
 // Orbit Universe Layer exports
 export type UserStation = Tables<"user_stations">;

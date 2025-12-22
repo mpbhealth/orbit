@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Plus,
@@ -14,7 +14,8 @@ import {
   Timer,
   Mic,
   Rocket,
-  Bell,
+  Briefcase,
+  Home,
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { useWorkspace } from "@/providers/workspace-provider";
@@ -29,6 +30,7 @@ import { QuickAddDialog } from "./QuickAddDialog";
 import { FocusModePanel } from "./FocusModePanel";
 import { AICopilotPanel } from "./AICopilotPanel";
 import { SlashCommandInput } from "./SlashCommandInput";
+import { QuicklinksPanel } from "./QuicklinksPanel";
 
 export interface DockAction {
   id: string;
@@ -41,10 +43,12 @@ export interface DockAction {
 }
 
 const defaultDockActions: DockAction[] = [
-  { id: "station", icon: Rocket, label: "Station", shortcut: "S", glow: "cyan" },
+  { id: "station", icon: Home, label: "Station", shortcut: "G S", glow: "cyan" },
   { id: "quick-add", icon: Plus, label: "Quick Add", shortcut: "N", glow: "emerald" },
-  { id: "message", icon: MessageSquare, label: "Message", shortcut: "M", glow: "cyan" },
-  { id: "inbox", icon: Bell, label: "Notifications", shortcut: "I", glow: "amber" },
+  { id: "quicklinks", icon: Rocket, label: "Quicklinks", shortcut: "G Q", glow: "violet" },
+  { id: "message", icon: MessageSquare, label: "Messages", shortcut: "M", glow: "cyan" },
+  { id: "inbox", icon: AtSign, label: "Mentions", shortcut: "I", glow: "amber" },
+  { id: "my-work", icon: Briefcase, label: "My Work", shortcut: "G W", glow: "cyan" },
   { id: "automations", icon: Zap, label: "Automations", shortcut: "A", glow: "violet" },
   { id: "ai-copilot", icon: Sparkles, label: "AI Copilot", shortcut: "⌥⌘K", glow: "violet" },
   { id: "search", icon: Search, label: "Search", shortcut: "⌘K", glow: "cyan" },
@@ -53,6 +57,7 @@ const defaultDockActions: DockAction[] = [
 
 export function CommandDock() {
   const router = useRouter();
+  const pathname = usePathname();
   const { currentWorkspace } = useWorkspace();
   const { user } = useUser();
   
@@ -62,6 +67,18 @@ export function CommandDock() {
   const [dockActions, setDockActions] = useState<DockAction[]>(defaultDockActions);
   
   const dockRef = useRef<HTMLDivElement>(null);
+
+  // Get current page to highlight active action
+  const getActiveAction = () => {
+    if (!currentWorkspace) return null;
+    if (pathname.includes("/station")) return "station";
+    if (pathname.includes("/quicklinks")) return "quicklinks";
+    if (pathname.includes("/messages")) return "message";
+    if (pathname.includes("/my-work")) return "my-work";
+    return null;
+  };
+
+  const activeAction = getActiveAction();
 
   // Handle keyboard shortcuts
   useEffect(() => {
@@ -93,9 +110,13 @@ export function CommandDock() {
         // Wait for next key
         const handleSecondKey = (e2: KeyboardEvent) => {
           document.removeEventListener("keydown", handleSecondKey);
-          if (e2.key === "b" && currentWorkspace) {
+          if (e2.key === "s" && currentWorkspace) {
+            router.push(`/workspaces/${currentWorkspace.id}/station`);
+          } else if (e2.key === "q" && currentWorkspace) {
+            router.push(`/workspaces/${currentWorkspace.id}/quicklinks`);
+          } else if (e2.key === "b" && currentWorkspace) {
             router.push(`/workspaces/${currentWorkspace.id}/boards`);
-          } else if (e2.key === "m") {
+          } else if (e2.key === "w") {
             router.push("/my-work");
           } else if (e2.key === "d" && currentWorkspace) {
             router.push(`/workspaces/${currentWorkspace.id}/dashboard`);
@@ -141,6 +162,9 @@ export function CommandDock() {
       case "quick-add":
         setActivePanel(activePanel === "quick-add" ? null : "quick-add");
         break;
+      case "quicklinks":
+        setActivePanel(activePanel === "quicklinks" ? null : "quicklinks");
+        break;
       case "message":
         if (currentWorkspace) {
           router.push(`/workspaces/${currentWorkspace.id}/messages`);
@@ -148,6 +172,9 @@ export function CommandDock() {
         break;
       case "inbox":
         router.push("/notifications");
+        break;
+      case "my-work":
+        router.push("/my-work");
         break;
       case "automations":
         if (currentWorkspace) {
@@ -219,6 +246,12 @@ export function CommandDock() {
               {activePanel === "quick-add" && (
                 <QuickAddDialog onClose={() => setActivePanel(null)} />
               )}
+              {activePanel === "quicklinks" && currentWorkspace && (
+                <QuicklinksPanel 
+                  workspaceId={currentWorkspace.id}
+                  onClose={() => setActivePanel(null)} 
+                />
+              )}
               {activePanel === "focus" && (
                 <FocusModePanel onClose={() => setActivePanel(null)} />
               )}
@@ -250,7 +283,7 @@ export function CommandDock() {
                 <DockItem
                   key={action.id}
                   action={action}
-                  isActive={activePanel === action.id}
+                  isActive={activePanel === action.id || activeAction === action.id}
                   onClick={() => handleDockAction(action.id)}
                   index={index}
                 />
