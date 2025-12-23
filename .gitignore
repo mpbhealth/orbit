@@ -53,3 +53,9 @@ public/workbox-*.js
 public/workbox-*.js.map
 public/worker-*.js
 public/worker-*.js.map
+
+# Deployment archives
+orbit-a2vps-deploy.tar.gz
+dist.zip
+dist-a2vps.zip
+*.tar.gz

@@ -1026,3 +1026,4 @@ GRANT EXECUTE ON FUNCTION create_station_from_template(UUID, UUID, role_template
 GRANT EXECUTE ON FUNCTION has_station_for_workspace(UUID, UUID) TO authenticated;
 
 
+

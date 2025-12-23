@@ -31,3 +31,4 @@ export function BoardsEmptyState({ canCreate, workspaceId }: BoardsEmptyStatePro
 }
 
 
+
