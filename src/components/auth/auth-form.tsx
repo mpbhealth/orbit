@@ -1,12 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useFormStatus } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Loader2, Mail, Lock, User } from "lucide-react";
+import { Loader2, Mail, Lock, User, ArrowRight, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { login, signup, type AuthResult } from "@/lib/actions/auth";
 
@@ -14,25 +13,137 @@ interface AuthFormProps {
   mode: "login" | "signup";
 }
 
+/**
+ * Premium Submit Button with loading state and hover effects
+ */
 function SubmitButton({ mode }: { mode: "login" | "signup" }) {
   const { pending } = useFormStatus();
 
   return (
-    <Button type="submit" className="w-full" disabled={pending}>
+    <Button 
+      type="submit" 
+      disabled={pending}
+      className="
+        w-full h-12 relative overflow-hidden
+        bg-gradient-to-r from-cyan-500 to-cyan-600
+        hover:from-cyan-400 hover:to-cyan-500
+        text-white font-semibold text-sm tracking-wide
+        rounded-xl border-0
+        shadow-lg shadow-cyan-500/25
+        hover:shadow-xl hover:shadow-cyan-500/30
+        hover:-translate-y-0.5
+        transition-all duration-300
+        disabled:opacity-70 disabled:cursor-not-allowed disabled:transform-none
+        group
+      "
+    >
+      {/* Shimmer effect */}
+      <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/20 to-transparent" />
+      
       {pending ? (
-        <>
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          {mode === "login" ? "Signing in..." : "Creating account..."}
-        </>
+        <span className="flex items-center justify-center gap-2">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          <span>{mode === "login" ? "Signing in..." : "Creating account..."}</span>
+        </span>
       ) : (
-        <>{mode === "login" ? "Sign In" : "Create Account"}</>
+        <span className="flex items-center justify-center gap-2">
+          <span>{mode === "login" ? "Sign in to Mission Control" : "Launch Your Journey"}</span>
+          <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform duration-300" />
+        </span>
       )}
     </Button>
   );
 }
 
+/**
+ * Premium Input Field with floating label effect
+ */
+function PremiumInput({
+  id,
+  name,
+  type,
+  placeholder,
+  icon: Icon,
+  required = true,
+  minLength,
+  autoComplete,
+}: {
+  id: string;
+  name: string;
+  type: string;
+  placeholder: string;
+  icon: React.ElementType;
+  required?: boolean;
+  minLength?: number;
+  autoComplete?: string;
+}) {
+  const [focused, setFocused] = useState(false);
+  const [hasValue, setHasValue] = useState(false);
+
+  return (
+    <div className="relative group">
+      {/* Icon */}
+      <div className={`
+        absolute left-4 top-1/2 -translate-y-1/2 z-10
+        transition-colors duration-300
+        ${focused ? 'text-cyan-400' : 'text-slate-500'}
+      `}>
+        <Icon className="h-4 w-4" />
+      </div>
+      
+      {/* Input */}
+      <Input
+        id={id}
+        name={name}
+        type={type}
+        placeholder={placeholder}
+        required={required}
+        minLength={minLength}
+        autoComplete={autoComplete}
+        onFocus={() => setFocused(true)}
+        onBlur={(e) => {
+          setFocused(false);
+          setHasValue(e.target.value.length > 0);
+        }}
+        onChange={(e) => setHasValue(e.target.value.length > 0)}
+        className={`
+          h-12 pl-11 pr-4
+          bg-white/[0.03] backdrop-blur-sm
+          border-white/10 hover:border-white/20
+          text-white placeholder:text-slate-500
+          rounded-xl
+          transition-all duration-300
+          focus:bg-white/[0.05] focus:border-cyan-500/50
+          focus:ring-2 focus:ring-cyan-500/20 focus:ring-offset-0
+          ${hasValue ? 'border-white/20' : ''}
+        `}
+      />
+      
+      {/* Glow effect on focus */}
+      <div className={`
+        absolute inset-0 rounded-xl pointer-events-none
+        transition-opacity duration-300
+        ${focused ? 'opacity-100' : 'opacity-0'}
+      `}
+        style={{
+          boxShadow: '0 0 20px rgba(34, 211, 238, 0.1)',
+        }}
+      />
+    </div>
+  );
+}
+
+/**
+ * Championship AuthForm Component
+ * Premium glassmorphic design with sophisticated animations
+ */
 export function AuthForm({ mode }: AuthFormProps) {
   const [error, setError] = useState<string | null>(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const handleSubmit = async (formData: FormData) => {
     setError(null);
@@ -47,97 +158,195 @@ export function AuthForm({ mode }: AuthFormProps) {
   };
 
   return (
-    <Card className="border-muted/50 shadow-xl">
-      <CardHeader className="space-y-1">
-        <CardTitle className="text-2xl font-bold">
-          {mode === "login" ? "Welcome back" : "Create your account"}
-        </CardTitle>
-        <CardDescription>
-          {mode === "login"
-            ? "Enter your credentials to access your workspace"
-            : "Get started with MPB Orbit today"}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form action={handleSubmit} className="space-y-4">
-          {mode === "signup" && (
-            <div className="space-y-2">
-              <Label htmlFor="fullName">Full Name</Label>
-              <div className="relative">
-                <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  id="fullName"
-                  name="fullName"
-                  type="text"
-                  placeholder="John Doe"
-                  required
-                  className="pl-10"
+    <div className="relative">
+      {/* Card with glassmorphic effect */}
+      <div 
+        className={`
+          relative rounded-2xl overflow-hidden
+          bg-white/[0.03] backdrop-blur-xl
+          border border-white/10
+          shadow-2xl shadow-black/20
+          transition-all duration-700
+          ${mounted ? 'opacity-100 scale-100' : 'opacity-0 scale-95'}
+        `}
+      >
+        {/* Gradient border overlay */}
+        <div className="absolute inset-0 rounded-2xl opacity-50 pointer-events-none"
+          style={{
+            background: 'linear-gradient(135deg, rgba(34, 211, 238, 0.1) 0%, transparent 50%, rgba(139, 92, 246, 0.1) 100%)',
+          }}
+        />
+
+        {/* Content */}
+        <div className="relative p-8">
+          {/* Header */}
+          <div 
+            className={`
+              mb-8 text-center transition-all duration-500 delay-100
+              ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4'}
+            `}
+          >
+            {/* Decorative icon */}
+            <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-violet-500/20 border border-white/10 mb-5">
+              <Sparkles className="w-7 h-7 text-cyan-400" />
+            </div>
+            
+            <h2 className="text-2xl font-bold text-white tracking-tight">
+              {mode === "login" ? "Welcome back, Commander" : "Join the Mission"}
+            </h2>
+            <p className="mt-2 text-sm text-slate-400">
+              {mode === "login"
+                ? "Enter your credentials to access mission control"
+                : "Create your account to begin your journey"}
+            </p>
+          </div>
+
+          {/* Form */}
+          <form action={handleSubmit} className="space-y-5">
+            {/* Form fields with staggered animation */}
+            <div 
+              className={`
+                space-y-4 transition-all duration-500 delay-200
+                ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}
+              `}
+            >
+              {mode === "signup" && (
+                <div className="space-y-2">
+                  <Label htmlFor="fullName" className="text-sm font-medium text-slate-300 pl-1">
+                    Full Name
+                  </Label>
+                  <PremiumInput
+                    id="fullName"
+                    name="fullName"
+                    type="text"
+                    placeholder="Enter your full name"
+                    icon={User}
+                    autoComplete="name"
+                  />
+                </div>
+              )}
+
+              <div className="space-y-2">
+                <Label htmlFor="email" className="text-sm font-medium text-slate-300 pl-1">
+                  Email Address
+                </Label>
+                <PremiumInput
+                  id="email"
+                  name="email"
+                  type="email"
+                  placeholder="you@mpbhealth.com"
+                  icon={Mail}
+                  autoComplete="email"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between pl-1 pr-1">
+                  <Label htmlFor="password" className="text-sm font-medium text-slate-300">
+                    Password
+                  </Label>
+                  {mode === "login" && (
+                    <Link 
+                      href="/forgot-password" 
+                      className="text-xs text-cyan-400 hover:text-cyan-300 transition-colors duration-200"
+                    >
+                      Forgot password?
+                    </Link>
+                  )}
+                </div>
+                <PremiumInput
+                  id="password"
+                  name="password"
+                  type="password"
+                  placeholder={mode === "login" ? "••••••••" : "Min 8 characters"}
+                  icon={Lock}
+                  minLength={mode === "login" ? 6 : 8}
+                  autoComplete={mode === "login" ? "current-password" : "new-password"}
                 />
               </div>
             </div>
-          )}
 
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <div className="relative">
-              <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                id="email"
-                name="email"
-                type="email"
-                placeholder="you@mpbhealth.com"
-                required
-                className="pl-10"
-              />
+            {/* Error message */}
+            {error && (
+              <div 
+                className="
+                  rounded-xl px-4 py-3 
+                  bg-rose-500/10 border border-rose-500/20
+                  text-sm text-rose-400
+                  animate-in slide-in-from-top-2 duration-300
+                "
+              >
+                {error}
+              </div>
+            )}
+
+            {/* Submit button */}
+            <div 
+              className={`
+                pt-2 transition-all duration-500 delay-300
+                ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}
+              `}
+            >
+              <SubmitButton mode={mode} />
+            </div>
+          </form>
+
+          {/* Divider */}
+          <div 
+            className={`
+              relative my-8 transition-all duration-500 delay-400
+              ${mounted ? 'opacity-100' : 'opacity-0'}
+            `}
+          >
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-white/10" />
+            </div>
+            <div className="relative flex justify-center">
+              <span className="px-4 text-xs uppercase tracking-wider text-slate-500 bg-[#111827]">
+                {mode === "login" ? "New to Orbit?" : "Already a crew member?"}
+              </span>
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
-            <div className="relative">
-              <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                id="password"
-                name="password"
-                type="password"
-                placeholder={mode === "login" ? "••••••••" : "Min 8 characters"}
-                required
-                minLength={mode === "login" ? 6 : 8}
-                className="pl-10"
-              />
-            </div>
-          </div>
-
-          {error && (
-            <div className="rounded-md bg-destructive/10 px-4 py-3 text-sm text-destructive">
-              {error}
-            </div>
-          )}
-
-          <SubmitButton mode={mode} />
-        </form>
-      </CardContent>
-      <CardFooter className="flex flex-col space-y-4">
-        <div className="relative w-full">
-          <div className="absolute inset-0 flex items-center">
-            <span className="w-full border-t" />
-          </div>
-          <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-card px-2 text-muted-foreground">
-              {mode === "login" ? "New to Orbit?" : "Already have an account?"}
-            </span>
+          {/* Switch mode button */}
+          <div 
+            className={`
+              transition-all duration-500 delay-500
+              ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}
+            `}
+          >
+            <Link href={mode === "login" ? "/signup" : "/login"} className="block">
+              <Button 
+                variant="outline" 
+                className="
+                  w-full h-12 
+                  bg-transparent border-white/10 hover:border-white/20
+                  text-slate-300 hover:text-white
+                  rounded-xl
+                  transition-all duration-300
+                  hover:bg-white/[0.03]
+                "
+              >
+                {mode === "login" ? "Create new account" : "Sign in to existing account"}
+              </Button>
+            </Link>
           </div>
         </div>
-        <Link
-          href={mode === "login" ? "/signup" : "/login"}
-          className="w-full"
-        >
-          <Button variant="outline" className="w-full">
-            {mode === "login" ? "Create an account" : "Sign in instead"}
-          </Button>
-        </Link>
-      </CardFooter>
-    </Card>
+      </div>
+
+      {/* Security badge */}
+      <div 
+        className={`
+          mt-6 flex items-center justify-center gap-2 text-xs text-slate-500
+          transition-all duration-500 delay-700
+          ${mounted ? 'opacity-100' : 'opacity-0'}
+        `}
+      >
+        <svg className="w-4 h-4 text-emerald-500" fill="currentColor" viewBox="0 0 20 20">
+          <path fillRule="evenodd" d="M2.166 4.999A11.954 11.954 0 0010 1.944 11.954 11.954 0 0017.834 5c.11.65.166 1.32.166 2.001 0 5.225-3.34 9.67-8 11.317C5.34 16.67 2 12.225 2 7c0-.682.057-1.35.166-2.001zm11.541 3.708a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+        </svg>
+        <span>Secured with enterprise-grade encryption</span>
+      </div>
+    </div>
   );
 }
-

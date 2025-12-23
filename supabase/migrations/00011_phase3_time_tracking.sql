@@ -217,3 +217,4 @@ CREATE POLICY "Users can delete their own time entries"
   USING (user_id = auth.uid());
 
 
+
