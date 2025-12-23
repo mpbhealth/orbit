@@ -1,0 +1,44 @@
+# ==============================================================================
+# MPB ORBIT - A2 Shared Hosting (cPanel) Configuration
+# ==============================================================================
+# For shared hosting WITHOUT mod_proxy access
+# This requires setting up Node.js via cPanel's "Setup Node.js App"
+# ==============================================================================
+
+# Force HTTPS
+RewriteEngine On
+RewriteCond %{HTTPS} off
+RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# Security Headers
+<IfModule mod_headers.c>
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-XSS-Protection "1; mode=block"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# Passenger/Node.js App (cPanel method)
+# This tells Passenger where your app entry point is
+PassengerAppRoot /home/yourusername/public_html/orbit
+PassengerAppType node
+PassengerStartupFile node_modules/.bin/next
+
+# If using cPanel's Node.js App Setup, it handles this automatically
+# Just point the application root to your app folder
+
+# Gzip Compression
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css
+    AddOutputFilterByType DEFLATE application/javascript application/json
+</IfModule>
+
+# Disable directory listing
+Options -Indexes
+
+# Protect sensitive files
+<FilesMatch "^\.env|\.git|package\.json|package-lock\.json">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
