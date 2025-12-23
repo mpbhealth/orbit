@@ -103,6 +103,11 @@ export async function getBoardWithGroups(boardId: string): Promise<BoardWithGrou
 }
 
 /**
+ * Alias for getBoardWithGroups - gets board with groups and columns
+ */
+export const getBoardWithDetails = getBoardWithGroups;
+
+/**
  * Get board groups (excludes soft-deleted)
  */
 export async function getBoardGroups(boardId: string): Promise<BoardGroup[]> {

@@ -35,8 +35,7 @@ import {
 import { useSupabaseClient, useUser } from "@/providers/supabase-provider";
 import { useTheme } from "next-themes";
 import { useWorkspace } from "@/providers/workspace-provider";
-import { searchQuicklinks } from "@/lib/actions/quicklinks";
-import type { Quicklink } from "@/types/database.types";
+import { searchQuicklinks, type Quicklink } from "@/lib/actions/quicklinks";
 
 interface SearchResult {
   id: string;

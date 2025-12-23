@@ -4,9 +4,8 @@ import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { ExternalLink, Star, Plus, Rocket } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
-import { getPinnedQuicklinks, trackQuicklinkVisit } from "@/lib/actions/quicklinks";
+import { getPinnedQuicklinks, trackQuicklinkVisit, type Quicklink } from "@/lib/actions/quicklinks";
 import Link from "next/link";
-import type { Quicklink } from "@/types/database.types";
 
 interface QuicklinksWidgetProps {
   workspaceId: string;
@@ -139,4 +138,5 @@ export function QuicklinksWidget({ workspaceId }: QuicklinksWidgetProps) {
     </div>
   );
 }
+
 

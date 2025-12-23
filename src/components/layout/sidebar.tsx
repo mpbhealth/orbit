@@ -20,6 +20,7 @@ import {
   Wrench,
   Plug,
   X,
+  Megaphone,
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { Button } from "@/components/ui/button";
@@ -77,6 +78,12 @@ export function Sidebar() {
 
   const phase2Items: NavItem[] = [
     {
+      href: `${basePath}/announcements`,
+      label: "Announcements",
+      icon: Megaphone,
+      requiresWorkspace: true,
+    },
+    {
       href: `${basePath}/messages`,
       label: "Messages",
       icon: MessageSquare,
@@ -115,6 +122,12 @@ export function Sidebar() {
   ];
 
   const adminItems: NavItem[] = [
+    {
+      href: `${basePath}/admin/broadcasts`,
+      label: "Broadcasts",
+      icon: Megaphone,
+      requiresWorkspace: true,
+    },
     {
       href: `${basePath}/admin/tools`,
       label: "Tools Registry",

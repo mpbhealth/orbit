@@ -85,8 +85,9 @@ export async function getTools(workspaceId: string): Promise<OrbitTool[]> {
 
   const supabase = await createClient();
 
-  const { data, error } = await supabase
-    .from("orbit_tools")
+  // Note: orbit_tools table may not be in generated types
+  const { data, error } = await (supabase as any)
+    .from("orbit_tools" as any)
     .select("*")
     .eq("workspace_id", workspaceId)
     .order("category")
@@ -106,8 +107,9 @@ export async function getToolCategories(workspaceId: string): Promise<OrbitToolC
 
   const supabase = await createClient();
 
-  const { data, error } = await supabase
-    .from("orbit_tool_categories")
+  // Note: orbit_tool_categories table may not be in generated types
+  const { data, error } = await (supabase as any)
+    .from("orbit_tool_categories" as any)
     .select("*")
     .eq("workspace_id", workspaceId)
     .order("position");
@@ -140,7 +142,7 @@ export async function createTool(
   const supabase = await createClient();
 
   const { data, error } = await supabase
-    .from("orbit_tools")
+    .from("orbit_tools" as any)
     .insert({
       workspace_id: workspaceId,
       ...tool,
@@ -171,7 +173,7 @@ export async function updateTool(
   const supabase = await createClient();
 
   const { error } = await supabase
-    .from("orbit_tools")
+    .from("orbit_tools" as any)
     .update(updates)
     .eq("id", toolId);
 
@@ -191,7 +193,7 @@ export async function deleteTool(toolId: string): Promise<{ success: boolean; er
   const supabase = await createClient();
 
   const { error } = await supabase
-    .from("orbit_tools")
+    .from("orbit_tools" as any)
     .delete()
     .eq("id", toolId);
 
@@ -215,7 +217,7 @@ export async function getIntegrations(workspaceId: string): Promise<OrbitIntegra
   const supabase = await createClient();
 
   const { data, error } = await supabase
-    .from("orbit_integrations")
+    .from("orbit_integrations" as any)
     .select("*")
     .eq("workspace_id", workspaceId)
     .order("name");
@@ -238,7 +240,7 @@ export async function updateIntegration(
   const supabase = await createClient();
 
   const { error } = await supabase
-    .from("orbit_integrations")
+    .from("orbit_integrations" as any)
     .update(updates)
     .eq("id", integrationId);
 
@@ -262,7 +264,7 @@ export async function setIntegrationSecret(
   const supabase = await createClient();
 
   const { error } = await supabase
-    .from("orbit_integration_secrets")
+    .from("orbit_integration_secrets" as any)
     .upsert({
       integration_id: integrationId,
       secret_name: secretName,
@@ -290,7 +292,7 @@ export async function getSignals(workspaceId: string): Promise<OrbitSignal[]> {
   const supabase = await createClient();
 
   const { data, error } = await supabase
-    .from("orbit_signal_cache")
+    .from("orbit_signal_cache" as any)
     .select("*")
     .eq("workspace_id", workspaceId)
     .gt("expires_at", new Date().toISOString());
@@ -313,7 +315,7 @@ export async function getSignalByKey(
   const supabase = await createClient();
 
   const { data, error } = await supabase
-    .from("orbit_signal_cache")
+    .from("orbit_signal_cache" as any)
     .select("*")
     .eq("workspace_id", workspaceId)
     .eq("signal_key", signalKey)
@@ -338,7 +340,7 @@ export async function refreshSignals(
 
   // Get integration config
   const { data: integration, error: intError } = await supabase
-    .from("orbit_integrations")
+    .from("orbit_integrations" as any)
     .select("*")
     .eq("workspace_id", workspaceId)
     .eq("key", integrationKey)
@@ -355,7 +357,7 @@ export async function refreshSignals(
 
   // Get secret if needed
   const { data: secrets } = await supabase
-    .from("orbit_integration_secrets")
+    .from("orbit_integration_secrets" as any)
     .select("secret_name, secret_value")
     .eq("integration_id", integration.id);
 
@@ -395,7 +397,7 @@ export async function refreshSignals(
     const updatedSignals: OrbitSignal[] = [];
 
     for (const signal of signals) {
-      const { data: upserted } = await supabase.rpc("upsert_signal_cache", {
+      const { data: upserted } = await (supabase as any).rpc("upsert_signal_cache", {
         p_workspace_id: workspaceId,
         p_integration_key: integrationKey,
         p_signal_key: signal.key,
@@ -414,7 +416,7 @@ export async function refreshSignals(
 
     // Update integration sync status
     await supabase
-      .from("orbit_integrations")
+      .from("orbit_integrations" as any)
       .update({
         last_sync_at: new Date().toISOString(),
         last_sync_status: "success",
@@ -430,7 +432,7 @@ export async function refreshSignals(
 
     // Update integration sync status
     await supabase
-      .from("orbit_integrations")
+      .from("orbit_integrations" as any)
       .update({
         last_sync_at: new Date().toISOString(),
         last_sync_status: "error",
@@ -474,7 +476,7 @@ export async function processWebhookEvent(
 
   // Log the webhook event
   const { data: event, error } = await supabase
-    .from("orbit_webhook_events")
+    .from("orbit_webhook_events" as any)
     .insert({
       workspace_id: workspaceId,
       integration_key: integrationKey,
@@ -499,7 +501,7 @@ export async function processWebhookEvent(
 
     // Mark as processed
     await supabase
-      .from("orbit_webhook_events")
+      .from("orbit_webhook_events" as any)
       .update({
         status: "processed",
         processed_at: new Date().toISOString(),
@@ -513,7 +515,7 @@ export async function processWebhookEvent(
     const errorMessage = err instanceof Error ? err.message : "Unknown error";
 
     await supabase
-      .from("orbit_webhook_events")
+      .from("orbit_webhook_events" as any)
       .update({
         status: "failed",
         error_message: errorMessage,
@@ -560,7 +562,7 @@ async function processTicketEvent(
 
   if (counts) {
     if (counts.tickets_open !== undefined) {
-      await supabase.rpc("upsert_signal_cache", {
+      await (supabase as any).rpc("upsert_signal_cache", {
         p_workspace_id: workspaceId,
         p_integration_key: integrationKey,
         p_signal_key: "tickets_open",
@@ -572,7 +574,7 @@ async function processTicketEvent(
     }
 
     if (counts.tickets_sla_risk !== undefined) {
-      await supabase.rpc("upsert_signal_cache", {
+      await (supabase as any).rpc("upsert_signal_cache", {
         p_workspace_id: workspaceId,
         p_integration_key: integrationKey,
         p_signal_key: "tickets_sla_risk",
@@ -596,7 +598,7 @@ async function processLeadEvent(
 
   if (counts) {
     if (counts.leads_new !== undefined) {
-      await supabase.rpc("upsert_signal_cache", {
+      await (supabase as any).rpc("upsert_signal_cache", {
         p_workspace_id: workspaceId,
         p_integration_key: integrationKey,
         p_signal_key: "leads_new",
@@ -620,7 +622,7 @@ async function processIncidentEvent(
 
   if (counts) {
     if (counts.incidents_active !== undefined) {
-      await supabase.rpc("upsert_signal_cache", {
+      await (supabase as any).rpc("upsert_signal_cache", {
         p_workspace_id: workspaceId,
         p_integration_key: integrationKey,
         p_signal_key: "it_incidents",
@@ -646,7 +648,7 @@ export async function seedRoleToolpack(
 
   // Get tools for this role
   const { data: tools, error: toolsError } = await supabase
-    .from("orbit_tools")
+    .from("orbit_tools" as any)
     .select("*")
     .eq("workspace_id", workspaceId)
     .or(`target_roles.cs.{${role}},target_roles.eq.{}`);

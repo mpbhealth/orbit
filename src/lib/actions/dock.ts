@@ -27,7 +27,8 @@ export async function getDockPrefs(workspaceId: string): Promise<DockLayout> {
   
   if (!user) return DEFAULT_DOCK_LAYOUT;
   
-  const { data, error } = await supabase
+  // Note: user_dock_prefs table may not be in generated types
+  const { data, error } = await (supabase as any)
     .from("user_dock_prefs")
     .select("layout")
     .eq("workspace_id", workspaceId)
@@ -143,4 +144,5 @@ export async function resetDockToDefault(
 ): Promise<{ success: boolean; error?: string }> {
   return saveDockPrefs(workspaceId, DEFAULT_DOCK_LAYOUT);
 }
+
 

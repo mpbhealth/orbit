@@ -209,7 +209,7 @@ export function FocusModePanel({ onClose }: FocusModePanelProps) {
             <div className="flex items-center justify-center w-12 h-12 rounded-2xl bg-emerald-500/10 dark:bg-emerald-400/10 mb-3">
               <CheckCircle2 className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
             </div>
-            <p className="font-medium text-foreground">You're all caught up!</p>
+            <p className="font-medium text-foreground">You&apos;re all caught up!</p>
             <p className="text-sm text-muted-foreground">No items in this category</p>
           </div>
         ) : (

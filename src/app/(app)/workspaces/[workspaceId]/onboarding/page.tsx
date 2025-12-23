@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
-import { hasStation, getRoleTemplates } from "@/lib/actions/station";
+import { hasStation, getRoleTemplates, createStationFromTemplate } from "@/lib/actions/station";
 import { OnboardingClient } from "./onboarding-client";
 
 interface PageProps {
@@ -22,7 +22,7 @@ export default async function OnboardingPage({ params }: PageProps) {
   }
 
   // Get available role templates
-  const templates = await getRoleTemplates(workspaceId);
+  const templates = await getRoleTemplates();
 
   return (
     <OnboardingClient 
@@ -32,4 +32,5 @@ export default async function OnboardingPage({ params }: PageProps) {
     />
   );
 }
+
 

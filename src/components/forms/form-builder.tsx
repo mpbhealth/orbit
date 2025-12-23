@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/select";
 import { useSupabaseClient, useUser } from "@/providers/supabase-provider";
 import { useToast } from "@/lib/hooks/use-toast";
-import { generateSlug } from "@/lib/db/forms";
+import { generateSlug } from "@/lib/utils/slug";
 import type { PublicForm, BoardColumn, BoardGroup, Profile } from "@/types/database.types";
 
 interface FormField {
@@ -72,7 +72,7 @@ export function FormBuilder({
   });
 
   const [fields, setFields] = useState<FormField[]>(
-    (existingForm?.fields as FormField[]) || [
+    (existingForm?.fields as unknown as FormField[]) || [
       {
         id: crypto.randomUUID(),
         key: "name",
@@ -140,7 +140,7 @@ export function FormBuilder({
             name: formData.name,
             description: formData.description || null,
             slug: formData.slug,
-            fields: fields,
+            fields: fields as unknown as any,
             is_enabled: formData.is_enabled,
             requires_captcha: formData.requires_captcha,
             thank_you_message: formData.thank_you_message,
@@ -159,7 +159,7 @@ export function FormBuilder({
           name: formData.name,
           description: formData.description || null,
           slug: formData.slug,
-          fields: fields,
+          fields: fields as unknown as any,
           is_enabled: formData.is_enabled,
           requires_captcha: formData.requires_captcha,
           thank_you_message: formData.thank_you_message,
@@ -459,4 +459,5 @@ export function FormBuilder({
     </div>
   );
 }
+
 

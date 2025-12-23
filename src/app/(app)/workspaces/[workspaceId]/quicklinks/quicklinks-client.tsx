@@ -28,8 +28,10 @@ import {
   deleteQuicklink,
   toggleQuicklinkPinned,
   trackQuicklinkVisit,
+  type QuicklinkGalaxy,
+  type Quicklink,
+  type GalaxyWithLinks,
 } from "@/lib/actions/quicklinks";
-import type { QuicklinkGalaxy, Quicklink } from "@/types/database.types";
 import {
   Dialog,
   DialogContent,
@@ -46,10 +48,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-
-interface GalaxyWithLinks extends QuicklinkGalaxy {
-  links: Quicklink[];
-}
 
 interface QuicklinksClientProps {
   workspaceId: string;

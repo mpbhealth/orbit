@@ -280,7 +280,7 @@ export function MyWorkContent({ initialData, userId }: MyWorkContentProps) {
         {displayItems.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
             <CheckCircle2 className="w-12 h-12 mb-4 text-emerald-500" />
-            <p className="text-lg font-medium">You're all caught up!</p>
+            <p className="text-lg font-medium">You&apos;re all caught up!</p>
             <p className="text-sm">
               {activeTab === "overdue"
                 ? "No overdue tasks"

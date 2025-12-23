@@ -43,7 +43,7 @@ export function MentionsWidget({ workspaceId }: MentionsWidgetProps) {
 
         if (error) throw error;
 
-        setMentions(data || []);
+        setMentions((data || []) as Mention[]);
       } catch (error) {
         console.error("Error loading mentions:", error);
       } finally {
@@ -157,4 +157,5 @@ export function MentionsWidget({ workspaceId }: MentionsWidgetProps) {
     </div>
   );
 }
+
 

@@ -88,7 +88,7 @@ export async function getGalaxiesWithLinks(workspaceId: string): Promise<GalaxyW
   return galaxies.map(galaxy => ({
     ...galaxy,
     links: (links || []).filter(link => link.galaxy_id === galaxy.id)
-  })) as GalaxyWithLinks[];
+  })) as unknown as GalaxyWithLinks[];
 }
 
 export async function createGalaxy(
@@ -134,7 +134,7 @@ export async function createGalaxy(
   }
 
   revalidatePath(`/workspaces/${workspaceId}/quicklinks`);
-  return { success: true, galaxy: data as QuicklinkGalaxy };
+  return { success: true, galaxy: data as unknown as QuicklinkGalaxy };
 }
 
 export async function updateGalaxy(
@@ -148,7 +148,7 @@ export async function updateGalaxy(
 
   const { error } = await supabase
     .from("quicklink_galaxies")
-    .update(updates)
+    .update(updates as any)
     .eq("id", galaxyId)
     .eq("user_id", user.id);
 
@@ -244,7 +244,7 @@ export async function createQuicklink(
   }
 
   revalidatePath(`/workspaces/${workspaceId}/quicklinks`);
-  return { success: true, quicklink: quicklink as Quicklink };
+  return { success: true, quicklink: quicklink as unknown as Quicklink };
 }
 
 export async function updateQuicklink(
@@ -324,7 +324,8 @@ export async function toggleQuicklinkPinned(
 export async function trackQuicklinkVisit(linkId: string): Promise<void> {
   const supabase = await createClient();
 
-  await supabase.rpc("increment_quicklink_visit", { link_id: linkId }).catch(() => {
+  // Note: increment_quicklink_visit RPC may not be in generated types
+  await (supabase as any).rpc("increment_quicklink_visit", { link_id: linkId }).catch(() => {
     // Non-critical, ignore errors
   });
 }
@@ -363,7 +364,7 @@ export async function getPinnedQuicklinks(workspaceId: string): Promise<Quicklin
     return [];
   }
 
-  return links as Quicklink[];
+  return links as unknown as Quicklink[];
 }
 
 export async function searchQuicklinks(workspaceId: string, query: string): Promise<Quicklink[]> {
@@ -398,5 +399,5 @@ export async function searchQuicklinks(workspaceId: string, query: string): Prom
     return [];
   }
 
-  return links as Quicklink[];
+  return links as unknown as Quicklink[];
 }

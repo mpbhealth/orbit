@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { createStationFromTemplate } from "@/lib/actions/station";
-import type { RoleTemplate, RoleTemplateKey } from "@/types/database.types";
+import type { RoleTemplate, StationRole } from "@/types/station.types";
 
 interface OnboardingClientProps {
   workspaceId: string;
@@ -85,7 +85,7 @@ export function OnboardingClient({ workspaceId, templates }: OnboardingClientPro
     startTransition(async () => {
       const result = await createStationFromTemplate(
         workspaceId,
-        selectedTemplate as RoleTemplateKey
+        selectedTemplate as StationRole
       );
 
       if (result.success) {
@@ -144,9 +144,9 @@ export function OnboardingClient({ workspaceId, templates }: OnboardingClientPro
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
           <AnimatePresence mode="popLayout">
             {templates.map((template, index) => {
-              const Icon = roleIcons[template.key] || Sparkles;
-              const colors = roleColors[template.key] || roleColors.custom;
-              const isSelected = selectedTemplate === template.key;
+              const Icon = roleIcons[template.role] || Sparkles;
+              const colors = roleColors[template.role] || roleColors.custom;
+              const isSelected = selectedTemplate === template.role;
 
               return (
                 <motion.button
@@ -154,7 +154,7 @@ export function OnboardingClient({ workspaceId, templates }: OnboardingClientPro
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.1 * index }}
-                  onClick={() => setSelectedTemplate(template.key)}
+                  onClick={() => setSelectedTemplate(template.role)}
                   className={cn(
                     "relative p-6 rounded-2xl border text-left transition-all duration-300",
                     "bg-slate-900/50 backdrop-blur-xl",
@@ -205,7 +205,7 @@ export function OnboardingClient({ workspaceId, templates }: OnboardingClientPro
 
                   {/* Feature hints */}
                   <div className="mt-4 flex flex-wrap gap-2">
-                    {getTemplateFeatures(template.key).map((feature) => (
+                    {getTemplateFeatures(template.role).map((feature) => (
                       <span
                         key={feature}
                         className={cn(
@@ -304,4 +304,5 @@ function getTemplateFeatures(key: string): string[] {
   };
   return features[key] || ["Custom Widgets"];
 }
+
 

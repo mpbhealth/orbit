@@ -38,7 +38,8 @@ export async function POST(request: NextRequest) {
     }
 
     // Get integration config
-    const { data: integration, error: intError } = await supabase
+    // Note: orbit_integrations table may not be in generated types yet
+    const { data: integration, error: intError } = await (supabase as any)
       .from("orbit_integrations")
       .select("*")
       .eq("workspace_id", workspaceId)
@@ -61,12 +62,12 @@ export async function POST(request: NextRequest) {
     }
 
     // Get secrets for this integration
-    const { data: secrets } = await supabase
+    const { data: secrets } = await (supabase as any)
       .from("orbit_integration_secrets")
       .select("secret_name, secret_value")
       .eq("integration_id", integration.id);
 
-    const secretMap = new Map(secrets?.map(s => [s.secret_name, s.secret_value]) || []);
+    const secretMap = new Map(secrets?.map((s: any) => [s.secret_name, s.secret_value]) || []);
 
     // Build endpoint URL
     const endpoint = integration.signals_endpoint
@@ -79,12 +80,12 @@ export async function POST(request: NextRequest) {
       "X-Requested-By": "Orbit",
     };
 
-    const bearerToken = secretMap.get("BEARER_TOKEN");
+    const bearerToken = secretMap.get("BEARER_TOKEN") as string | undefined;
     if (bearerToken) {
       headers["Authorization"] = `Bearer ${bearerToken}`;
     }
 
-    const apiToken = secretMap.get("API_TOKEN");
+    const apiToken = secretMap.get("API_TOKEN") as string | undefined;
     if (apiToken) {
       headers["X-API-Token"] = apiToken;
     }
@@ -107,7 +108,7 @@ export async function POST(request: NextRequest) {
       const errorMessage = fetchError instanceof Error ? fetchError.message : "Unknown fetch error";
       
       // Update integration sync status
-      await supabase
+      await (supabase as any)
         .from("orbit_integrations")
         .update({
           last_sync_at: new Date().toISOString(),
@@ -127,7 +128,8 @@ export async function POST(request: NextRequest) {
     const updatedSignals = [];
 
     for (const signal of signals) {
-      const { data: cached, error: cacheError } = await supabase.rpc("upsert_signal_cache", {
+      // Note: upsert_signal_cache function may not be in generated types
+      const { data: cached, error: cacheError } = await (supabase as any).rpc("upsert_signal_cache", {
         p_workspace_id: workspaceId,
         p_integration_key: integrationKey,
         p_signal_key: signal.key,
@@ -149,7 +151,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Update integration sync status
-    await supabase
+    await (supabase as any)
       .from("orbit_integrations")
       .update({
         last_sync_at: new Date().toISOString(),
@@ -209,7 +211,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Get cached signals (not expired)
-    const { data: signals, error } = await supabase
+    const { data: signals, error } = await (supabase as any)
       .from("orbit_signal_cache")
       .select("*")
       .eq("workspace_id", workspaceId)

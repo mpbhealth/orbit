@@ -39,6 +39,7 @@ import { AICopilotPanel } from "./AICopilotPanel";
 import { SlashCommandInput } from "./SlashCommandInput";
 import { QuicklinksPanel } from "./QuicklinksPanel";
 import { QueuesPanel } from "./QueuesPanel";
+import { UniversalInbox } from "./UniversalInbox";
 
 export interface DockAction {
   id: string;
@@ -54,10 +55,11 @@ export interface DockAction {
 const defaultDockActions: DockAction[] = [
   { id: "station", icon: Home, label: "Station", shortcut: "G S", glow: "cyan", mobileNav: true },
   { id: "quick-add", icon: Plus, label: "Quick Add", shortcut: "N", glow: "emerald", mobileNav: true },
+  { id: "universal-inbox", icon: Inbox, label: "Inbox", shortcut: "U", glow: "amber", mobileNav: true },
   { id: "queues", icon: Inbox, label: "Queues", shortcut: "Q", glow: "amber" },
   { id: "quicklinks", icon: Rocket, label: "Quicklinks", shortcut: "G Q", glow: "violet" },
   { id: "message", icon: MessageSquare, label: "Messages", shortcut: "M", glow: "cyan" },
-  { id: "inbox", icon: AtSign, label: "Mentions", shortcut: "I", glow: "amber", mobileNav: true },
+  { id: "inbox", icon: AtSign, label: "Mentions", shortcut: "I", glow: "amber" },
   { id: "my-work", icon: Briefcase, label: "My Work", shortcut: "G W", glow: "cyan", mobileNav: true },
   { id: "boards", icon: LayoutGrid, label: "Boards", glow: "violet", mobileNav: true },
   { id: "automations", icon: Zap, label: "Automations", shortcut: "A", glow: "violet" },
@@ -186,6 +188,9 @@ export function CommandDock() {
       case "queues":
         setActivePanel(activePanel === "queues" ? null : "queues");
         break;
+      case "universal-inbox":
+        setActivePanel(activePanel === "universal-inbox" ? null : "universal-inbox");
+        break;
       case "quicklinks":
         setActivePanel(activePanel === "quicklinks" ? null : "quicklinks");
         break;
@@ -269,6 +274,9 @@ export function CommandDock() {
                   workspaceId={currentWorkspace.id}
                   onClose={() => setActivePanel(null)}
                 />
+              )}
+              {activePanel === "universal-inbox" && (
+                <UniversalInbox onClose={() => setActivePanel(null)} />
               )}
               {activePanel === "focus" && (
                 <FocusModePanel onClose={() => setActivePanel(null)} />
@@ -386,6 +394,9 @@ export function CommandDock() {
                   workspaceId={currentWorkspace.id}
                   onClose={() => setActivePanel(null)}
                 />
+              )}
+              {activePanel === "universal-inbox" && (
+                <UniversalInbox onClose={() => setActivePanel(null)} />
               )}
               {activePanel === "focus" && (
                 <FocusModePanel onClose={() => setActivePanel(null)} />

@@ -21,7 +21,9 @@ import {
   MissionBriefingData, 
   QuicklinkGalaxy,
   StationZone,
+  MissionMode,
 } from "@/types/station.types";
+import { MissionModeSelector, MissionModeBadge } from "./MissionModeSelector";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -36,6 +38,7 @@ interface StarshipStationProps {
   galaxies: QuicklinkGalaxy[];
   onRefreshBriefing?: () => void;
   onUpdateStation?: (updates: Partial<UserStation>) => void;
+  onMissionModeChange?: (mode: MissionMode) => void;
 }
 
 export function StarshipStation({
@@ -44,7 +47,9 @@ export function StarshipStation({
   galaxies,
   onRefreshBriefing,
   onUpdateStation,
+  onMissionModeChange,
 }: StarshipStationProps) {
+  const currentMode = station.active_mission_mode || "command";
   const [collapsedZones, setCollapsedZones] = useState<Record<StationZone, boolean>>({
     briefing: station.layout_config.zones.briefing.collapsed,
     alerts: station.layout_config.zones.alerts.collapsed,
@@ -143,7 +148,21 @@ export function StarshipStation({
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-3">
+              {/* Mission Mode Selector */}
+              <MissionModeSelector
+                currentMode={currentMode}
+                config={station.mission_mode_config || {
+                  focus: { pomodoroMinutes: 25, breakMinutes: 5, hideNotifications: true, hideDock: false, showOnlyCurrentTask: true },
+                  triage: { showQueuesFirst: true, autoClaimEnabled: false, slaWarningMinutes: 30 },
+                  leadership: { showTeamWorkload: true, showEscalations: true, showKPIs: true, refreshIntervalSeconds: 60 },
+                  deep_work: { dndEnabled: true, hideNotifications: true, minimizeDock: true, blockDuration: 90 },
+                }}
+                onModeChange={(mode) => onMissionModeChange?.(mode)}
+                activatedAt={station.mission_mode_activated_at}
+                compact
+              />
+
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button

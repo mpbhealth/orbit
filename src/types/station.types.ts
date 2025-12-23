@@ -30,6 +30,91 @@ export type WidgetSize = "small" | "medium" | "large" | "full";
 export type StationZone = "briefing" | "alerts" | "queues" | "myWork" | "tools";
 
 // ============================================================================
+// MISSION MODES
+// ============================================================================
+
+export type MissionMode = "command" | "focus" | "triage" | "leadership" | "deep_work";
+
+export interface MissionModeConfig {
+  focus: {
+    pomodoroMinutes: number;
+    breakMinutes: number;
+    hideNotifications: boolean;
+    hideDock: boolean;
+    showOnlyCurrentTask: boolean;
+  };
+  triage: {
+    showQueuesFirst: boolean;
+    autoClaimEnabled: boolean;
+    slaWarningMinutes: number;
+  };
+  leadership: {
+    showTeamWorkload: boolean;
+    showEscalations: boolean;
+    showKPIs: boolean;
+    refreshIntervalSeconds: number;
+  };
+  deep_work: {
+    dndEnabled: boolean;
+    hideNotifications: boolean;
+    minimizeDock: boolean;
+    blockDuration: number;
+  };
+}
+
+export interface MissionModeDefinition {
+  id: MissionMode;
+  name: string;
+  description: string;
+  icon: string;
+  color: "cyan" | "emerald" | "amber" | "violet" | "rose";
+  shortcut?: string;
+}
+
+export const MISSION_MODE_DEFINITIONS: Record<MissionMode, MissionModeDefinition> = {
+  command: {
+    id: "command",
+    name: "Command",
+    description: "Full Station view with all zones",
+    icon: "rocket",
+    color: "cyan",
+    shortcut: "M C",
+  },
+  focus: {
+    id: "focus",
+    name: "Focus",
+    description: "Single task with Pomodoro timer",
+    icon: "target",
+    color: "emerald",
+    shortcut: "M F",
+  },
+  triage: {
+    id: "triage",
+    name: "Triage",
+    description: "Queue-first processing mode",
+    icon: "inbox",
+    color: "amber",
+    shortcut: "M T",
+  },
+  leadership: {
+    id: "leadership",
+    name: "Leadership",
+    description: "Team oversight and KPIs",
+    icon: "crown",
+    color: "violet",
+    shortcut: "M L",
+  },
+  deep_work: {
+    id: "deep_work",
+    name: "Deep Work",
+    description: "Distraction-free with DND",
+    icon: "moon",
+    color: "rose",
+    shortcut: "M D",
+  },
+};
+
+// ============================================================================
 // STATION LAYOUT
 // ============================================================================
 
@@ -73,6 +158,10 @@ export interface UserStation {
   last_briefing_data: Json | null;
   created_at: string;
   updated_at: string;
+  // Mission Mode fields
+  active_mission_mode: MissionMode;
+  mission_mode_config: MissionModeConfig;
+  mission_mode_activated_at: string | null;
 }
 
 export interface StationWidget {

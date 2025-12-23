@@ -1,19 +1,18 @@
 import { notFound } from "next/navigation";
-import { LayoutGrid } from "lucide-react";
 import { getWorkspaceWithRole } from "@/lib/db/workspaces";
 import { getWorkspaceBoards } from "@/lib/db/boards";
 import { Header } from "@/components/layout/header";
-import { EmptyState } from "@/components/shared/empty-state";
+import { BoardsEmptyState } from "@/components/boards/boards-empty-state";
 import { BoardCard } from "@/components/boards/board-card";
 import { CreateBoardDialog } from "@/components/boards/create-board-dialog";
 import { canCreateBoards } from "@/lib/utils/permissions";
 
 interface BoardsPageProps {
-  params: { workspaceId: string };
+  params: Promise<{ workspaceId: string }>;
 }
 
 export default async function BoardsPage({ params }: BoardsPageProps) {
-  const { workspaceId } = params;
+  const { workspaceId } = await params;
   
   const workspace = await getWorkspaceWithRole(workspaceId);
 
@@ -45,19 +44,7 @@ export default async function BoardsPage({ params }: BoardsPageProps) {
         </div>
 
         {boards.length === 0 ? (
-          <EmptyState
-            icon={LayoutGrid}
-            title="No boards yet"
-            description="Create your first board to start organizing your projects and tasks."
-            action={
-              canCreate
-                ? {
-                    label: "Create Board",
-                    onClick: () => {},
-                  }
-                : undefined
-            }
-          />
+          <BoardsEmptyState canCreate={canCreate} workspaceId={workspaceId} />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {boards.map((board) => (

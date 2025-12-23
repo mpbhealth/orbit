@@ -374,7 +374,7 @@ export function AdminIntegrationsClient({
                     placeholder="https://api.example.com"
                     className="orbit-input"
                   />
-                  <p className="text-xs text-slate-500">The base URL for your system's API</p>
+                  <p className="text-xs text-slate-500">The base URL for your system&apos;s API</p>
                 </div>
 
                 <div className="space-y-2">

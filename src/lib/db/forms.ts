@@ -65,15 +65,16 @@ export async function getPublicFormBySlug(
 } | null> {
   const adminClient = await createAdminClient();
 
-  const { data, error } = await adminClient.rpc("get_public_form_by_slug", {
+  // Note: get_public_form_by_slug RPC may not be in generated types
+  const { data, error } = await (adminClient as any).rpc("get_public_form_by_slug", {
     p_slug: slug,
   });
 
-  if (error || !data || data.length === 0) {
+  if (error || !data || (Array.isArray(data) && data.length === 0)) {
     return null;
   }
 
-  const form = data[0];
+  const form = Array.isArray(data) ? data[0] : data;
   return {
     ...form,
     fields: form.fields as FormField[],
@@ -192,7 +193,8 @@ export async function submitPublicForm(
 ): Promise<{ success: boolean; itemId?: string; error?: string }> {
   const adminClient = await createAdminClient();
 
-  const { data: itemId, error } = await adminClient.rpc("submit_public_form", {
+  // Note: submit_public_form RPC may not be in generated types
+  const { data: itemId, error } = await (adminClient as any).rpc("submit_public_form", {
     p_form_id: formId,
     p_data: data as unknown as Json,
     p_ip_address: ipAddress || null,
@@ -203,7 +205,7 @@ export async function submitPublicForm(
     return { success: false, error: error.message };
   }
 
-  return { success: true, itemId };
+  return { success: true, itemId: itemId as string | undefined };
 }
 
 /**
@@ -230,15 +232,7 @@ export async function getFormSubmissions(
   return data;
 }
 
-/**
- * Generate a unique slug
- */
-export function generateSlug(name: string): string {
-  const baseSlug = name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-  const randomSuffix = Math.random().toString(36).substring(2, 8);
-  return `${baseSlug}-${randomSuffix}`;
-}
+// Note: generateSlug moved to @/lib/utils/slug.ts for client-side usage
+export { generateSlug } from "@/lib/utils/slug";
+
 

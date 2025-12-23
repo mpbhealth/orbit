@@ -9,6 +9,7 @@ interface SearchResult {
   href?: string;
   url?: string;
   emoji?: string;
+  icon?: string;
   is_pinned?: boolean;
 }
 
@@ -91,24 +92,22 @@ export async function GET(request: NextRequest) {
 
     // Search quicklinks if workspace provided
     if (workspaceId) {
-      const { data: quicklinks } = await supabase
+      // Note: quicklinks schema may vary between migrations
+      const { data: quicklinks } = await (supabase as any)
         .from("quicklinks")
-        .select("id, label, url, emoji, is_pinned")
-        .eq("workspace_id", workspaceId)
-        .eq("owner_id", user.id)
+        .select("id, label, url, icon, is_pinned")
         .ilike("label", `%${query}%`)
-        .order("visit_count", { ascending: false })
         .limit(10);
 
       if (quicklinks) {
-        quicklinks.forEach((link) => {
+        quicklinks.forEach((link: any) => {
           results.push({
             id: link.id,
             type: "quicklink",
             label: link.label,
             description: new URL(link.url).hostname,
             url: link.url,
-            emoji: link.emoji,
+            icon: link.icon,
             is_pinned: link.is_pinned,
           });
         });
@@ -124,4 +123,5 @@ export async function GET(request: NextRequest) {
     );
   }
 }
+
 

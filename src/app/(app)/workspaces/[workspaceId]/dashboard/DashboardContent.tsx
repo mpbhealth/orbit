@@ -130,7 +130,7 @@ export function DashboardContent({ workspaceId, initialData }: DashboardContentP
     const today = new Date();
     const lastWeek = subDays(today, 7);
 
-    let total = items.length;
+    const total = items.length;
     let completed = 0;
     let inProgress = 0;
     let overdue = 0;

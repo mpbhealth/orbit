@@ -87,3 +87,4 @@ function WorkloadBar({ name, tasks, capacity, index }: WorkloadBarProps) {
   );
 }
 
+

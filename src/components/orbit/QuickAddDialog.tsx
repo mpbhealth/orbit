@@ -266,7 +266,7 @@ export function QuickAddDialog({ onClose }: QuickAddDialogProps) {
             className="space-y-2"
           >
             <p className="text-sm text-muted-foreground mb-3">
-              Choose a board for "<span className="text-foreground">{itemName}</span>"
+              Choose a board for &quot;<span className="text-foreground">{itemName}</span>&quot;
             </p>
             {boards.map((board) => (
               <button

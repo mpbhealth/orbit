@@ -84,7 +84,7 @@ export function LiveConsoleStrip({ type, stationId }: LiveConsoleStripProps) {
             )}
           >
             {f.label}
-            {f.count !== undefined && (
+            {"count" in f && f.count !== undefined && (
               <span className={cn(
                 "ml-1.5 px-1.5 py-0.5 rounded text-[10px]",
                 filter === f.id ? "bg-background/50" : "bg-muted"

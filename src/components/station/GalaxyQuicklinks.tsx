@@ -60,6 +60,8 @@ interface GalaxyQuicklinksProps {
   onAddGalaxy?: () => void;
   onAddLink?: (galaxyId: string) => void;
   onLinkClick?: (link: Quicklink) => void;
+  /** Optional function to get live badge data for a quicklink */
+  getBadgeForQuicklink?: (link: Quicklink) => { count: number; severity: "info" | "warning" | "critical"; isStale: boolean } | null;
 }
 
 // Icon mapping for dynamic icons
@@ -127,6 +129,7 @@ export function GalaxyQuicklinks({
   onAddGalaxy,
   onAddLink,
   onLinkClick,
+  getBadgeForQuicklink,
 }: GalaxyQuicklinksProps) {
   const [expandedGalaxy, setExpandedGalaxy] = useState<string | null>(null);
   const [showWarpMap, setShowWarpMap] = useState(false);
@@ -187,6 +190,7 @@ export function GalaxyQuicklinks({
               onAddLink={() => onAddLink?.(galaxy.id)}
               onLinkClick={onLinkClick}
               index={index}
+              getBadgeForQuicklink={getBadgeForQuicklink}
             />
           ))}
         </div>
@@ -211,6 +215,7 @@ function GalaxyCard({
   onAddLink,
   onLinkClick,
   index,
+  getBadgeForQuicklink,
 }: {
   galaxy: QuicklinkGalaxy;
   isPinned: boolean;
@@ -219,10 +224,20 @@ function GalaxyCard({
   onAddLink?: () => void;
   onLinkClick?: (link: Quicklink) => void;
   index: number;
+  getBadgeForQuicklink?: (link: Quicklink) => { count: number; severity: "info" | "warning" | "critical"; isStale: boolean } | null;
 }) {
   const Icon = iconMap[galaxy.icon] || Folder;
   const styles = colorStyles[galaxy.color] || colorStyles.cyan;
   const quicklinks = galaxy.quicklinks || [];
+  
+  // Calculate total badge count for galaxy header
+  const totalBadgeCount = quicklinks.reduce((sum, link) => {
+    if (link.badge_source && getBadgeForQuicklink) {
+      const badge = getBadgeForQuicklink(link);
+      return sum + (badge?.count || 0);
+    }
+    return sum + (link.badge_count || 0);
+  }, 0);
 
   return (
     <motion.div
@@ -260,6 +275,11 @@ function GalaxyCard({
           </div>
           <p className="text-xs text-slate-400 truncate">
             {quicklinks.length} link{quicklinks.length !== 1 ? "s" : ""}
+            {totalBadgeCount > 0 && (
+              <span className={cn("ml-2 px-1.5 py-0.5 rounded text-[10px] font-bold", styles.bg, styles.text)}>
+                {totalBadgeCount}
+              </span>
+            )}
           </p>
         </div>
         <motion.div
@@ -300,7 +320,8 @@ function GalaxyCard({
                       key={link.id}
                       link={link}
                       galaxyColor={galaxy.color}
-                      onClick={() => onLinkClick?.(link)}
+                      onClick={onLinkClick ? () => onLinkClick(link) : undefined}
+                      liveBadge={link.badge_source && getBadgeForQuicklink ? getBadgeForQuicklink(link) : null}
                     />
                   ))}
                   <Button
@@ -322,16 +343,63 @@ function GalaxyCard({
   );
 }
 
+/**
+ * Planet Badge Component - Animated badge with severity-based styling
+ */
+function PlanetBadge({
+  count,
+  severity = "info",
+  isStale = false,
+}: {
+  count: number;
+  severity?: "info" | "warning" | "critical";
+  isStale?: boolean;
+}) {
+  const severityStyles = {
+    info: "bg-cyan-500/20 text-cyan-400 border-cyan-500/30",
+    warning: "bg-amber-500/20 text-amber-400 border-amber-500/30",
+    critical: "bg-rose-500/20 text-rose-400 border-rose-500/30 animate-pulse",
+  };
+
+  const glowStyles = {
+    info: "",
+    warning: "shadow-[0_0_8px_rgba(251,191,36,0.4)]",
+    critical: "shadow-[0_0_12px_rgba(251,113,133,0.5)]",
+  };
+
+  return (
+    <motion.span
+      initial={{ scale: 0 }}
+      animate={{ scale: 1 }}
+      className={cn(
+        "px-2 py-0.5 rounded-full text-xs font-bold border",
+        severityStyles[severity],
+        glowStyles[severity],
+        isStale && "opacity-60"
+      )}
+    >
+      {count > 99 ? "99+" : count}
+    </motion.span>
+  );
+}
+
 function QuicklinkTile({
   link,
   galaxyColor,
   onClick,
+  liveBadge,
 }: {
   link: Quicklink;
   galaxyColor: string;
   onClick?: () => void;
+  liveBadge?: { count: number; severity: "info" | "warning" | "critical"; isStale: boolean } | null;
 }) {
   const styles = colorStyles[link.color || galaxyColor] || colorStyles.cyan;
+  
+  // Use live badge if available, otherwise fall back to stored badge_count
+  const badgeCount = liveBadge?.count ?? link.badge_count;
+  const badgeSeverity = liveBadge?.severity ?? "info";
+  const badgeIsStale = liveBadge?.isStale ?? false;
 
   return (
     <motion.a
@@ -349,12 +417,13 @@ function QuicklinkTile({
         "flex items-center gap-3 p-3 rounded-lg",
         "bg-white/[0.02] border border-white/5",
         "hover:bg-white/[0.05] hover:border-white/10",
-        "transition-all cursor-pointer group"
+        "transition-all cursor-pointer group",
+        badgeSeverity === "critical" && "border-rose-500/20 bg-rose-500/5"
       )}
     >
       {/* Favicon or Icon */}
       <div className={cn(
-        "flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center",
+        "flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center relative",
         "bg-white/5 border border-white/10"
       )}>
         {link.favicon_url ? (
@@ -369,6 +438,10 @@ function QuicklinkTile({
         ) : (
           <Globe className="w-4 h-4 text-slate-400" />
         )}
+        {/* Critical indicator dot */}
+        {badgeSeverity === "critical" && badgeCount && badgeCount > 0 && (
+          <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping" />
+        )}
       </div>
 
       <div className="flex-1 min-w-0">
@@ -382,15 +455,13 @@ function QuicklinkTile({
         )}
       </div>
 
-      {/* Badge */}
-      {link.badge_count !== null && link.badge_count > 0 && (
-        <span className={cn(
-          "px-2 py-0.5 rounded-full text-xs font-bold",
-          styles.bg,
-          styles.text
-        )}>
-          {link.badge_count}
-        </span>
+      {/* Planet Badge with severity */}
+      {badgeCount !== null && badgeCount !== undefined && badgeCount > 0 && (
+        <PlanetBadge 
+          count={badgeCount} 
+          severity={badgeSeverity}
+          isStale={badgeIsStale}
+        />
       )}
 
       {/* Pin indicator */}
@@ -540,7 +611,7 @@ function WarpMapDialog({
                             href={link.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            onClick={() => onLinkClick?.(link)}
+                            onClick={onLinkClick ? () => onLinkClick(link) : undefined}
                             className={cn(
                               "block text-xs py-1.5 px-3 rounded-lg",
                               "bg-white/[0.03] hover:bg-white/[0.06]",

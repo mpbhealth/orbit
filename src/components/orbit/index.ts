@@ -5,3 +5,4 @@ export { QuickAddDialog } from "./QuickAddDialog";
 export { SlashCommandInput } from "./SlashCommandInput";
 export { QuicklinksPanel } from "./QuicklinksPanel";
 export { QueuesPanel } from "./QueuesPanel";
+export { UniversalInbox } from "./UniversalInbox";

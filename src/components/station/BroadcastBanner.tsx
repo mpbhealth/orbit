@@ -12,16 +12,97 @@ import {
   ChevronRight,
   ExternalLink,
   Clock,
+  Timer,
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { Broadcast, BroadcastPriority } from "@/types/station.types";
 import { Button } from "@/components/ui/button";
-import { formatDistanceToNow } from "date-fns";
+import { formatDistanceToNow, differenceInSeconds, differenceInMinutes, differenceInHours, differenceInDays } from "date-fns";
 
 interface BroadcastBannerProps {
   broadcasts: Broadcast[];
   onAcknowledge?: (broadcastId: string) => void;
   onDismiss?: (broadcastId: string) => void;
+}
+
+// Deadline Countdown Component
+function DeadlineCountdown({ deadline }: { deadline: string }) {
+  const [timeLeft, setTimeLeft] = useState<{
+    days: number;
+    hours: number;
+    minutes: number;
+    seconds: number;
+    isPast: boolean;
+    isUrgent: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    const calculateTimeLeft = () => {
+      const now = new Date();
+      const deadlineDate = new Date(deadline);
+      const isPast = deadlineDate < now;
+
+      if (isPast) {
+        return { days: 0, hours: 0, minutes: 0, seconds: 0, isPast: true, isUrgent: false };
+      }
+
+      const totalSeconds = differenceInSeconds(deadlineDate, now);
+      const days = differenceInDays(deadlineDate, now);
+      const hours = differenceInHours(deadlineDate, now) % 24;
+      const minutes = differenceInMinutes(deadlineDate, now) % 60;
+      const seconds = totalSeconds % 60;
+      const isUrgent = totalSeconds < 24 * 60 * 60; // Less than 24 hours
+
+      return { days, hours, minutes, seconds, isPast, isUrgent };
+    };
+
+    setTimeLeft(calculateTimeLeft());
+
+    const interval = setInterval(() => {
+      setTimeLeft(calculateTimeLeft());
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [deadline]);
+
+  if (!timeLeft) return null;
+
+  if (timeLeft.isPast) {
+    return (
+      <span className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-rose-500/20 text-rose-400 text-xs font-medium">
+        <AlertOctagon className="w-3 h-3" />
+        Deadline passed
+      </span>
+    );
+  }
+
+  if (timeLeft.days > 7) {
+    return (
+      <span className="flex items-center gap-1.5 text-xs text-slate-400">
+        <Clock className="w-3 h-3" />
+        Due {formatDistanceToNow(new Date(deadline), { addSuffix: true })}
+      </span>
+    );
+  }
+
+  const urgencyClass = timeLeft.isUrgent
+    ? "bg-rose-500/20 text-rose-400"
+    : timeLeft.days < 3
+    ? "bg-amber-500/20 text-amber-400"
+    : "bg-slate-500/20 text-slate-300";
+
+  return (
+    <span className={cn(
+      "flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-mono font-medium",
+      urgencyClass
+    )}>
+      <Timer className="w-3 h-3" />
+      {timeLeft.days > 0 && <span>{timeLeft.days}d</span>}
+      <span>{String(timeLeft.hours).padStart(2, "0")}h</span>
+      <span>{String(timeLeft.minutes).padStart(2, "0")}m</span>
+      {timeLeft.days === 0 && <span>{String(timeLeft.seconds).padStart(2, "0")}s</span>}
+    </span>
+  );
 }
 
 const priorityConfig: Record<BroadcastPriority, {
@@ -158,9 +239,12 @@ export function BroadcastBanner({
                   {formatDistanceToNow(new Date(currentBroadcast.created_at), { addSuffix: true })}
                 </span>
                 {currentBroadcast.acknowledgement_deadline && (
-                  <span className="flex items-center gap-1 text-amber-400">
+                  <DeadlineCountdown deadline={currentBroadcast.acknowledgement_deadline} />
+                )}
+                {currentBroadcast.expires_at && !currentBroadcast.acknowledgement_deadline && (
+                  <span className="flex items-center gap-1 text-slate-400">
                     <Clock className="w-3 h-3" />
-                    Due {formatDistanceToNow(new Date(currentBroadcast.acknowledgement_deadline), { addSuffix: true })}
+                    Expires {formatDistanceToNow(new Date(currentBroadcast.expires_at), { addSuffix: true })}
                   </span>
                 )}
                 {activeBroadcasts.length > 1 && (
