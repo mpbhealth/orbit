@@ -1,4 +1,0 @@
-{
-  "/(app)/page": "app/(app)/page.js",
-  "/(app)/workspaces/[workspaceId]/station/page": "app/(app)/workspaces/[workspaceId]/station/page.js"
-}
