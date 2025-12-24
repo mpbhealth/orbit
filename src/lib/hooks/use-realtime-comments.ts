@@ -45,6 +45,7 @@ export function useRealtimeComments(
                   id: newRecord.user_id,
                   full_name: "Unknown",
                   avatar_url: null,
+                  is_super_admin: false,
                   created_at: new Date().toISOString(),
                 },
               },
