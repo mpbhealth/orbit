@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Settings, Users, Pencil, Trash2 } from "lucide-react";
+import { Settings, Users, Pencil, Trash2, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import { updateWorkspace, deleteWorkspace } from "@/lib/actions/workspaces";
 import { formatDate } from "@/lib/utils/dates";
+import { InviteMemberDialog } from "@/components/settings/invite-member-dialog";
 import type { Workspace, WorkspaceMembership } from "@/types/database.types";
 
 interface MembershipWithUser extends WorkspaceMembership {
@@ -187,13 +188,23 @@ export function SettingsClient({
         <TabsContent value="members" className="space-y-6 mt-6">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Users className="h-5 w-5" />
-                Workspace Members
-              </CardTitle>
-              <CardDescription>
-                {memberships.length} member{memberships.length !== 1 ? "s" : ""} in this workspace
-              </CardDescription>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <Users className="h-5 w-5" />
+                    Workspace Members
+                  </CardTitle>
+                  <CardDescription>
+                    {memberships.length} member{memberships.length !== 1 ? "s" : ""} in this workspace
+                  </CardDescription>
+                </div>
+                {canManage && (
+                  <InviteMemberDialog 
+                    workspaceId={workspace.id} 
+                    onInvited={() => router.refresh()}
+                  />
+                )}
+              </div>
             </CardHeader>
             <CardContent>
               <div className="space-y-3">

@@ -1212,6 +1212,29 @@ kbd.orbit-kbd {
   scroll-snap-align: start;
 }
 
+/* Smooth scroll for mobile - used in tables and kanban */
+.scroll-smooth-mobile {
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+  overscroll-behavior: contain;
+}
+
+/* Hide scrollbar utility */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* Touch-friendly target size (minimum 44px) */
+.touch-target {
+  min-height: 44px;
+  min-width: 44px;
+}
+
 /* === DESKTOP SIDEBAR RESPONSIVE === */
 
 /* Desktop sidebar - hidden on small mobile, visible on larger screens

@@ -4,6 +4,7 @@ import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { WorkspaceMembership } from "@/types/database.types";
+import { auditServerAction } from "@/lib/utils/audit-log";
 
 // ============================================================================
 // VALIDATION SCHEMAS
@@ -101,6 +102,14 @@ export async function createWorkspace(formData: FormData): Promise<ActionResult<
     console.error("Membership creation error:", membershipError);
     // Still return success since workspace was created
   }
+
+  // Log audit event
+  await auditServerAction("workspace.create", user.id, {
+    workspace_id: data.id,
+    entity_type: "workspace",
+    entity_id: data.id,
+    metadata: { name: result.data.name },
+  });
 
   revalidatePath("/", "layout");
   return { success: true, data: { id: data.id } };

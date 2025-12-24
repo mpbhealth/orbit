@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   X,
@@ -16,13 +16,20 @@ import {
   Check,
   ChevronRight,
   ArrowLeft,
+  Plus,
+  ListChecks,
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { useWorkspace } from "@/providers/workspace-provider";
 import { useToast } from "@/lib/hooks/use-toast";
+import { createItem } from "@/lib/actions/items";
 
 interface AICopilotPanelProps {
   onClose: () => void;
+  /** Optional board context for creating tasks */
+  boardId?: string;
+  /** Optional group ID for creating tasks */
+  groupId?: string;
 }
 
 type AIAction = 
@@ -119,17 +126,32 @@ const glowColors: Record<string, { bg: string; border: string; text: string; ico
   },
 };
 
-export function AICopilotPanel({ onClose }: AICopilotPanelProps) {
+export function AICopilotPanel({ onClose, boardId, groupId }: AICopilotPanelProps) {
   const { currentWorkspace } = useWorkspace();
   const { toast } = useToast();
   
   const [selectedAction, setSelectedAction] = useState<AIAction | null>(null);
   const [prompt, setPrompt] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isApplyingTasks, setIsApplyingTasks] = useState(false);
   const [result, setResult] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [parsedTasks, setParsedTasks] = useState<string[]>([]);
   
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // Parse tasks from AI result when action is generate-tasks
+  useEffect(() => {
+    if (selectedAction === "generate-tasks" && result) {
+      const lines = result.split("\n").filter(line => line.trim());
+      const tasks = lines
+        .map(line => line.replace(/^[-*•\d.)\]]+\s*/, "").trim())
+        .filter(line => line.length > 0 && line.length < 200);
+      setParsedTasks(tasks);
+    } else {
+      setParsedTasks([]);
+    }
+  }, [result, selectedAction]);
 
   useEffect(() => {
     if (selectedAction && textareaRef.current) {
@@ -178,6 +200,55 @@ export function AICopilotPanel({ onClose }: AICopilotPanelProps) {
       setTimeout(() => setCopied(false), 2000);
     }
   };
+
+  /**
+   * Apply generated tasks as actual items in the board
+   */
+  const handleApplyTasks = useCallback(async () => {
+    if (!boardId || !groupId || parsedTasks.length === 0) {
+      toast({
+        title: "Cannot create tasks",
+        description: "Please open AI Copilot from a board to create tasks directly.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsApplyingTasks(true);
+
+    try {
+      let createdCount = 0;
+      
+      for (const taskName of parsedTasks) {
+        const formData = new FormData();
+        formData.append("boardId", boardId);
+        formData.append("groupId", groupId);
+        formData.append("name", taskName);
+
+        const result = await createItem(formData);
+        if (result.success) {
+          createdCount++;
+        }
+      }
+
+      toast({
+        title: "Tasks created!",
+        description: `Successfully created ${createdCount} task${createdCount !== 1 ? "s" : ""} in your board.`,
+      });
+
+      // Clear result after applying
+      setResult(null);
+      setParsedTasks([]);
+    } catch (error) {
+      toast({
+        title: "Failed to create tasks",
+        description: "Some tasks could not be created. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsApplyingTasks(false);
+    }
+  }, [boardId, groupId, parsedTasks, toast]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
@@ -354,36 +425,78 @@ export function AICopilotPanel({ onClose }: AICopilotPanelProps) {
                   >
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-medium text-muted-foreground">
-                        Result
+                        Result {parsedTasks.length > 0 && `(${parsedTasks.length} tasks)`}
                       </span>
-                      <button
-                        onClick={handleCopy}
-                        className={cn(
-                          "flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs",
-                          "text-muted-foreground hover:text-foreground",
-                          "hover:bg-muted transition-all duration-200"
+                      <div className="flex items-center gap-2">
+                        {/* Apply Tasks button for generate-tasks action */}
+                        {selectedAction === "generate-tasks" && parsedTasks.length > 0 && boardId && (
+                          <button
+                            onClick={handleApplyTasks}
+                            disabled={isApplyingTasks}
+                            className={cn(
+                              "flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs",
+                              "bg-primary/10 text-primary hover:bg-primary/20",
+                              "transition-all duration-200",
+                              "disabled:opacity-50 disabled:cursor-not-allowed"
+                            )}
+                          >
+                            {isApplyingTasks ? (
+                              <>
+                                <Loader2 className="w-3 h-3 animate-spin" />
+                                Creating...
+                              </>
+                            ) : (
+                              <>
+                                <Plus className="w-3 h-3" />
+                                Apply Tasks
+                              </>
+                            )}
+                          </button>
                         )}
-                      >
-                        {copied ? (
-                          <>
-                            <Check className="w-3 h-3 text-emerald-500 dark:text-emerald-400" />
-                            <span className="text-emerald-500 dark:text-emerald-400">Copied!</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-3 h-3" />
-                            Copy
-                          </>
-                        )}
-                      </button>
+                        <button
+                          onClick={handleCopy}
+                          className={cn(
+                            "flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs",
+                            "text-muted-foreground hover:text-foreground",
+                            "hover:bg-muted transition-all duration-200"
+                          )}
+                        >
+                          {copied ? (
+                            <>
+                              <Check className="w-3 h-3 text-emerald-500 dark:text-emerald-400" />
+                              <span className="text-emerald-500 dark:text-emerald-400">Copied!</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3 h-3" />
+                              Copy
+                            </>
+                          )}
+                        </button>
+                      </div>
                     </div>
                     <div className={cn(
                       "p-4 rounded-xl",
                       "bg-muted/30 border border-border/50"
                     )}>
-                      <pre className="whitespace-pre-wrap text-sm font-mono text-foreground/80 leading-relaxed">
-                        {result}
-                      </pre>
+                      {/* Show parsed tasks preview for generate-tasks */}
+                      {selectedAction === "generate-tasks" && parsedTasks.length > 0 ? (
+                        <div className="space-y-2">
+                          {parsedTasks.map((task, index) => (
+                            <div 
+                              key={index}
+                              className="flex items-center gap-2 text-sm text-foreground/80"
+                            >
+                              <ListChecks className="w-4 h-4 text-primary shrink-0" />
+                              <span>{task}</span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <pre className="whitespace-pre-wrap text-sm font-mono text-foreground/80 leading-relaxed">
+                          {result}
+                        </pre>
+                      )}
                     </div>
                   </motion.div>
                 )}

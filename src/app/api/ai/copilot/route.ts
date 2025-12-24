@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { rateLimit, RATE_LIMIT_CONFIGS } from "@/lib/utils/rate-limit";
 
 // AI action types
 type AIAction =
@@ -39,6 +40,12 @@ export async function POST(request: NextRequest) {
       { error: "Unauthorized" },
       { status: 401 }
     );
+  }
+
+  // Apply rate limiting (AI endpoints are more expensive)
+  const rateLimitResponse = rateLimit(request, RATE_LIMIT_CONFIGS.ai, user.id);
+  if (rateLimitResponse) {
+    return rateLimitResponse;
   }
 
   try {

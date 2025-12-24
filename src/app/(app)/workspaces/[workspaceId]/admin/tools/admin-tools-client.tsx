@@ -77,6 +77,15 @@ export function AdminToolsClient({ workspaceId, tools: initialTools, categories 
   const [formColor, setFormColor] = useState("cyan");
   const [formDescription, setFormDescription] = useState("");
   const [formSignalKey, setFormSignalKey] = useState("");
+  const [formTargetRoles, setFormTargetRoles] = useState<string[]>([]);
+
+  // Role options for visibility
+  const roleOptions = [
+    { value: "owner", label: "Owners" },
+    { value: "admin", label: "Admins" },
+    { value: "member", label: "Members" },
+    { value: "viewer", label: "Viewers" },
+  ];
 
   // Grouped tools by category
   const groupedTools = tools.reduce((acc, tool) => {
@@ -103,6 +112,13 @@ export function AdminToolsClient({ workspaceId, tools: initialTools, categories 
     setFormColor("cyan");
     setFormDescription("");
     setFormSignalKey("");
+    setFormTargetRoles([]);
+  };
+
+  const handleRoleToggle = (role: string) => {
+    setFormTargetRoles((prev) =>
+      prev.includes(role) ? prev.filter((r) => r !== role) : [...prev, role]
+    );
   };
 
   const openEditTool = (tool: OrbitTool) => {
@@ -114,6 +130,7 @@ export function AdminToolsClient({ workspaceId, tools: initialTools, categories 
     setFormColor(tool.color || "cyan");
     setFormDescription(tool.description || "");
     setFormSignalKey(tool.signal_key || "");
+    setFormTargetRoles(tool.target_roles || []);
     setEditingTool(tool);
   };
 
@@ -130,6 +147,7 @@ export function AdminToolsClient({ workspaceId, tools: initialTools, categories 
         color: formColor,
         description: formDescription || undefined,
         signal_key: formSignalKey || undefined,
+        target_roles: formTargetRoles.length > 0 ? formTargetRoles : undefined,
       });
 
       if (result.success && result.tool) {
@@ -152,12 +170,13 @@ export function AdminToolsClient({ workspaceId, tools: initialTools, categories 
         color: formColor,
         description: formDescription || undefined,
         signal_key: formSignalKey || undefined,
+        target_roles: formTargetRoles.length > 0 ? formTargetRoles : undefined,
       });
 
       if (result.success) {
         setTools(prev => prev.map(t => 
           t.id === editingTool.id 
-            ? { ...t, name: formName, default_url: formUrl, category: formCategory, emoji: formEmoji, color: formColor, description: formDescription, signal_key: formSignalKey }
+            ? { ...t, name: formName, default_url: formUrl, category: formCategory, emoji: formEmoji, color: formColor, description: formDescription, signal_key: formSignalKey, target_roles: formTargetRoles.length > 0 ? formTargetRoles : null }
             : t
         ));
         setEditingTool(null);
@@ -407,6 +426,43 @@ export function AdminToolsClient({ workspaceId, tools: initialTools, categories 
                 placeholder="Brief description..."
                 className="orbit-input"
               />
+            </div>
+
+            {/* Role-based visibility */}
+            <div className="space-y-3 p-4 rounded-xl border border-white/5 bg-white/[0.02]">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-amber-400" />
+                <Label className="text-amber-400">Visibility (Role-based)</Label>
+              </div>
+              <p className="text-xs text-slate-500">
+                Leave empty to show to everyone, or select specific roles who can see this tool.
+              </p>
+              <div className="flex flex-wrap gap-3">
+                {roleOptions.map((role) => (
+                  <label
+                    key={role.value}
+                    className="flex items-center gap-2 cursor-pointer"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={formTargetRoles.includes(role.value)}
+                      onChange={() => handleRoleToggle(role.value)}
+                      className="w-4 h-4 rounded border-slate-600 bg-slate-800 text-cyan-500 focus:ring-cyan-500/20"
+                    />
+                    <span className="text-sm text-slate-300">{role.label}</span>
+                  </label>
+                ))}
+              </div>
+              {formTargetRoles.length > 0 && (
+                <div className="flex items-center gap-1 text-xs text-slate-400 mt-2">
+                  <span>Visible to:</span>
+                  {formTargetRoles.map((role) => (
+                    <span key={role} className="px-2 py-0.5 rounded-full bg-white/5 text-slate-300">
+                      {roleOptions.find((r) => r.value === role)?.label}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 

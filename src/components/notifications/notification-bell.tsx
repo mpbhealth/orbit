@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Bell } from "lucide-react";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { Bell, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -21,6 +21,8 @@ export function NotificationBell() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [open, setOpen] = useState(false);
+  const [hasNewNotification, setHasNewNotification] = useState(false);
+  const newNotificationTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Fetch notifications
   useEffect(() => {
@@ -56,12 +58,24 @@ export function NotificationBell() {
         (payload) => {
           setNotifications((prev) => [payload.new as Notification, ...prev].slice(0, 10));
           setUnreadCount((prev) => prev + 1);
+          
+          // Trigger pulse animation for new notification
+          setHasNewNotification(true);
+          if (newNotificationTimeoutRef.current) {
+            clearTimeout(newNotificationTimeoutRef.current);
+          }
+          newNotificationTimeoutRef.current = setTimeout(() => {
+            setHasNewNotification(false);
+          }, 3000);
         }
       )
       .subscribe();
 
     return () => {
       supabase.removeChannel(channel);
+      if (newNotificationTimeoutRef.current) {
+        clearTimeout(newNotificationTimeoutRef.current);
+      }
     };
   }, [user, supabase]);
 
@@ -116,12 +130,29 @@ export function NotificationBell() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative">
-          <Bell className="h-5 w-5" />
+        <Button 
+          variant="ghost" 
+          size="icon" 
+          className={cn(
+            "relative",
+            hasNewNotification && "animate-pulse"
+          )}
+        >
+          <Bell className={cn(
+            "h-5 w-5 transition-all",
+            hasNewNotification && "text-primary"
+          )} />
           {unreadCount > 0 && (
-            <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] font-medium text-primary-foreground">
+            <span className={cn(
+              "absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] font-medium text-primary-foreground transition-transform",
+              hasNewNotification && "animate-bounce"
+            )}>
               {unreadCount > 9 ? "9+" : unreadCount}
             </span>
+          )}
+          {/* New notification glow effect */}
+          {hasNewNotification && (
+            <span className="absolute inset-0 -z-10 rounded-md bg-primary/20 blur-md animate-pulse" />
           )}
         </Button>
       </PopoverTrigger>

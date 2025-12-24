@@ -100,6 +100,12 @@ export function CommandDock() {
 
   const activeAction = getActiveAction();
 
+  // Extract board ID and group ID from URL for AI context
+  const boardContextMatch = pathname.match(/\/boards\/([^/]+)/);
+  const currentBoardId = boardContextMatch ? boardContextMatch[1] : undefined;
+  // Note: groupId would typically come from board state, not URL
+  // For now, we'll pass undefined and let the user select in the panel
+
   // Handle keyboard shortcuts (desktop only)
   useEffect(() => {
     if (isMobile) return;
@@ -282,7 +288,10 @@ export function CommandDock() {
                 <FocusModePanel onClose={() => setActivePanel(null)} />
               )}
               {activePanel === "ai-copilot" && (
-                <AICopilotPanel onClose={() => setActivePanel(null)} />
+                <AICopilotPanel 
+                  onClose={() => setActivePanel(null)} 
+                  boardId={currentBoardId}
+                />
               )}
             </motion.div>
           )}
@@ -402,7 +411,10 @@ export function CommandDock() {
                 <FocusModePanel onClose={() => setActivePanel(null)} />
               )}
               {activePanel === "ai-copilot" && (
-                <AICopilotPanel onClose={() => setActivePanel(null)} />
+                <AICopilotPanel 
+                  onClose={() => setActivePanel(null)} 
+                  boardId={currentBoardId}
+                />
               )}
             </motion.div>
           )}
