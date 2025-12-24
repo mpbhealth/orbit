@@ -1,0 +1,15 @@
+# MPB Orbit - Netlify Configuration
+
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  # Ensure devDependencies are installed for build
+  NPM_FLAGS = "--include=dev"
+  NODE_VERSION = "20"
+
+# Next.js plugin
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
+
