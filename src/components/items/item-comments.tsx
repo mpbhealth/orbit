@@ -76,6 +76,7 @@ export function ItemComments({
           id: user?.id || "",
           full_name: user?.user_metadata?.full_name || "You",
           avatar_url: user?.user_metadata?.avatar_url || null,
+          is_super_admin: false,
           created_at: new Date().toISOString(),
         },
       });
