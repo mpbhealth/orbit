@@ -39,13 +39,26 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   // Define public routes that don't require authentication
-  const publicRoutes = ["/login", "/signup", "/auth/callback"];
+  const publicRoutes = ["/login", "/signup", "/auth/callback", "/forms"];
   const isPublicRoute = publicRoutes.some((route) =>
     request.nextUrl.pathname.startsWith(route)
   );
 
-  // Redirect unauthenticated users to login
-  if (!user && !isPublicRoute && !request.nextUrl.pathname.startsWith("/api")) {
+  // Define static files that should never be redirected (PWA, icons, etc.)
+  const staticFilePatterns = [
+    /^\/sw\.js$/,
+    /^\/workbox-.*\.js$/,
+    /^\/swe-worker-.*\.js$/,
+    /^\/manifest\.json$/,
+    /^\/favicon\.(ico|png)$/,
+    /^\/icons\//,
+  ];
+  const isStaticFile = staticFilePatterns.some((pattern) =>
+    pattern.test(request.nextUrl.pathname)
+  );
+
+  // Redirect unauthenticated users to login (skip API and static files)
+  if (!user && !isPublicRoute && !isStaticFile && !request.nextUrl.pathname.startsWith("/api")) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.searchParams.set("redirect", request.nextUrl.pathname);
