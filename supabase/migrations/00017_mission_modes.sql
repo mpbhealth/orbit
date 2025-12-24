@@ -214,3 +214,4 @@ GRANT EXECUTE ON FUNCTION end_mission_mode(UUID) TO authenticated;
 GRANT EXECUTE ON FUNCTION get_mission_mode_stats(UUID) TO authenticated;
 
 
+
