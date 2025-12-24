@@ -5,7 +5,8 @@ import { useFormStatus } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, Mail, Lock, User, ArrowRight, Sparkles } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Loader2, Mail, Lock, User, ArrowRight, Sparkles, Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { login, signup, type AuthResult } from "@/lib/actions/auth";
 
@@ -118,6 +119,102 @@ function PremiumInput({
           ${hasValue ? 'border-white/20' : ''}
         `}
       />
+      
+      {/* Glow effect on focus */}
+      <div className={`
+        absolute inset-0 rounded-xl pointer-events-none
+        transition-opacity duration-300
+        ${focused ? 'opacity-100' : 'opacity-0'}
+      `}
+        style={{
+          boxShadow: '0 0 20px rgba(34, 211, 238, 0.1)',
+        }}
+      />
+    </div>
+  );
+}
+
+/**
+ * Password Input with visibility toggle
+ */
+function PasswordInput({
+  id,
+  name,
+  placeholder,
+  required = true,
+  minLength,
+  autoComplete,
+}: {
+  id: string;
+  name: string;
+  placeholder: string;
+  required?: boolean;
+  minLength?: number;
+  autoComplete?: string;
+}) {
+  const [focused, setFocused] = useState(false);
+  const [hasValue, setHasValue] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+
+  return (
+    <div className="relative group">
+      {/* Lock Icon */}
+      <div className={`
+        absolute left-4 top-1/2 -translate-y-1/2 z-10
+        transition-colors duration-300
+        ${focused ? 'text-cyan-400' : 'text-slate-500'}
+      `}>
+        <Lock className="h-4 w-4" />
+      </div>
+      
+      {/* Input */}
+      <Input
+        id={id}
+        name={name}
+        type={showPassword ? "text" : "password"}
+        placeholder={placeholder}
+        required={required}
+        minLength={minLength}
+        autoComplete={autoComplete}
+        onFocus={() => setFocused(true)}
+        onBlur={(e) => {
+          setFocused(false);
+          setHasValue(e.target.value.length > 0);
+        }}
+        onChange={(e) => setHasValue(e.target.value.length > 0)}
+        className={`
+          h-12 pl-11 pr-12
+          bg-white/[0.03] backdrop-blur-sm
+          border-white/10 hover:border-white/20
+          text-white placeholder:text-slate-500
+          rounded-xl
+          transition-all duration-300
+          focus:bg-white/[0.05] focus:border-cyan-500/50
+          focus:ring-2 focus:ring-cyan-500/20 focus:ring-offset-0
+          ${hasValue ? 'border-white/20' : ''}
+        `}
+      />
+      
+      {/* Eye toggle button */}
+      <button
+        type="button"
+        onClick={() => setShowPassword(!showPassword)}
+        className={`
+          absolute right-4 top-1/2 -translate-y-1/2 z-10
+          p-1 rounded-lg
+          transition-all duration-200
+          hover:bg-white/10
+          ${focused ? 'text-cyan-400' : 'text-slate-500'}
+          hover:text-cyan-300
+        `}
+        aria-label={showPassword ? "Hide password" : "Show password"}
+      >
+        {showPassword ? (
+          <EyeOff className="h-4 w-4" />
+        ) : (
+          <Eye className="h-4 w-4" />
+        )}
+      </button>
       
       {/* Glow effect on focus */}
       <div className={`
@@ -254,16 +351,35 @@ export function AuthForm({ mode }: AuthFormProps) {
                     </Link>
                   )}
                 </div>
-                <PremiumInput
+                <PasswordInput
                   id="password"
                   name="password"
-                  type="password"
                   placeholder={mode === "login" ? "••••••••" : "Min 8 characters"}
-                  icon={Lock}
                   minLength={mode === "login" ? 6 : 8}
                   autoComplete={mode === "login" ? "current-password" : "new-password"}
                 />
               </div>
+
+              {/* Remember me checkbox - login only */}
+              {mode === "login" && (
+                <div className="flex items-center space-x-3 pt-1">
+                  <Checkbox 
+                    id="rememberMe" 
+                    name="rememberMe"
+                    className="
+                      h-4 w-4 rounded border-white/20
+                      data-[state=checked]:bg-cyan-500 data-[state=checked]:border-cyan-500
+                      focus-visible:ring-cyan-500/20
+                    "
+                  />
+                  <Label 
+                    htmlFor="rememberMe" 
+                    className="text-sm text-slate-400 cursor-pointer hover:text-slate-300 transition-colors"
+                  >
+                    Remember me for 30 days
+                  </Label>
+                </div>
+              )}
             </div>
 
             {/* Error message */}
