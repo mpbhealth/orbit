@@ -176,7 +176,7 @@ export function AdminToolsClient({ workspaceId, tools: initialTools, categories 
       if (result.success) {
         setTools(prev => prev.map(t => 
           t.id === editingTool.id 
-            ? { ...t, name: formName, default_url: formUrl, category: formCategory, emoji: formEmoji, color: formColor, description: formDescription, signal_key: formSignalKey, target_roles: formTargetRoles.length > 0 ? formTargetRoles : null }
+            ? { ...t, name: formName, default_url: formUrl, category: formCategory, emoji: formEmoji, color: formColor, description: formDescription, signal_key: formSignalKey, target_roles: formTargetRoles }
             : t
         ));
         setEditingTool(null);
