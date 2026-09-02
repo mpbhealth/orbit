@@ -111,6 +111,7 @@ export function AutomationsClient({
               ? "Create your first automation to save time on repetitive tasks."
               : "No automations have been created for this workspace yet."
           }
+          learnHref="/learn/automations.builder"
           action={
             canManage
               ? {

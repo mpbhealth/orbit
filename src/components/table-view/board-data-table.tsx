@@ -12,6 +12,7 @@ import { TableRow } from "./table-row";
 import { ColumnHeader } from "./column-header";
 import { AddColumnDialog } from "./add-column-dialog";
 import { BulkActionToolbar } from "./bulk-action-toolbar";
+import { ItemDrawer } from "@/components/items/item-drawer";
 import { createItem } from "@/lib/actions/items";
 import { canEditItems } from "@/lib/utils/permissions";
 import { cn } from "@/lib/utils/cn";
@@ -53,9 +54,15 @@ export function BoardDataTable({
   const [newItemName, setNewItemName] = useState<Record<string, string>>({});
   const [isAddingItem, setIsAddingItem] = useState<Record<string, boolean>>({});
   const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set());
+  const [openItemId, setOpenItemId] = useState<string | null>(null);
   const parentRef = useRef<HTMLDivElement>(null);
 
   const canEdit = canEditItems(workspaceRole);
+  const openItem =
+    items.find((item) => item.id === openItemId) ??
+    Object.values(subitemsByParent)
+      .flat()
+      .find((item) => item.id === openItemId);
 
   const toggleItemSelection = useCallback((itemId: string) => {
     setSelectedItems((prev) => {
@@ -237,6 +244,7 @@ export function BoardDataTable({
               columns={columns}
               members={members}
               canEdit={canEdit}
+              onItemClick={setOpenItemId}
               isExpanded={row.isExpanded}
               hasSubitems={hasSubitems}
               onToggleExpand={hasSubitems ? () => toggleItemExpanded(row.item.id) : undefined}
@@ -254,6 +262,7 @@ export function BoardDataTable({
               columns={columns}
               members={members}
               canEdit={canEdit}
+              onItemClick={setOpenItemId}
               isSubitem
             />
           </div>
@@ -262,7 +271,8 @@ export function BoardDataTable({
       case 'add-item':
         return (
           <div 
-            key={`add-${row.groupId}`} 
+            key={`add-${row.groupId}`}
+            data-tour="board-add-item"
             className="flex border-b bg-muted/5 hover:bg-muted/10 transition-colors"
             style={style}
           >
@@ -416,6 +426,17 @@ export function BoardDataTable({
           members={members}
           groups={board.groups}
           onActionComplete={handleBulkActionComplete}
+        />
+      )}
+
+      {openItem && (
+        <ItemDrawer
+          item={openItem}
+          columns={board.columns}
+          members={members}
+          workspaceId={board.workspace_id}
+          onClose={() => setOpenItemId(null)}
+          canEdit={canEdit}
         />
       )}
     </div>

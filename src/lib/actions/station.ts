@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient, getUser } from "@/lib/supabase/server";
+import { markOnboardingComplete } from "@/lib/actions/help";
 import { 
   UserStation, 
   QuicklinkGalaxy, 
@@ -19,43 +20,23 @@ import {
 // ============================================================================
 
 /**
- * Get or create user station for a workspace
+ * Read the user's station for a workspace. Does not create one —
+ * first-run setup goes through /onboarding + createStationFromTemplate.
  */
-export async function getOrCreateStation(workspaceId: string): Promise<UserStation | null> {
+export async function getStation(workspaceId: string): Promise<UserStation | null> {
   const user = await getUser();
   if (!user) return null;
 
   const supabase = await createClient();
 
-  // Check if station exists
   const { data: existingStation } = await supabase
     .from("user_stations")
     .select("*")
     .eq("user_id", user.id)
     .eq("workspace_id", workspaceId)
-    .single();
+    .maybeSingle();
 
-  if (existingStation) {
-    return existingStation as unknown as UserStation;
-  }
-
-  // Create new station
-  const { data: newStation, error: createError } = await supabase
-    .from("user_stations")
-    .insert({
-      user_id: user.id,
-      workspace_id: workspaceId,
-      role_template: "custom",
-    })
-    .select()
-    .single();
-
-  if (createError) {
-    console.error("Error creating station:", createError);
-    return null;
-  }
-
-  return newStation as unknown as UserStation;
+  return (existingStation as unknown as UserStation) ?? null;
 }
 
 /**
@@ -113,6 +94,7 @@ export async function applyRoleTemplate(
     return { success: false, error: error.message };
   }
 
+  await markOnboardingComplete();
   revalidatePath("/");
   return { success: true };
 }
@@ -945,6 +927,8 @@ export async function createStationFromTemplate(
         });
     }
   }
+
+  await markOnboardingComplete();
 
   revalidatePath("/");
   return { success: true, station: station as unknown as UserStation };

@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import type { ActionResult } from "./workspaces";
 import type { Json } from "@/types/database.types";
+import { requireWorkspaceMember } from "@/lib/auth/tenant";
 
 export type WidgetType = 
   | "items_by_status" 
@@ -23,7 +24,32 @@ export type WidgetSize = "small" | "medium" | "large";
 export async function deleteWidgetAction(widgetId: string): Promise<ActionResult> {
   const supabase = await createClient();
 
-  const { error } = await supabase
+  const { data: widget } = await supabase
+    .from("dashboard_widgets")
+    .select("id, dashboard_id")
+    .eq("id", widgetId)
+    .maybeSingle();
+
+  if (!widget) {
+    return { success: false, error: "Widget not found" };
+  }
+
+  const { data: dashboard } = await supabase
+    .from("dashboards")
+    .select("workspace_id")
+    .eq("id", widget.dashboard_id)
+    .maybeSingle();
+
+  if (!dashboard) {
+    return { success: false, error: "Dashboard not found" };
+  }
+
+  const access = await requireWorkspaceMember(dashboard.workspace_id);
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
+
+  const { error } = await access.supabase
     .from("dashboard_widgets")
     .delete()
     .eq("id", widgetId);
@@ -47,8 +73,23 @@ export async function addWidgetAction(
 ): Promise<ActionResult<{ id: string }>> {
   const supabase = await createClient();
 
+  const { data: dashboard } = await supabase
+    .from("dashboards")
+    .select("workspace_id")
+    .eq("id", dashboardId)
+    .maybeSingle();
+
+  if (!dashboard) {
+    return { success: false, error: "Dashboard not found" };
+  }
+
+  const access = await requireWorkspaceMember(dashboard.workspace_id);
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
+
   // Get the current max position
-  const { data: existingWidgets } = await supabase
+  const { data: existingWidgets } = await access.supabase
     .from("dashboard_widgets")
     .select("position")
     .eq("dashboard_id", dashboardId)
@@ -59,7 +100,7 @@ export async function addWidgetAction(
     ? existingWidgets[0].position + 1 
     : 0;
 
-  const { data, error } = await supabase
+  const { data, error } = await access.supabase
     .from("dashboard_widgets")
     .insert({
       dashboard_id: dashboardId,
@@ -86,7 +127,11 @@ export async function getItemsByStatusAction(
   workspaceId: string,
   boardId?: string
 ): Promise<Array<{ status: string; count: number }>> {
-  const supabase = await createClient();
+  const access = await requireWorkspaceMember(workspaceId);
+  if (!access.ok) {
+    return [];
+  }
+  const supabase = access.supabase;
 
   // Get all boards in workspace
   let boardIds: string[] = [];

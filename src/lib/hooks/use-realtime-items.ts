@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useSupabaseClient } from "@/providers/supabase-provider";
 import type { ItemWithCells } from "@/types/app.types";
+import type { Json } from "@/types/database.types";
 
 interface UseRealtimeItemsOptions {
   /** Board ID to subscribe to */
@@ -41,7 +42,7 @@ export function useRealtimeItems({
         {
           event: "INSERT",
           schema: "public",
-          table: "items",
+          table: "board_items",
           filter: `board_id=eq.${boardId}`,
         },
         async (payload) => {
@@ -49,7 +50,7 @@ export function useRealtimeItems({
           
           // Fetch the complete item with cells
           const { data: newItem } = await supabase
-            .from("items")
+            .from("board_items")
             .select(`
               *,
               item_cells(*)
@@ -72,7 +73,7 @@ export function useRealtimeItems({
         {
           event: "UPDATE",
           schema: "public",
-          table: "items",
+          table: "board_items",
           filter: `board_id=eq.${boardId}`,
         },
         (payload) => {
@@ -94,7 +95,7 @@ export function useRealtimeItems({
         {
           event: "DELETE",
           schema: "public",
-          table: "items",
+          table: "board_items",
           filter: `board_id=eq.${boardId}`,
         },
         (payload) => {
@@ -152,7 +153,7 @@ export function useRealtimeItems({
                 [cell.column_id as string]: {
                   item_id: cell.item_id as string,
                   column_id: cell.column_id as string,
-                  value: cell.value,
+                  value: cell.value as Json,
                   updated_at: cell.updated_at as string,
                   updated_by: cell.updated_by as string,
                   version: cell.version as number,
@@ -196,31 +197,20 @@ export function useRealtimeItems({
  * Transform raw item data to ItemWithCells format
  */
 function transformItemWithCells(rawItem: Record<string, unknown>): ItemWithCells {
-  const cells = (rawItem.item_cells as Array<Record<string, unknown>> || []).reduce(
-    (acc, cell) => {
-      acc[cell.column_id as string] = {
-        item_id: cell.item_id as string,
-        column_id: cell.column_id as string,
-        value: cell.value,
-        updated_at: cell.updated_at as string,
-        updated_by: cell.updated_by as string,
-        version: cell.version as number,
-      };
-      return acc;
-    },
-    {} as ItemWithCells["cells"]
-  );
+  const cells: ItemWithCells["cells"] = {};
+  for (const cell of (rawItem.item_cells as Array<Record<string, unknown>> | undefined) || []) {
+    cells[cell.column_id as string] = {
+      item_id: cell.item_id as string,
+      column_id: cell.column_id as string,
+      value: cell.value as Json,
+      updated_at: cell.updated_at as string,
+      updated_by: cell.updated_by as string,
+      version: cell.version as number,
+    };
+  }
 
   return {
-    id: rawItem.id as string,
-    board_id: rawItem.board_id as string,
-    group_id: rawItem.group_id as string,
-    name: rawItem.name as string,
-    position: rawItem.position as number,
-    parent_item_id: rawItem.parent_item_id as string | null,
-    created_at: rawItem.created_at as string,
-    created_by: rawItem.created_by as string,
-    deleted_at: rawItem.deleted_at as string | null,
+    ...(rawItem as unknown as ItemWithCells),
     cells,
     subitemCount: rawItem.subitem_count as number | undefined,
   };

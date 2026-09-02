@@ -18,6 +18,7 @@ import { useSupabaseClient } from "@/providers/supabase-provider";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/lib/hooks/use-toast";
 import { createItem } from "@/lib/actions/items";
+import { useHelpOptional } from "@/providers/help-provider";
 
 interface QuickAddDialogProps {
   onClose: () => void;
@@ -33,6 +34,7 @@ export function QuickAddDialog({ onClose }: QuickAddDialogProps) {
   const { currentWorkspace } = useWorkspace();
   const supabase = useSupabaseClient();
   const { toast } = useToast();
+  const help = useHelpOptional();
   
   const [itemName, setItemName] = useState("");
   const [selectedBoard, setSelectedBoard] = useState<Board | null>(null);
@@ -112,6 +114,7 @@ export function QuickAddDialog({ onClose }: QuickAddDialogProps) {
         title: "Item created",
         description: `"${itemName}" has been added to ${selectedBoard.name}`,
       });
+      void help?.updateChecklist("item", true);
       onClose();
     } else {
       toast({

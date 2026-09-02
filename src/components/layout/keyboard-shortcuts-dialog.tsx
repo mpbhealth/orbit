@@ -28,8 +28,13 @@ export function KeyboardShortcutsDialog() {
       }
     };
 
+    const openDialog = () => setOpen(true);
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    document.addEventListener("open-shortcuts-dialog", openDialog);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("open-shortcuts-dialog", openDialog);
+    };
   }, []);
 
   // Group shortcuts by category

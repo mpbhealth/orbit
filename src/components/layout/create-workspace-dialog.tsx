@@ -61,7 +61,7 @@ export function CreateWorkspaceDialog({
     onOpenChange(false);
     
     if (result.data?.id) {
-      router.push(`/workspaces/${result.data.id}/boards`);
+      router.push(`/workspaces/${result.data.id}/onboarding`);
     }
   };
 

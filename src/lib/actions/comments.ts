@@ -4,6 +4,8 @@ import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { ActionResult } from "./workspaces";
+import { requireItemAccess } from "@/lib/auth/tenant";
+import { dispatchWorkspaceEvent } from "@/lib/events/dispatch";
 
 const createCommentSchema = z.object({
   itemId: z.string().uuid(),
@@ -14,16 +16,6 @@ const createCommentSchema = z.object({
  * Create a new comment on an item
  */
 export async function createComment(formData: FormData): Promise<ActionResult<{ id: string }>> {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { success: false, error: "Not authenticated" };
-  }
-
   const result = createCommentSchema.safeParse({
     itemId: formData.get("itemId"),
     body: formData.get("body"),
@@ -34,6 +26,11 @@ export async function createComment(formData: FormData): Promise<ActionResult<{ 
   }
 
   const { itemId, body } = result.data;
+  const access = await requireItemAccess(itemId);
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
+  const { supabase, user } = access;
 
   const { data, error } = await supabase
     .from("item_comments")
@@ -56,6 +53,13 @@ export async function createComment(formData: FormData): Promise<ActionResult<{ 
   }
 
   revalidatePath("/", "layout");
+  void dispatchWorkspaceEvent({
+    type: "comment_added",
+    workspaceId: access.workspaceId,
+    boardId: access.boardId,
+    itemId,
+    userId: user.id,
+  });
   return { success: true, data: { id: data.id } };
 }
 
@@ -66,13 +70,27 @@ export async function updateComment(
   commentId: string,
   body: string
 ): Promise<ActionResult> {
-  const supabase = await createClient();
-
   if (!body.trim()) {
     return { success: false, error: "Comment cannot be empty" };
   }
 
-  const { error } = await supabase
+  const supabase = await createClient();
+  const { data: comment } = await supabase
+    .from("item_comments")
+    .select("item_id")
+    .eq("id", commentId)
+    .maybeSingle();
+
+  if (!comment) {
+    return { success: false, error: "Forbidden" };
+  }
+
+  const access = await requireItemAccess(comment.item_id);
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
+
+  const { error } = await access.supabase
     .from("item_comments")
     .update({ body })
     .eq("id", commentId);
@@ -90,8 +108,22 @@ export async function updateComment(
  */
 export async function deleteComment(commentId: string): Promise<ActionResult> {
   const supabase = await createClient();
+  const { data: comment } = await supabase
+    .from("item_comments")
+    .select("item_id")
+    .eq("id", commentId)
+    .maybeSingle();
 
-  const { error } = await supabase
+  if (!comment) {
+    return { success: false, error: "Forbidden" };
+  }
+
+  const access = await requireItemAccess(comment.item_id);
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
+
+  const { error } = await access.supabase
     .from("item_comments")
     .delete()
     .eq("id", commentId);

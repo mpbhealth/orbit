@@ -48,6 +48,12 @@ test.describe("Authentication", () => {
     await expect(page.getByRole("heading", { name: /create your account/i })).toBeVisible();
     await expect(page.getByLabel(/full name/i)).toBeVisible();
   });
+
+  test("should show forgot password page", async ({ page }) => {
+    await page.goto(`${BASE_URL}/forgot-password`);
+    await expect(page.getByRole("heading", { name: /reset your password/i })).toBeVisible();
+    await expect(page.getByLabel(/email/i)).toBeVisible();
+  });
 });
 
 test.describe("Boards", () => {
@@ -93,7 +99,9 @@ test.describe("Boards", () => {
     // Press Enter or click Add
     await addItemInput.press("Enter");
     
-    // Wait for item to appear
+    await expect(page.getByText("Test Item from Playwright")).toBeVisible();
+
+    await page.reload();
     await expect(page.getByText("Test Item from Playwright")).toBeVisible();
   });
 

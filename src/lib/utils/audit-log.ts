@@ -4,7 +4,7 @@
  * Stores logs in Supabase audit_logs table (create migration if needed)
  */
 
-import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 export type AuditAction =
   | "workspace.create"
@@ -59,36 +59,22 @@ export interface AuditLogEntry {
  */
 export async function logAuditAction(entry: AuditLogEntry): Promise<void> {
   const timestamp = new Date().toISOString();
+  const supabase = await createClient();
 
-  // Always log to console for debugging/development
-  console.log(
-    `[AUDIT] ${timestamp} | ${entry.action} | user:${entry.user_id} | entity:${entry.entity_type}:${entry.entity_id || "N/A"}`
-  );
+  const { error } = await supabase.from("audit_logs").insert({
+    action: entry.action,
+    user_id: entry.user_id,
+    workspace_id: entry.workspace_id,
+    entity_type: entry.entity_type,
+    entity_id: entry.entity_id,
+    metadata: (entry.metadata ?? {}) as never,
+    ip_address: entry.ip_address,
+    user_agent: entry.user_agent,
+    created_at: timestamp,
+  });
 
-  try {
-    const supabase = await createAdminClient();
-
-    // Try to insert into audit_logs table
-    // Table may not exist in all environments, so we catch errors gracefully
-    const { error } = await supabase.from("audit_logs").insert({
-      action: entry.action,
-      user_id: entry.user_id,
-      workspace_id: entry.workspace_id,
-      entity_type: entry.entity_type,
-      entity_id: entry.entity_id,
-      metadata: entry.metadata,
-      ip_address: entry.ip_address,
-      user_agent: entry.user_agent,
-      created_at: timestamp,
-    });
-
-    if (error) {
-      // Table doesn't exist or other error - log but don't throw
-      console.warn("[AUDIT] Failed to write to database:", error.message);
-    }
-  } catch (error) {
-    // Supabase client creation failed - log but don't throw
-    console.warn("[AUDIT] Database logging unavailable:", error);
+  if (error) {
+    throw new Error(`Failed to write audit log: ${error.message}`);
   }
 }
 

@@ -51,6 +51,7 @@ export default async function RecycleBinPage(props: RecycleBinPageProps) {
             icon={<Trash2 />}
             title="Recycle bin is empty"
             description="Deleted boards will appear here so you can restore them."
+            learnHref="/learn/boards.table"
           />
         ) : (
           <RecycleBinList

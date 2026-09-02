@@ -39,7 +39,14 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const pathname = request.nextUrl.pathname;
-  const publicPrefixes = ["/login", "/signup", "/auth/callback", "/forms"];
+  const publicPrefixes = [
+    "/login",
+    "/signup",
+    "/forgot-password",
+    "/auth/callback",
+    "/auth/update-password",
+    "/forms",
+  ];
   const isExactPublic = pathname === "/";
   const isPublicRoute =
     isExactPublic || publicPrefixes.some((route) => pathname.startsWith(route));

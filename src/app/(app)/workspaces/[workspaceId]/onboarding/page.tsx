@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
-import { hasStation, getRoleTemplates, createStationFromTemplate } from "@/lib/actions/station";
+import { hasStation, getRoleTemplates } from "@/lib/actions/station";
 import { OnboardingClient } from "./onboarding-client";
 
 interface PageProps {

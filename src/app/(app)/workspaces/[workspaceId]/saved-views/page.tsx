@@ -30,7 +30,7 @@ export default async function SavedViewsPage(props: SavedViewsPageProps) {
           { label: "Saved Views" },
         ]}
       />
-      <div className="flex-1 overflow-auto p-6">
+      <div className="flex-1 overflow-auto p-6" data-tour="saved-views">
         <div className="mb-6">
           <h1 className="text-2xl font-bold">Saved Views</h1>
           <p className="text-muted-foreground">
@@ -43,6 +43,7 @@ export default async function SavedViewsPage(props: SavedViewsPageProps) {
             icon={<Eye />}
             title="No saved views yet"
             description="Open a board, set filters or sorts, then choose Save Current View."
+            learnHref="/learn/boards.views"
           />
         ) : (
           <div className="space-y-2 max-w-3xl">

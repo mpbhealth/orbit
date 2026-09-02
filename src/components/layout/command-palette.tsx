@@ -3,7 +3,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Command,
   CommandDialog,
   CommandEmpty,
   CommandGroup,
@@ -18,11 +17,9 @@ import {
   FileText,
   Settings,
   LayoutDashboard,
-  User,
   Moon,
   Sun,
   Plus,
-  Search,
   Zap,
   Clock,
   Rocket,
@@ -31,7 +28,12 @@ import {
   ExternalLink,
   Briefcase,
   Globe,
+  BookOpen,
+  Keyboard,
+  GraduationCap,
 } from "lucide-react";
+import { canAccessLesson, searchLessons } from "@/lib/learn/catalog";
+import { useHelpOptional } from "@/providers/help-provider";
 import { useSupabaseClient, useUser } from "@/providers/supabase-provider";
 import { useTheme } from "next-themes";
 import { useWorkspace } from "@/providers/workspace-provider";
@@ -61,6 +63,13 @@ export function CommandPalette() {
   const { user } = useUser();
   const { theme, setTheme } = useTheme();
   const { currentWorkspace } = useWorkspace();
+  const help = useHelpOptional();
+  const lessonResults =
+    query.length >= 2
+      ? searchLessons(query)
+          .filter((lesson) => canAccessLesson(lesson, currentWorkspace?.role))
+          .slice(0, 6)
+      : [];
 
   // Handle keyboard shortcut
   useEffect(() => {
@@ -277,6 +286,26 @@ export function CommandPalette() {
           </CommandGroup>
         )}
 
+        {lessonResults.length > 0 && (
+          <CommandGroup heading="Lessons">
+            {lessonResults.map((lesson) => (
+              <CommandItem
+                key={lesson.id}
+                onSelect={() => handleSelect(`/learn/${lesson.id}`)}
+                className="gap-2"
+              >
+                <BookOpen className="h-4 w-4 text-muted-foreground" />
+                <div className="flex-1">
+                  <span>{lesson.title}</span>
+                  <span className="ml-2 text-xs text-muted-foreground">
+                    {lesson.minutes} min
+                  </span>
+                </div>
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        )}
+
         {/* Quicklink Results */}
         {quicklinkResults.length > 0 && (
           <CommandGroup heading="Quicklinks">
@@ -403,6 +432,49 @@ export function CommandPalette() {
                 <Briefcase className="h-4 w-4" />
                 <span>Go to My Work</span>
                 <CommandShortcut>G W</CommandShortcut>
+              </CommandItem>
+              <CommandItem
+                onSelect={() => handleSelect("/learn")}
+                className="gap-2"
+              >
+                <BookOpen className="h-4 w-4" />
+                <span>Go to Learning Center</span>
+                <CommandShortcut>G H</CommandShortcut>
+              </CommandItem>
+            </CommandGroup>
+
+            <CommandSeparator />
+            <CommandGroup heading="Help & Learning">
+              <CommandItem
+                onSelect={() => handleSelect("/learn")}
+                className="gap-2"
+              >
+                <GraduationCap className="h-4 w-4" />
+                <span>Open Learning Center</span>
+              </CommandItem>
+              {currentWorkspace && (
+                <CommandItem
+                  onSelect={() => {
+                    setOpen(false);
+                    help?.startTour("welcome.station-dock");
+                    handleSelect(`/workspaces/${currentWorkspace.id}/station?tour=welcome.station-dock`);
+                  }}
+                  className="gap-2"
+                >
+                  <Rocket className="h-4 w-4" />
+                  <span>Replay Station tour</span>
+                </CommandItem>
+              )}
+              <CommandItem
+                onSelect={() => {
+                  setOpen(false);
+                  document.dispatchEvent(new CustomEvent("open-shortcuts-dialog"));
+                }}
+                className="gap-2"
+              >
+                <Keyboard className="h-4 w-4" />
+                <span>Keyboard shortcuts</span>
+                <CommandShortcut>⌘ /</CommandShortcut>
               </CommandItem>
             </CommandGroup>
 

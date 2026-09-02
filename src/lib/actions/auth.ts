@@ -145,6 +145,48 @@ export async function getCurrentProfile() {
 /**
  * Update the current user's profile
  */
+export async function requestPasswordReset(formData: FormData): Promise<AuthResult> {
+  const supabase = await createClient();
+  const email = String(formData.get("email") || "");
+  const parsed = z.string().email().safeParse(email);
+
+  if (!parsed.success) {
+    return { success: false, error: "Please enter a valid email address" };
+  }
+
+  const origin =
+    process.env.NEXT_PUBLIC_APP_URL ||
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    "https://orbit.aryx.pro";
+
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, {
+    redirectTo: `${origin}/auth/callback?next=/auth/update-password`,
+  });
+
+  if (error) {
+    return { success: false, error: error.message };
+  }
+
+  return { success: true };
+}
+
+export async function updatePassword(formData: FormData): Promise<AuthResult> {
+  const supabase = await createClient();
+  const password = String(formData.get("password") || "");
+
+  if (password.length < 8) {
+    return { success: false, error: "Password must be at least 8 characters" };
+  }
+
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    return { success: false, error: error.message };
+  }
+
+  revalidatePath("/", "layout");
+  return { success: true };
+}
+
 export async function updateProfile(formData: FormData): Promise<AuthResult> {
   const supabase = await createClient();
 

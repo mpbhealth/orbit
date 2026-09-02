@@ -1,0 +1,65 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { getTip } from "@/lib/learn/tips";
+import { useHelpOptional } from "@/providers/help-provider";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils/cn";
+
+export function FeatureTip({
+  tipId,
+  children,
+  className,
+  placement = "bottom",
+}: {
+  tipId: string;
+  children: React.ReactNode;
+  className?: string;
+  placement?: "bottom" | "top";
+}) {
+  const help = useHelpOptional();
+  const tip = getTip(tipId);
+  const [open, setOpen] = useState(true);
+
+  if (!help || !tip || help.isTipDismissed(tipId) || !open) {
+    return <>{children}</>;
+  }
+
+  return (
+    <div className={cn("relative", className)}>
+      {children}
+      <div
+        role="status"
+        className={cn(
+          "absolute z-30 w-64 rounded-xl border border-border bg-card p-3 shadow-lg",
+          "after:pointer-events-none after:absolute after:inset-0 after:rounded-xl after:ring-2 after:ring-primary/40 after:animate-pulse",
+          placement === "top" ? "bottom-full left-0 mb-2" : "left-0 top-full mt-2"
+        )}
+      >
+        <p className="text-sm font-semibold text-foreground">{tip.title}</p>
+        <p className="mt-1 text-xs text-muted-foreground leading-relaxed">{tip.body}</p>
+        <div className="mt-3 flex items-center justify-between gap-2">
+          {tip.learnHref ? (
+            <Link href={tip.learnHref} className="text-xs font-medium text-primary hover:underline">
+              Learn more
+            </Link>
+          ) : (
+            <span />
+          )}
+          <Button
+            size="sm"
+            variant="secondary"
+            className="h-7 text-xs"
+            onClick={() => {
+              setOpen(false);
+              void help.dismissTip(tipId);
+            }}
+          >
+            Got it
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

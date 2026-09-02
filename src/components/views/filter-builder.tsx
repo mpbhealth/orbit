@@ -123,7 +123,7 @@ export function FilterBuilder({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className="gap-2">
+        <Button variant="outline" size="sm" className="gap-2" data-tour="board-filters">
           <Filter className="h-4 w-4" />
           Filter
           {activeFiltersCount > 0 && (

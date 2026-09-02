@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import type { ActionResult } from "./workspaces";
 import type { AutomationTrigger, AutomationAction, AutomationCondition } from "@/lib/automations/types";
 import type { Json, AutomationRun } from "@/types/database.types";
+import { requireWorkspaceMember } from "@/lib/auth/tenant";
+import { auditServerAction } from "@/lib/utils/audit-log";
 
 /**
  * Create a new automation rule
@@ -17,15 +19,11 @@ export async function createAutomationAction(
   actions: AutomationAction[],
   conditions: AutomationCondition[] = []
 ): Promise<ActionResult<{ id: string }>> {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { success: false, error: "Not authenticated" };
+  const access = await requireWorkspaceMember(workspaceId);
+  if (!access.ok) {
+    return { success: false, error: access.error };
   }
+  const { supabase, user } = access;
 
   const { data, error } = await supabase
     .from("automation_rules")
@@ -46,6 +44,12 @@ export async function createAutomationAction(
   }
 
   revalidatePath("/", "layout");
+  await auditServerAction("automation.create", user.id, {
+    workspace_id: workspaceId,
+    entity_type: "automation",
+    entity_id: data.id,
+    metadata: { name },
+  });
   return { success: true, data: { id: data.id } };
 }
 
@@ -63,6 +67,20 @@ export async function updateAutomationAction(
   }
 ): Promise<ActionResult> {
   const supabase = await createClient();
+  const { data: rule } = await supabase
+    .from("automation_rules")
+    .select("workspace_id")
+    .eq("id", automationId)
+    .maybeSingle();
+
+  if (!rule) {
+    return { success: false, error: "Forbidden" };
+  }
+
+  const access = await requireWorkspaceMember(rule.workspace_id);
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
 
   const updateData: Record<string, unknown> = {};
   if (updates.name !== undefined) updateData.name = updates.name;
@@ -71,7 +89,7 @@ export async function updateAutomationAction(
   if (updates.actions !== undefined) updateData.actions = updates.actions;
   if (updates.conditions !== undefined) updateData.conditions = updates.conditions;
 
-  const { error } = await supabase
+  const { error } = await access.supabase
     .from("automation_rules")
     .update(updateData)
     .eq("id", automationId);
@@ -79,6 +97,12 @@ export async function updateAutomationAction(
   if (error) {
     return { success: false, error: error.message };
   }
+
+  await auditServerAction("automation.update", access.user.id, {
+    workspace_id: rule.workspace_id,
+    entity_type: "automation",
+    entity_id: automationId,
+  });
 
   revalidatePath("/", "layout");
   return { success: true };
@@ -91,8 +115,22 @@ export async function deleteAutomationAction(
   automationId: string
 ): Promise<ActionResult> {
   const supabase = await createClient();
+  const { data: rule } = await supabase
+    .from("automation_rules")
+    .select("workspace_id")
+    .eq("id", automationId)
+    .maybeSingle();
 
-  const { error } = await supabase
+  if (!rule) {
+    return { success: false, error: "Forbidden" };
+  }
+
+  const access = await requireWorkspaceMember(rule.workspace_id);
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
+
+  const { error } = await access.supabase
     .from("automation_rules")
     .delete()
     .eq("id", automationId);
@@ -100,6 +138,12 @@ export async function deleteAutomationAction(
   if (error) {
     return { success: false, error: error.message };
   }
+
+  await auditServerAction("automation.delete", access.user.id, {
+    workspace_id: rule.workspace_id,
+    entity_type: "automation",
+    entity_id: automationId,
+  });
 
   revalidatePath("/", "layout");
   return { success: true };
@@ -113,8 +157,18 @@ export async function getAutomationRunsAction(
   limit: number = 50
 ): Promise<AutomationRun[]> {
   const supabase = await createClient();
+  const { data: rule } = await supabase
+    .from("automation_rules")
+    .select("workspace_id")
+    .eq("id", ruleId)
+    .maybeSingle();
 
-  const { data, error } = await supabase
+  if (!rule) return [];
+
+  const access = await requireWorkspaceMember(rule.workspace_id);
+  if (!access.ok) return [];
+
+  const { data, error } = await access.supabase
     .from("automation_runs")
     .select("*")
     .eq("rule_id", ruleId)

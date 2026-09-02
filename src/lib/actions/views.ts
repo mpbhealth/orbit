@@ -5,16 +5,19 @@ import {
   createView,
   deleteView,
   getBoardViews,
+  getView,
   updateView,
   type ViewConfig,
 } from "@/lib/db/views";
-import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "./workspaces";
 import type { BoardView } from "@/types/database.types";
+import { requireBoardAccess, requireWorkspaceMember } from "@/lib/auth/tenant";
 
 export async function listBoardViewsAction(
   boardId: string
 ): Promise<BoardView[]> {
+  const access = await requireBoardAccess(boardId);
+  if (!access.ok) return [];
   return getBoardViews(boardId);
 }
 
@@ -27,6 +30,11 @@ export async function createViewAction(
   const trimmed = name.trim();
   if (!trimmed || trimmed.length > 80) {
     return { success: false, error: "View name is required" };
+  }
+
+  const access = await requireBoardAccess(boardId);
+  if (!access.ok) {
+    return { success: false, error: access.error };
   }
 
   const result = await createView(boardId, trimmed, config, visibility);
@@ -46,6 +54,15 @@ export async function updateViewAction(
     visibility?: "private" | "shared";
   }
 ): Promise<ActionResult> {
+  const existing = await getView(viewId);
+  if (!existing) {
+    return { success: false, error: "View not found" };
+  }
+  const access = await requireBoardAccess(existing.board_id);
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
+
   if (updates.name !== undefined) {
     const trimmed = updates.name.trim();
     if (!trimmed || trimmed.length > 80) {
@@ -64,6 +81,15 @@ export async function updateViewAction(
 }
 
 export async function deleteViewAction(viewId: string): Promise<ActionResult> {
+  const existing = await getView(viewId);
+  if (!existing) {
+    return { success: false, error: "View not found" };
+  }
+  const access = await requireBoardAccess(existing.board_id);
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
+
   const result = await deleteView(viewId);
   if (!result.success) {
     return { success: false, error: result.error || "Failed to delete view" };
@@ -76,7 +102,9 @@ export async function deleteViewAction(viewId: string): Promise<ActionResult> {
 export async function listWorkspaceViewsAction(workspaceId: string): Promise<
   Array<BoardView & { board_name: string; board_id: string }>
 > {
-  const supabase = await createClient();
+  const access = await requireWorkspaceMember(workspaceId);
+  if (!access.ok) return [];
+  const supabase = access.supabase;
 
   const { data: boards } = await supabase
     .from("boards")

@@ -49,45 +49,47 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       .select("secret_name, secret_value")
       .eq("integration_id", integration.id);
 
-    const hmacSecret = secrets?.find(s => s.secret_name === "HMAC_SHARED_SECRET")?.secret_value;
+    const hmacSecret = secrets?.find((s) => s.secret_name === "HMAC_SHARED_SECRET")
+      ?.secret_value;
 
-    // Get raw body for signature validation
+    if (!hmacSecret) {
+      return NextResponse.json(
+        { error: "Integration HMAC secret is not configured" },
+        { status: 401 }
+      );
+    }
+
     const body = await request.text();
-    const signature = request.headers.get("X-Orbit-Signature") || 
+    const signature =
+      request.headers.get("X-Orbit-Signature") ||
       request.headers.get("X-Signature") ||
       request.headers.get("X-Hub-Signature-256");
 
-    // Validate signature if secret is configured
-    if (hmacSecret && signature) {
-      const expectedSignature = crypto
-        .createHmac("sha256", hmacSecret)
-        .update(body)
-        .digest("hex");
-
-      // Handle both "sha256=" prefix and raw signature
-      const cleanSignature = signature.replace("sha256=", "");
-
-      try {
-        const isValid = crypto.timingSafeEqual(
-          Buffer.from(cleanSignature),
-          Buffer.from(expectedSignature)
-        );
-
-        if (!isValid) {
-          return NextResponse.json(
-            { error: "Invalid signature" },
-            { status: 401 }
-          );
-        }
-      } catch {
-        return NextResponse.json(
-          { error: "Invalid signature format" },
-          { status: 401 }
-        );
-      }
-    } else if (hmacSecret && !signature) {
+    if (!signature) {
       return NextResponse.json(
         { error: "Missing signature header" },
+        { status: 401 }
+      );
+    }
+
+    const expectedSignature = crypto
+      .createHmac("sha256", hmacSecret)
+      .update(body)
+      .digest("hex");
+    const cleanSignature = signature.replace(/^sha256=/, "");
+
+    try {
+      const expectedBuf = Buffer.from(expectedSignature, "hex");
+      const providedBuf = Buffer.from(cleanSignature, "hex");
+      if (
+        expectedBuf.length !== providedBuf.length ||
+        !crypto.timingSafeEqual(expectedBuf, providedBuf)
+      ) {
+        return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
+      }
+    } catch {
+      return NextResponse.json(
+        { error: "Invalid signature format" },
         { status: 401 }
       );
     }

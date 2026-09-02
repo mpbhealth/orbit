@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { assertCron } from "@/lib/auth/cron";
 
 // Dynamic import for Google AI - may not be installed in all environments
 let GoogleGenerativeAI: any;
@@ -21,7 +22,8 @@ try {
  * POST /api/orbit/daily-digest
  * Body: { userId?: string, workspaceId?: string, sendEmail?: boolean }
  * 
- * GET /api/orbit/daily-digest?userId=xxx&workspaceId=xxx (for preview)
+ * GET /api/orbit/daily-digest — Vercel Cron (requires CRON_SECRET)
+ * Preview is a server action, not this route.
  */
 
 // Initialize Supabase admin client
@@ -89,20 +91,16 @@ interface DigestMetrics {
 // ============================================================================
 
 export async function GET(request: NextRequest) {
-  const { searchParams } = new URL(request.url);
-  const userId = searchParams.get("userId");
-  const workspaceId = searchParams.get("workspaceId");
-
-  if (!userId || !workspaceId) {
-    return NextResponse.json(
-      { error: "userId and workspaceId are required" },
-      { status: 400 }
-    );
-  }
+  const unauthorized = assertCron(request);
+  if (unauthorized) return unauthorized;
 
   try {
-    const digest = await generateDigest(userId, workspaceId);
-    return NextResponse.json({ success: true, digest });
+    const results = await generateAllDigests();
+    return NextResponse.json({
+      success: true,
+      message: `Generated ${results.success} digests, ${results.failed} failed`,
+      results,
+    });
   } catch (error) {
     console.error("Failed to generate digest:", error);
     return NextResponse.json(
@@ -112,57 +110,8 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// ============================================================================
-// POST - Generate and optionally send digest
-// ============================================================================
-
 export async function POST(request: NextRequest) {
-  // Verify cron secret for automated calls
-  const authHeader = request.headers.get("authorization");
-  const cronSecret = process.env.CRON_SECRET;
-  
-  // Allow cron calls or authenticated requests
-  const isCronCall = cronSecret && authHeader === `Bearer ${cronSecret}`;
-  
-  try {
-    const body = await request.json().catch(() => ({}));
-    const { userId, workspaceId, sendEmail = false } = body;
-
-    // If specific user/workspace provided, generate single digest
-    if (userId && workspaceId) {
-      const digest = await generateDigest(userId, workspaceId);
-      
-      if (sendEmail) {
-        await sendDigestEmail(digest);
-      }
-
-      // Store digest in user's station
-      await storeDigestInStation(digest);
-
-      return NextResponse.json({ success: true, digest });
-    }
-
-    // Cron mode: generate digests for all active users
-    if (isCronCall) {
-      const results = await generateAllDigests();
-      return NextResponse.json({ 
-        success: true, 
-        message: `Generated ${results.success} digests, ${results.failed} failed`,
-        results 
-      });
-    }
-
-    return NextResponse.json(
-      { error: "userId and workspaceId required for non-cron calls" },
-      { status: 400 }
-    );
-  } catch (error) {
-    console.error("Daily digest error:", error);
-    return NextResponse.json(
-      { error: "Failed to process digest request" },
-      { status: 500 }
-    );
-  }
+  return GET(request);
 }
 
 // ============================================================================
@@ -416,18 +365,47 @@ async function storeDigestInStation(digest: DigestData): Promise<void> {
 // SEND DIGEST EMAIL (placeholder - integrate with Resend/SendGrid)
 // ============================================================================
 
-async function sendDigestEmail(digest: DigestData): Promise<void> {
-  // TODO: Implement email sending with Resend or SendGrid
-  console.log("Would send digest email to user:", digest.userId);
-  
-  // Example Resend integration:
-  // const resend = new Resend(process.env.RESEND_API_KEY);
-  // await resend.emails.send({
-  //   from: "orbit@mpb.health",
-  //   to: userEmail,
-  //   subject: `Your Daily Briefing - ${new Date().toLocaleDateString()}`,
-  //   html: generateEmailHTML(digest),
-  // });
+async function sendDigestEmail(digest: DigestData): Promise<{ sent: boolean; reason?: string }> {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    return { sent: false, reason: "RESEND_API_KEY is not configured" };
+  }
+
+  const { data: profile } = await supabaseAdmin
+    .from("profiles")
+    .select("id")
+    .eq("id", digest.userId)
+    .maybeSingle();
+
+  if (!profile) {
+    return { sent: false, reason: "profile not found" };
+  }
+
+  const { data: authUser } = await supabaseAdmin.auth.admin.getUserById(digest.userId);
+  const to = authUser.user?.email;
+  if (!to) {
+    return { sent: false, reason: "user email not found" };
+  }
+
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: process.env.DIGEST_FROM_EMAIL || "ARYX Orbit <orbit@aryx.pro>",
+      to,
+      subject: `Your Daily Briefing - ${new Date(digest.date).toLocaleDateString()}`,
+      text: `${digest.summary}\n\nPriorities: ${digest.priorities.map((p) => p.name).join(", ") || "none"}`,
+    }),
+  });
+
+  if (!response.ok) {
+    return { sent: false, reason: `resend ${response.status}` };
+  }
+
+  return { sent: true };
 }
 
 // ============================================================================
@@ -450,6 +428,7 @@ async function generateAllDigests(): Promise<{ success: number; failed: number }
       try {
         const digest = await generateDigest(station.user_id, station.workspace_id);
         await storeDigestInStation(digest);
+        await sendDigestEmail(digest);
         success++;
       } catch (error) {
         console.error(`Failed to generate digest for user ${station.user_id}:`, error);

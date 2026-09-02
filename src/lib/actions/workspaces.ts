@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { WorkspaceMembership } from "@/types/database.types";
 import { auditServerAction } from "@/lib/utils/audit-log";
+import { requireWorkspaceMember } from "@/lib/auth/tenant";
 
 // ============================================================================
 // VALIDATION SCHEMAS
@@ -56,21 +57,7 @@ export async function createWorkspace(formData: FormData): Promise<ActionResult<
     return { success: false, error: result.error.errors[0].message };
   }
 
-  // Try with admin client first (bypasses RLS), fallback to regular client
-  let adminClient: Awaited<ReturnType<typeof createAdminClient>> | null = null;
-  try {
-    // Only use admin client if service role key is configured
-    if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
-      adminClient = await createAdminClient();
-    }
-  } catch (e) {
-    console.warn("Admin client not available, using regular client");
-  }
-
-  // Use admin client if available, otherwise use regular authenticated client
-  const client = adminClient || supabase;
-  
-  const { data, error } = await client
+  const { data, error } = await supabase
     .from("workspaces")
     .insert({
       name: result.data.name,
@@ -84,10 +71,7 @@ export async function createWorkspace(formData: FormData): Promise<ActionResult<
     return { success: false, error: error.message };
   }
 
-  // Ensure user is added as owner (in case trigger didn't fire)
-  // Use admin client if available to bypass RLS for membership creation
-  const membershipClient = adminClient || supabase;
-  const { error: membershipError } = await membershipClient
+  const { error: membershipError } = await supabase
     .from("workspace_memberships")
     .upsert({
       workspace_id: data.id,
@@ -122,7 +106,10 @@ export async function updateWorkspace(
   workspaceId: string,
   formData: FormData
 ): Promise<ActionResult> {
-  const supabase = await createClient();
+  const access = await requireWorkspaceMember(workspaceId, { minRole: "owner" });
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
 
   const name = formData.get("name") as string;
 
@@ -130,7 +117,7 @@ export async function updateWorkspace(
     return { success: false, error: "Name must be at least 2 characters" };
   }
 
-  const { error } = await supabase
+  const { error } = await access.supabase
     .from("workspaces")
     .update({ name })
     .eq("id", workspaceId);
@@ -138,6 +125,13 @@ export async function updateWorkspace(
   if (error) {
     return { success: false, error: error.message };
   }
+
+  await auditServerAction("workspace.update", access.user.id, {
+    workspace_id: workspaceId,
+    entity_type: "workspace",
+    entity_id: workspaceId,
+    metadata: { name },
+  });
 
   revalidatePath("/", "layout");
   return { success: true };
@@ -147,9 +141,12 @@ export async function updateWorkspace(
  * Delete a workspace (owner only)
  */
 export async function deleteWorkspace(workspaceId: string): Promise<ActionResult> {
-  const supabase = await createClient();
+  const access = await requireWorkspaceMember(workspaceId, { minRole: "owner" });
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
 
-  const { error } = await supabase
+  const { error } = await access.supabase
     .from("workspaces")
     .delete()
     .eq("id", workspaceId);
@@ -166,9 +163,12 @@ export async function deleteWorkspace(workspaceId: string): Promise<ActionResult
  * Get workspace members
  */
 export async function getWorkspaceMembers(workspaceId: string) {
-  const supabase = await createClient();
+  const access = await requireWorkspaceMember(workspaceId);
+  if (!access.ok) {
+    return [];
+  }
 
-  const { data, error } = await supabase
+  const { data, error } = await access.supabase
     .from("workspace_memberships")
     .select(`
       role,
@@ -198,9 +198,12 @@ export async function updateMemberRole(
   userId: string,
   role: WorkspaceMembership["role"]
 ): Promise<ActionResult> {
-  const supabase = await createClient();
+  const access = await requireWorkspaceMember(workspaceId, { minRole: "admin" });
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
 
-  const { error } = await supabase
+  const { error } = await access.supabase
     .from("workspace_memberships")
     .update({ role })
     .eq("workspace_id", workspaceId)
@@ -209,6 +212,13 @@ export async function updateMemberRole(
   if (error) {
     return { success: false, error: error.message };
   }
+
+  await auditServerAction("workspace.member.role_change", access.user.id, {
+    workspace_id: workspaceId,
+    entity_type: "membership",
+    entity_id: userId,
+    metadata: { role },
+  });
 
   revalidatePath("/", "layout");
   return { success: true };
@@ -221,9 +231,12 @@ export async function removeMember(
   workspaceId: string,
   userId: string
 ): Promise<ActionResult> {
-  const supabase = await createClient();
+  const access = await requireWorkspaceMember(workspaceId, { minRole: "admin" });
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
 
-  const { error } = await supabase
+  const { error } = await access.supabase
     .from("workspace_memberships")
     .delete()
     .eq("workspace_id", workspaceId)
@@ -232,6 +245,12 @@ export async function removeMember(
   if (error) {
     return { success: false, error: error.message };
   }
+
+  await auditServerAction("workspace.member.remove", access.user.id, {
+    workspace_id: workspaceId,
+    entity_type: "membership",
+    entity_id: userId,
+  });
 
   revalidatePath("/", "layout");
   return { success: true };
@@ -242,8 +261,6 @@ export async function removeMember(
  * Note: This creates a pending membership if user exists
  */
 export async function inviteMember(formData: FormData): Promise<ActionResult> {
-  const supabase = await createClient();
-
   const result = inviteMemberSchema.safeParse({
     workspaceId: formData.get("workspaceId"),
     email: formData.get("email"),
@@ -255,8 +272,12 @@ export async function inviteMember(formData: FormData): Promise<ActionResult> {
   }
 
   const { workspaceId, email, role } = result.data;
+  const access = await requireWorkspaceMember(workspaceId, { minRole: "admin" });
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
 
-  // Find user by email (requires admin client to query auth.users)
+  // Auth admin lookup only after workspace membership is proven.
   const adminClient = await createAdminClient();
   const { data: users, error: userError } = await adminClient.auth.admin.listUsers();
 
@@ -270,8 +291,7 @@ export async function inviteMember(formData: FormData): Promise<ActionResult> {
     return { success: false, error: "User not found. They must create an account first." };
   }
 
-  // Check if already a member
-  const { data: existing } = await supabase
+  const { data: existing } = await access.supabase
     .from("workspace_memberships")
     .select("user_id")
     .eq("workspace_id", workspaceId)
@@ -282,8 +302,7 @@ export async function inviteMember(formData: FormData): Promise<ActionResult> {
     return { success: false, error: "User is already a member of this workspace" };
   }
 
-  // Add membership
-  const { error } = await supabase.from("workspace_memberships").insert({
+  const { error } = await access.supabase.from("workspace_memberships").insert({
     workspace_id: workspaceId,
     user_id: user.id,
     role,
@@ -294,6 +313,13 @@ export async function inviteMember(formData: FormData): Promise<ActionResult> {
     return { success: false, error: error.message };
   }
 
+  await auditServerAction("workspace.member.add", access.user.id, {
+    workspace_id: workspaceId,
+    entity_type: "membership",
+    entity_id: user.id,
+    metadata: { role, email },
+  });
+
   revalidatePath("/", "layout");
   return { success: true };
 }
@@ -302,15 +328,11 @@ export async function inviteMember(formData: FormData): Promise<ActionResult> {
  * Leave a workspace (non-owners only)
  */
 export async function leaveWorkspace(workspaceId: string): Promise<ActionResult> {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { success: false, error: "Not authenticated" };
+  const access = await requireWorkspaceMember(workspaceId);
+  if (!access.ok) {
+    return { success: false, error: access.error };
   }
+  const { supabase, user } = access;
 
   const { error } = await supabase
     .from("workspace_memberships")

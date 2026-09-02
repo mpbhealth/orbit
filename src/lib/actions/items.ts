@@ -6,6 +6,8 @@ import { z } from "zod";
 import type { ActionResult } from "./workspaces";
 import type { Json } from "@/types/database.types";
 import { parseColumnType, validateCellValue } from "@/lib/columns";
+import { requireBoardAccess, requireItemAccess, requireUser, requireWorkspaceMember } from "@/lib/auth/tenant";
+import { dispatchWorkspaceEvent } from "@/lib/events/dispatch";
 
 // ============================================================================
 // VALIDATION SCHEMAS
@@ -25,16 +27,6 @@ const createItemSchema = z.object({
  * Create a new item
  */
 export async function createItem(formData: FormData): Promise<ActionResult<{ id: string }>> {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { success: false, error: "Not authenticated" };
-  }
-
   const result = createItemSchema.safeParse({
     boardId: formData.get("boardId"),
     groupId: formData.get("groupId"),
@@ -46,6 +38,12 @@ export async function createItem(formData: FormData): Promise<ActionResult<{ id:
   }
 
   const { boardId, groupId, name } = result.data;
+  const access = await requireBoardAccess(boardId);
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
+
+  const { user, supabase } = access;
 
   // Get the highest position in the group
   const { data: lastItem } = await supabase
@@ -76,6 +74,13 @@ export async function createItem(formData: FormData): Promise<ActionResult<{ id:
   }
 
   revalidatePath("/", "layout");
+  void dispatchWorkspaceEvent({
+    type: "item_created",
+    workspaceId: access.workspaceId,
+    boardId,
+    itemId: data.id,
+    userId: user.id,
+  });
   return { success: true, data: { id: data.id } };
 }
 
@@ -93,7 +98,11 @@ export async function updateItem(
   },
   expectedVersion?: number
 ): Promise<ActionResult> {
-  const supabase = await createClient();
+  const access = await requireItemAccess(itemId);
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
+  const { supabase, user } = access;
 
   // If version is provided, check for conflicts
   if (expectedVersion !== undefined) {
@@ -122,6 +131,33 @@ export async function updateItem(
   }
 
   revalidatePath("/", "layout");
+  if (data.assignee_id !== undefined) {
+    void dispatchWorkspaceEvent({
+      type: "assignee_changed",
+      workspaceId: access.workspaceId,
+      boardId: access.boardId,
+      itemId,
+      userId: user.id,
+      newValue: data.assignee_id,
+    });
+  } else if (data.due_date !== undefined) {
+    void dispatchWorkspaceEvent({
+      type: "due_date_changed",
+      workspaceId: access.workspaceId,
+      boardId: access.boardId,
+      itemId,
+      userId: user.id,
+      newValue: data.due_date,
+    });
+  } else {
+    void dispatchWorkspaceEvent({
+      type: "item_updated",
+      workspaceId: access.workspaceId,
+      boardId: access.boardId,
+      itemId,
+      userId: user.id,
+    });
+  }
   return { success: true };
 }
 
@@ -129,6 +165,10 @@ export async function updateItem(
  * Soft delete an item
  */
 export async function deleteItem(itemId: string): Promise<ActionResult> {
+  const access = await requireItemAccess(itemId);
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
   const adminClient = await createAdminClient();
 
   const { error } = await adminClient.rpc("soft_delete_item", { i_id: itemId });
@@ -145,6 +185,10 @@ export async function deleteItem(itemId: string): Promise<ActionResult> {
  * Restore a soft-deleted item
  */
 export async function restoreItem(itemId: string): Promise<ActionResult> {
+  const access = await requireItemAccess(itemId);
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
   const adminClient = await createAdminClient();
 
   const { error } = await adminClient.rpc("restore_item", { i_id: itemId });
@@ -161,7 +205,11 @@ export async function restoreItem(itemId: string): Promise<ActionResult> {
  * Permanently delete an item (admin only - bypasses soft delete)
  */
 export async function permanentlyDeleteItem(itemId: string): Promise<ActionResult> {
-  const supabase = await createClient();
+  const access = await requireItemAccess(itemId, { minRole: "admin" });
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
+  const { supabase } = access;
 
   const { error } = await supabase.from("board_items").delete().eq("id", itemId);
 
@@ -181,7 +229,11 @@ export async function moveItem(
   targetGroupId: string,
   targetPosition: number
 ): Promise<ActionResult> {
-  const supabase = await createClient();
+  const access = await requireItemAccess(itemId);
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
+  const { supabase } = access;
 
   // Get current item
   const { data: item } = await supabase
@@ -225,15 +277,11 @@ export async function updateCell(
   value: Json,
   expectedVersion?: number
 ): Promise<ActionResult> {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { success: false, error: "Not authenticated" };
+  const access = await requireItemAccess(itemId);
+  if (!access.ok) {
+    return { success: false, error: access.error };
   }
+  const { supabase, user } = access;
 
   const { data: column } = await supabase
     .from("board_columns")
@@ -296,6 +344,14 @@ export async function updateCell(
   }
 
   revalidatePath("/", "layout");
+  void dispatchWorkspaceEvent({
+    type: parsedType.value === "status" ? "status_changed" : "cell_updated",
+    workspaceId: access.workspaceId,
+    boardId: access.boardId,
+    itemId,
+    userId: user.id,
+    newValue: validated.value,
+  });
   return { success: true };
 }
 
@@ -306,9 +362,12 @@ export async function deleteCell(
   itemId: string,
   columnId: string
 ): Promise<ActionResult> {
-  const supabase = await createClient();
+  const access = await requireItemAccess(itemId);
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
 
-  const { error } = await supabase
+  const { error } = await access.supabase
     .from("item_cells")
     .delete()
     .eq("item_id", itemId)
@@ -337,9 +396,12 @@ export async function logActivity(
   action: "created" | "updated" | "deleted",
   diff: Array<{ field: string; old: unknown; new: unknown }>
 ): Promise<void> {
-  const adminClient = await createAdminClient();
+  const access = await requireWorkspaceMember(workspaceId);
+  if (!access.ok) {
+    throw new Error(access.error);
+  }
 
-  await adminClient.from("activity_log").insert({
+  await access.supabase.from("activity_log").insert({
     workspace_id: workspaceId,
     actor_id: actorId,
     entity_type: entityType,
@@ -360,15 +422,11 @@ export async function createSubitem(
   parentId: string,
   name: string
 ): Promise<ActionResult<{ id: string }>> {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { success: false, error: "Not authenticated" };
+  const access = await requireItemAccess(parentId);
+  if (!access.ok) {
+    return { success: false, error: access.error };
   }
+  const { supabase, user } = access;
 
   // Get parent item details
   const { data: parent, error: parentError } = await supabase
@@ -412,6 +470,13 @@ export async function createSubitem(
   }
 
   revalidatePath("/", "layout");
+  void dispatchWorkspaceEvent({
+    type: "item_created",
+    workspaceId: access.workspaceId,
+    boardId: parent.board_id,
+    itemId: data.id,
+    userId: user.id,
+  });
   return { success: true, data: { id: data.id } };
 }
 
@@ -427,15 +492,15 @@ export async function createDependency(
   targetItemId: string,
   type: "blocks" | "blocked_by" | "relates_to"
 ): Promise<ActionResult<{ id: string }>> {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { success: false, error: "Not authenticated" };
+  const sourceAccess = await requireItemAccess(sourceItemId);
+  if (!sourceAccess.ok) {
+    return { success: false, error: sourceAccess.error };
   }
+  const targetAccess = await requireItemAccess(targetItemId);
+  if (!targetAccess.ok) {
+    return { success: false, error: targetAccess.error };
+  }
+  const { supabase, user } = sourceAccess;
 
   const { data, error } = await supabase
     .from("item_dependencies")
@@ -462,7 +527,22 @@ export async function createDependency(
 export async function deleteDependency(dependencyId: string): Promise<ActionResult> {
   const supabase = await createClient();
 
-  const { error } = await supabase
+  const { data: dep } = await supabase
+    .from("item_dependencies")
+    .select("source_item_id")
+    .eq("id", dependencyId)
+    .maybeSingle();
+
+  if (!dep) {
+    return { success: false, error: "Forbidden" };
+  }
+
+  const access = await requireItemAccess(dep.source_item_id);
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
+
+  const { error } = await access.supabase
     .from("item_dependencies")
     .delete()
     .eq("id", dependencyId);
@@ -486,15 +566,11 @@ export async function startTimer(
   itemId: string,
   description?: string
 ): Promise<ActionResult<{ id: string }>> {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { success: false, error: "Not authenticated" };
+  const access = await requireItemAccess(itemId);
+  if (!access.ok) {
+    return { success: false, error: access.error };
   }
+  const { supabase, user } = access;
 
   // Stop any running timer first
   await supabase
@@ -532,15 +608,11 @@ export async function startTimer(
  * Stop the running timer
  */
 export async function stopTimer(): Promise<ActionResult> {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { success: false, error: "Not authenticated" };
+  const auth = await requireUser();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
   }
+  const { supabase, user } = auth;
 
   // Find running timer
   const { data: runningTimer } = await supabase
@@ -583,15 +655,11 @@ export async function logTime(
   durationMinutes: number,
   description?: string
 ): Promise<ActionResult<{ id: string }>> {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { success: false, error: "Not authenticated" };
+  const access = await requireItemAccess(itemId);
+  if (!access.ok) {
+    return { success: false, error: access.error };
   }
+  const { supabase, user } = access;
 
   if (durationMinutes <= 0) {
     return { success: false, error: "Duration must be positive" };
@@ -624,8 +692,22 @@ export async function logTime(
  */
 export async function deleteTimeEntry(entryId: string): Promise<ActionResult> {
   const supabase = await createClient();
+  const { data: entry } = await supabase
+    .from("time_entries")
+    .select("item_id")
+    .eq("id", entryId)
+    .maybeSingle();
 
-  const { error } = await supabase
+  if (!entry) {
+    return { success: false, error: "Forbidden" };
+  }
+
+  const access = await requireItemAccess(entry.item_id);
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
+
+  const { error } = await access.supabase
     .from("time_entries")
     .delete()
     .eq("id", entryId);
@@ -645,9 +727,12 @@ export async function updateEstimatedTime(
   itemId: string,
   estimatedMinutes: number | null
 ): Promise<ActionResult> {
-  const supabase = await createClient();
+  const access = await requireItemAccess(itemId);
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
 
-  const { error } = await supabase
+  const { error } = await access.supabase
     .from("board_items")
     .update({ estimated_minutes: estimatedMinutes })
     .eq("id", itemId);

@@ -22,6 +22,7 @@ import {
   X,
   Megaphone,
   Trash2,
+  BookOpen,
 } from "lucide-react";
 import { AryxLogo } from "@/components/brand/aryx-logo";
 import { cn } from "@/lib/utils/cn";
@@ -40,6 +41,7 @@ interface NavItem {
   icon: React.ElementType;
   badge?: string;
   requiresWorkspace?: boolean;
+  tourId?: string;
 }
 
 export function Sidebar() {
@@ -57,18 +59,21 @@ export function Sidebar() {
       icon: Rocket,
       requiresWorkspace: true,
       badge: "NEW",
+      tourId: "nav-station",
     },
     {
       href: "/my-work",
       label: "My Work",
       icon: User,
       requiresWorkspace: false,
+      tourId: "nav-my-work",
     },
     {
       href: `${basePath}/boards`,
       label: "Boards",
       icon: LayoutGrid,
       requiresWorkspace: true,
+      tourId: "nav-boards",
     },
     {
       href: `${basePath}/recycle-bin`,
@@ -264,6 +269,17 @@ export function Sidebar() {
             ))}
             <NavLink
               item={{
+                href: `${basePath}/webhooks`,
+                label: "Webhooks",
+                icon: Plug,
+                requiresWorkspace: true,
+              }}
+              isActive={pathname.includes("/webhooks")}
+              disabled={false}
+              onClick={handleNavClick}
+            />
+            <NavLink
+              item={{
                 href: `${basePath}/settings`,
                 label: "Settings",
                 icon: Settings,
@@ -279,6 +295,15 @@ export function Sidebar() {
 
       {/* Footer */}
       <div className="border-t p-3 space-y-3">
+        <NavLink
+          item={{
+            href: "/learn",
+            label: "Learn",
+            icon: BookOpen,
+          }}
+          isActive={pathname.startsWith("/learn")}
+          onClick={handleNavClick}
+        />
         <div className="flex items-center justify-between">
           <UserMenu />
           <ThemeToggle />
@@ -365,7 +390,7 @@ function NavLink({ item, isActive, disabled, onClick }: NavLinkProps) {
   }
 
   return (
-    <Link href={item.href} onClick={onClick}>
+    <Link href={item.href} onClick={onClick} data-tour={item.tourId}>
       <Button
         variant={isActive ? "secondary" : "ghost"}
         className={cn(

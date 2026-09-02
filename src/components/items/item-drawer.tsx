@@ -131,7 +131,10 @@ export function ItemDrawer({
   const dueSoon = dueDate ? isDueSoon(dueDate) : false;
 
   return (
-    <div className="fixed inset-y-0 right-0 w-full max-w-lg bg-background border-l shadow-xl z-50 flex flex-col animate-slide-in-right">
+    <div
+      data-tour="item-drawer"
+      className="fixed inset-y-0 right-0 w-full max-w-lg bg-background border-l shadow-xl z-50 flex flex-col animate-slide-in-right"
+    >
       {/* Header */}
       <div className="flex items-start justify-between p-4 border-b">
         <div className="flex-1 pr-4">

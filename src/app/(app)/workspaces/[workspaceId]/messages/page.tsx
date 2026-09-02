@@ -87,7 +87,7 @@ export default async function MessagesPage(props: PageProps) {
   const data = await getMessagesData(workspaceId, user.id);
 
   return (
-    <div className="flex h-full">
+    <div className="flex h-full" data-tour="messages-page">
       <Suspense
         fallback={
           <div className="flex items-center justify-center h-full w-full">

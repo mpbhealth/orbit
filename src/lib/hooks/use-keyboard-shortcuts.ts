@@ -66,29 +66,37 @@ export function useKeyboardShortcuts(shortcuts: ShortcutConfig[]) {
  */
 export const COMMON_SHORTCUTS = [
   {
-    key: "k",
-    meta: true,
+    key: "⌘ K",
     description: "Open command palette",
     group: "General",
   },
   {
-    key: "/",
-    meta: true,
+    key: "⌘ /",
     description: "Show keyboard shortcuts",
     group: "General",
   },
   {
-    key: "Escape",
-    description: "Close dialog or deselect",
+    key: "/",
+    description: "Open slash commands",
     group: "General",
   },
   {
-    key: "n",
-    description: "Create new item (when in table view)",
+    key: "Escape",
+    description: "Close dialog, tour, or panel",
+    group: "General",
+  },
+  {
+    key: "N",
+    description: "Quick Add an item",
     group: "Items",
   },
   {
-    key: "e",
+    key: "F",
+    description: "Open Focus mode",
+    group: "Items",
+  },
+  {
+    key: "E",
     description: "Edit selected item",
     group: "Items",
   },
@@ -113,13 +121,38 @@ export const COMMON_SHORTCUTS = [
     group: "Navigation",
   },
   {
-    key: "g then b",
-    description: "Go to boards",
+    key: "G then S",
+    description: "Go to Station",
     group: "Navigation",
   },
   {
-    key: "g then d",
-    description: "Go to dashboard",
+    key: "G then B",
+    description: "Go to Boards",
+    group: "Navigation",
+  },
+  {
+    key: "G then W",
+    description: "Go to My Work",
+    group: "Navigation",
+  },
+  {
+    key: "G then H",
+    description: "Open Learning Center",
+    group: "Navigation",
+  },
+  {
+    key: "G then Q",
+    description: "Go to Quicklinks",
+    group: "Navigation",
+  },
+  {
+    key: "G then D",
+    description: "Go to Dashboard",
+    group: "Navigation",
+  },
+  {
+    key: "G then A",
+    description: "Go to Automations",
     group: "Navigation",
   },
 ];

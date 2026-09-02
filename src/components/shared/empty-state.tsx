@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { cn } from "@/lib/utils/cn";
 import { Button } from "@/components/ui/button";
 
@@ -18,6 +19,8 @@ interface EmptyStateProps {
   };
   /** Visual variant for theming */
   variant?: "default" | "orbit" | "minimal";
+  learnHref?: string;
+  learnLabel?: string;
   className?: string;
 }
 
@@ -32,8 +35,15 @@ export function EmptyState({
   action,
   secondaryAction,
   variant = "default",
+  learnHref,
+  learnLabel = "Learn more",
   className,
 }: EmptyStateProps) {
+  const learnButton = learnHref ? (
+    <Button variant="outline" asChild>
+      <Link href={learnHref}>{learnLabel}</Link>
+    </Button>
+  ) : null;
   if (variant === "orbit") {
     return (
       <div
@@ -65,6 +75,7 @@ export function EmptyState({
                 {secondaryAction.label}
               </Button>
             )}
+            {learnButton}
           </div>
         </div>
       </div>
@@ -85,6 +96,11 @@ export function EmptyState({
         {action && (
           <Button variant="ghost" size="sm" onClick={action.onClick} className="mt-4">
             {action.label}
+          </Button>
+        )}
+        {learnHref && (
+          <Button variant="ghost" size="sm" asChild className="mt-2">
+            <Link href={learnHref}>{learnLabel}</Link>
           </Button>
         )}
       </div>
@@ -116,6 +132,7 @@ export function EmptyState({
             {secondaryAction.label}
           </Button>
         )}
+        {learnButton}
       </div>
     </div>
   );

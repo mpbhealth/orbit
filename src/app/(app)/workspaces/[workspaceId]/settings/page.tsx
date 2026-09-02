@@ -3,6 +3,7 @@ import { getWorkspaceWithRole, getWorkspaceMemberships } from "@/lib/db/workspac
 import { Header } from "@/components/layout/header";
 import { SettingsClient } from "./settings-client";
 import { canManageWorkspace } from "@/lib/utils/permissions";
+import { ChecklistOnVisit } from "@/components/learn/ChecklistOnVisit";
 
 interface SettingsPageProps {
   params: Promise<{ workspaceId: string }>;
@@ -23,6 +24,7 @@ export default async function SettingsPage(props: SettingsPageProps) {
 
   return (
     <div className="flex flex-col h-full">
+      <ChecklistOnVisit itemId="invite" />
       <Header
         breadcrumbs={[
           { label: workspace.name, href: `/workspaces/${workspaceId}/boards` },

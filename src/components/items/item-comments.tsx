@@ -18,6 +18,7 @@ import { formatRelativeTime } from "@/lib/utils/dates";
 import { useUser } from "@/providers/supabase-provider";
 import type { CommentWithAuthor } from "@/types/app.types";
 import type { Profile } from "@/types/database.types";
+import { FeatureTip } from "@/components/learn/FeatureTip";
 
 interface ItemCommentsProps {
   itemId: string;
@@ -201,6 +202,7 @@ export function ItemComments({
       {/* Comment input */}
       {canEdit && (
         <form onSubmit={handleSubmit} className="pt-4 border-t">
+          <FeatureTip tipId="boards.mentions">
           <div className="flex gap-2">
             <Textarea
               value={body}
@@ -214,6 +216,7 @@ export function ItemComments({
               }}
             />
           </div>
+          </FeatureTip>
           <div className="flex justify-between items-center mt-2">
             <p className="text-xs text-muted-foreground">
               Press ⌘+Enter to send

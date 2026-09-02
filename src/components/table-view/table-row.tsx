@@ -149,6 +149,7 @@ export function TableRow({
 
       {/* Item name */}
       <div
+        data-tour="item-drawer-trigger"
         className={cn(
           "w-80 shrink-0 px-4 py-2 border-r cursor-pointer flex items-center gap-2",
           isSubitem && "pl-8"
@@ -180,6 +181,21 @@ export function TableRow({
             >
               {item.name}
             </span>
+            {onItemClick && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 shrink-0"
+                aria-label="Open item"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onItemClick(item.id);
+                }}
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+              </Button>
+            )}
 
             {/* Indicators */}
             <div className="flex items-center gap-1 shrink-0">

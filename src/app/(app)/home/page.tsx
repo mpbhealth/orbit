@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getUserWorkspaces } from "@/lib/db/workspaces";
 import { Rocket, Sparkles } from "lucide-react";
@@ -41,6 +42,9 @@ export default async function AppHomePage() {
             <Sparkles className="w-4 h-4" />
             <span>Use the workspace switcher in the sidebar to create a new workspace</span>
           </div>
+          <Link href="/learn" className="text-sm font-medium text-primary hover:underline">
+            Or browse the Learning Center first
+          </Link>
 
           <div className="grid grid-cols-3 gap-4 mt-6 text-xs">
             <div className="p-3 rounded-xl bg-card/50 border border-border/50 dark:bg-white/[0.02] dark:border-white/5">

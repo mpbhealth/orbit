@@ -1,9 +1,11 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { StarshipStation } from "@/components/station/StarshipStation";
 import { BroadcastBanner } from "@/components/station/BroadcastBanner";
 import { RoleSelector } from "@/components/station/RoleSelector";
+import { useHelp } from "@/providers/help-provider";
 import { 
   UserStation, 
   QuicklinkGalaxy, 
@@ -19,7 +21,6 @@ import {
   trackQuicklinkClick,
   updateStation,
 } from "@/lib/actions/station";
-import { useRouter } from "next/navigation";
 
 interface StationClientProps {
   station: UserStation;
@@ -37,11 +38,32 @@ export function StationClient({
   workspaceId,
 }: StationClientProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const help = useHelp();
   const [currentStation, setCurrentStation] = useState(station);
   const [briefingData, setBriefingData] = useState(initialBriefingData);
   const [showRoleSelector, setShowRoleSelector] = useState(
-    station.role_template === "custom" && !station.last_briefing_at
+    searchParams.get("changeRole") === "1"
   );
+
+  useEffect(() => {
+    if (searchParams.get("changeRole") === "1") {
+      setShowRoleSelector(true);
+    }
+  }, [searchParams]);
+
+  const welcomeStarted = useRef(false);
+  useEffect(() => {
+    if (welcomeStarted.current) return;
+    if (
+      help.state.onboarding_completed_at &&
+      !help.isTourComplete("welcome.station-dock") &&
+      !searchParams.get("tour")
+    ) {
+      welcomeStarted.current = true;
+      help.startTour("welcome.station-dock");
+    }
+  }, [help, searchParams]);
 
   const handleRefreshBriefing = useCallback(async () => {
     const newBriefing = await generateMissionBriefing(workspaceId, station.id);
@@ -92,6 +114,7 @@ export function StationClient({
         galaxies={galaxies}
         onRefreshBriefing={handleRefreshBriefing}
         onUpdateStation={handleUpdateStation}
+        onOpenSettings={() => setShowRoleSelector(true)}
       />
 
       {/* Role Selector Dialog */}

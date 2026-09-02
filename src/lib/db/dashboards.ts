@@ -152,21 +152,17 @@ export async function createDashboard(
 export async function createDefaultDashboard(
   workspaceId: string
 ): Promise<{ success: boolean; dashboardId?: string; error?: string }> {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { success: false, error: "Not authenticated" };
+  const { requireWorkspaceMember } = await import("@/lib/auth/tenant");
+  const access = await requireWorkspaceMember(workspaceId);
+  if (!access.ok) {
+    return { success: false, error: access.error };
   }
 
   const adminClient = await createAdminClient();
 
   const { data, error } = await adminClient.rpc("create_default_dashboard", {
     p_workspace_id: workspaceId,
-    p_created_by: user.id,
+    p_created_by: access.user.id,
   });
 
   if (error) {

@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import type { BoardTemplate, Json } from "@/types/database.types";
 import type { ActionResult } from "./workspaces";
 import type { TemplateJson } from "@/lib/utils/templates";
+import { requireWorkspaceMember } from "@/lib/auth/tenant";
 
 // Re-export types for convenience
 export type { TemplateGroup, TemplateColumn, TemplateSampleItem, TemplateJson } from "@/lib/utils/templates";
@@ -226,6 +227,11 @@ export async function createBoardFromTemplateAction(
   workspaceId: string,
   boardName: string
 ): Promise<ActionResult<{ boardId: string }>> {
+  const access = await requireWorkspaceMember(workspaceId);
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
+
   const adminClient = await createAdminClient();
 
   const { data, error } = await adminClient.rpc("create_board_from_template", {

@@ -59,6 +59,7 @@ export function TemplateGallery({
               ? "Create your first template to help your team spin up boards quickly."
               : "No templates have been created for this workspace yet."
           }
+          learnHref="/learn/templates.gallery"
           action={
             canManage
               ? {

@@ -17,6 +17,7 @@ import {
   Inbox,
   MoreHorizontal,
   LayoutGrid,
+  BookOpen,
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { useWorkspace } from "@/providers/workspace-provider";
@@ -40,6 +41,7 @@ import { SlashCommandInput } from "./SlashCommandInput";
 import { QuicklinksPanel } from "./QuicklinksPanel";
 import { QueuesPanel } from "./QueuesPanel";
 import { UniversalInbox } from "./UniversalInbox";
+import { FeatureTip } from "@/components/learn/FeatureTip";
 
 export interface DockAction {
   id: string;
@@ -66,6 +68,7 @@ const defaultDockActions: DockAction[] = [
   { id: "ai-copilot", icon: Sparkles, label: "AI Copilot", shortcut: "⌥⌘K", glow: "violet" },
   { id: "search", icon: Search, label: "Search", shortcut: "⌘K", glow: "cyan" },
   { id: "focus", icon: Focus, label: "Focus Mode", shortcut: "F", glow: "cyan" },
+  { id: "learn", icon: BookOpen, label: "Learn", shortcut: "G H", glow: "cyan" },
 ];
 
 export function CommandDock() {
@@ -132,6 +135,18 @@ export function CommandDock() {
         return;
       }
 
+      if (e.key === "n" && !isInputElement(e.target as Element)) {
+        e.preventDefault();
+        handleDockAction("quick-add");
+        return;
+      }
+
+      if (e.key === "f" && !isInputElement(e.target as Element)) {
+        e.preventDefault();
+        handleDockAction("focus");
+        return;
+      }
+
       // G shortcuts (go to)
       if (e.key === "g" && !isInputElement(e.target as Element)) {
         e.preventDefault();
@@ -145,6 +160,8 @@ export function CommandDock() {
             router.push(`/workspaces/${currentWorkspace.id}/boards`);
           } else if (e2.key === "w") {
             router.push("/my-work");
+          } else if (e2.key === "h") {
+            router.push("/learn");
           } else if (e2.key === "d" && currentWorkspace) {
             router.push(`/workspaces/${currentWorkspace.id}/dashboard`);
           } else if (e2.key === "a" && currentWorkspace) {
@@ -230,6 +247,9 @@ export function CommandDock() {
       case "focus":
         setActivePanel(activePanel === "focus" ? null : "focus");
         break;
+      case "learn":
+        router.push("/learn");
+        break;
     }
   }, [activePanel, currentWorkspace, router]);
 
@@ -298,7 +318,9 @@ export function CommandDock() {
         </AnimatePresence>
 
         {/* Mobile Bottom Nav */}
-        <nav className={cn(
+        <nav
+          data-tour="command-dock"
+          className={cn(
           "fixed bottom-0 left-0 right-0 z-40",
           "flex items-stretch justify-around",
           "bg-card/95 backdrop-blur-xl border-t",
@@ -421,11 +443,13 @@ export function CommandDock() {
         </AnimatePresence>
 
         {/* The Dock */}
+        <FeatureTip tipId="os.dock-search" placement="top">
         <motion.div
           ref={dockRef}
           initial={{ y: 100 }}
           animate={{ y: 0 }}
           className="pointer-events-auto"
+          data-tour="command-dock"
         >
           <div className={cn(
             "relative flex items-center gap-1 px-3 py-2.5",
@@ -473,6 +497,7 @@ export function CommandDock() {
             </Tooltip>
           </div>
         </motion.div>
+        </FeatureTip>
       </div>
     </TooltipProvider>
   );

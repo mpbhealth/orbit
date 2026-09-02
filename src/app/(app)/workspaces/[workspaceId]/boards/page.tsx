@@ -11,6 +11,7 @@ import { FolderSection } from "@/components/boards/folder-section";
 import { canCreateBoards, canEditBoardSettings } from "@/lib/utils/permissions";
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
+import { ChecklistOnVisit } from "@/components/learn/ChecklistOnVisit";
 
 interface BoardsPageProps {
   params: Promise<{ workspaceId: string }>;
@@ -45,6 +46,7 @@ export default async function BoardsPage({ params }: BoardsPageProps) {
 
   return (
     <div className="flex flex-col h-full">
+      {boards.length > 0 && <ChecklistOnVisit itemId="board" />}
       <Header
         breadcrumbs={[
           { label: workspace.name, href: `/workspaces/${workspaceId}/boards` },

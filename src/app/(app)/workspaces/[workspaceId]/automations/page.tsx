@@ -58,7 +58,7 @@ export default async function AutomationsPage(props: PageProps) {
   const data = await getAutomationsData(workspaceId);
 
   return (
-    <div className="flex flex-col h-full overflow-hidden">
+    <div className="flex flex-col h-full overflow-hidden" data-tour="automations-page">
       <Suspense
         fallback={
           <div className="flex items-center justify-center h-full">

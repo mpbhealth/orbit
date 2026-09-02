@@ -205,7 +205,24 @@ export async function submitPublicForm(
     return { success: false, error: error.message };
   }
 
-  return { success: true, itemId: itemId as string | undefined };
+  const createdItemId = itemId as string | undefined;
+  if (createdItemId) {
+    const { dispatchWorkspaceEvent } = await import("@/lib/events/dispatch");
+    const { data: item } = await adminClient
+      .from("board_items")
+      .select("board_id, boards!inner(workspace_id)")
+      .eq("id", createdItemId)
+      .maybeSingle();
+    const board = item?.boards as unknown as { workspace_id: string } | undefined;
+    void dispatchWorkspaceEvent({
+      type: "item_created",
+      workspaceId: board?.workspace_id,
+      boardId: item?.board_id,
+      itemId: createdItemId,
+    });
+  }
+
+  return { success: true, itemId: createdItemId };
 }
 
 /**

@@ -1,11 +1,12 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
 import { 
-  getOrCreateStation, 
+  getStation, 
   getUserGalaxies, 
   generateMissionBriefing,
   getActiveBroadcasts,
 } from "@/lib/actions/station";
+import { Suspense } from "react";
 import { StationClient } from "./station-client";
 
 interface StationPageProps {
@@ -20,11 +21,10 @@ export default async function StationPage({ params }: StationPageProps) {
     notFound();
   }
 
-  // Get or create the user's station
-  const station = await getOrCreateStation(workspaceId);
+  const station = await getStation(workspaceId);
   
   if (!station) {
-    notFound();
+    redirect(`/workspaces/${workspaceId}/onboarding`);
   }
 
   // Fetch data in parallel
@@ -35,12 +35,14 @@ export default async function StationPage({ params }: StationPageProps) {
   ]);
 
   return (
-    <StationClient
-      station={station}
-      galaxies={galaxies}
-      briefingData={briefingData}
-      broadcasts={broadcasts}
-      workspaceId={workspaceId}
-    />
+    <Suspense fallback={null}>
+      <StationClient
+        station={station}
+        galaxies={galaxies}
+        briefingData={briefingData}
+        broadcasts={broadcasts}
+        workspaceId={workspaceId}
+      />
+    </Suspense>
   );
 }

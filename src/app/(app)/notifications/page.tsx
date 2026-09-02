@@ -11,7 +11,7 @@ export default function NotificationsPage() {
   return (
     <div className="flex flex-col h-full">
       <Header title="Notifications" />
-      <div className="flex-1 p-6">
+      <div className="flex-1 p-6" data-tour="notifications-inbox">
         <NotificationInbox />
       </div>
     </div>

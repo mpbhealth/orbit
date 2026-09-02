@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Calendar,
@@ -11,7 +12,6 @@ import {
   User,
   LayoutGrid,
   ChevronRight,
-  Filter,
   ArrowUpDown,
   Search,
   Sparkles,
@@ -20,8 +20,10 @@ import { cn } from "@/lib/utils/cn";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { format, isToday, isPast, isTomorrow, isThisWeek, addDays } from "date-fns";
+import { FeatureTip } from "@/components/learn/FeatureTip";
+import { HelpBeacon } from "@/components/learn/HelpBeacon";
+import { useHelpOptional } from "@/providers/help-provider";
 
 interface MyWorkItem {
   id: string;
@@ -69,9 +71,16 @@ type FilterTab = "all" | "today" | "overdue" | "upcoming" | "completed" | "menti
 
 export function MyWorkContent({ initialData, userId }: MyWorkContentProps) {
   const router = useRouter();
+  const help = useHelpOptional();
   const [activeTab, setActiveTab] = useState<FilterTab>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState<"due_date" | "updated_at" | "name">("due_date");
+
+  useEffect(() => {
+    if (help && !help.state.checklist.mywork) {
+      void help.updateChecklist("mywork", true);
+    }
+  }, [help]);
 
   // Create a map of item statuses
   const statusMap = useMemo(() => {
@@ -206,6 +215,7 @@ export function MyWorkContent({ initialData, userId }: MyWorkContentProps) {
               </p>
             </div>
             <div className="flex items-center gap-2">
+              <HelpBeacon lessonId="mywork.inbox" />
               <Button variant="outline" size="sm" className="gap-2">
                 <Sparkles className="w-4 h-4" />
                 AI Summary
@@ -244,10 +254,12 @@ export function MyWorkContent({ initialData, userId }: MyWorkContentProps) {
 
         {/* Tabs */}
         <div className="px-6">
-          <div className="flex gap-1 -mb-px">
+          <FeatureTip tipId="mywork.overdue">
+          <div className="flex gap-1 -mb-px" data-tour="mywork-tabs">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
+                data-tour={tab.id === "overdue" ? "mywork-overdue" : undefined}
                 onClick={() => setActiveTab(tab.id)}
                 className={cn(
                   "flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors",
@@ -272,6 +284,7 @@ export function MyWorkContent({ initialData, userId }: MyWorkContentProps) {
               </button>
             ))}
           </div>
+          </FeatureTip>
         </div>
       </div>
 
@@ -288,6 +301,9 @@ export function MyWorkContent({ initialData, userId }: MyWorkContentProps) {
                 ? "No tasks due today"
                 : "No tasks to show"}
             </p>
+            <Link href="/learn/mywork.inbox" className="mt-3 text-sm font-medium text-primary hover:underline">
+              Learn more about My Work
+            </Link>
           </div>
         ) : (
           <div className="space-y-2 max-w-4xl">

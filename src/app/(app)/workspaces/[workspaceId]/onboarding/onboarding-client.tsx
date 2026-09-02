@@ -89,7 +89,7 @@ export function OnboardingClient({ workspaceId, templates }: OnboardingClientPro
       );
 
       if (result.success) {
-        router.push(`/workspaces/${workspaceId}/station`);
+        router.push(`/workspaces/${workspaceId}/station?tour=welcome.station-dock`);
       } else {
         setError(result.error || "Failed to create station");
       }

@@ -22,6 +22,7 @@ export function BoardsEmptyState({ canCreate, workspaceId, folders = [] }: Board
         icon={<LayoutGrid />}
         title="No boards yet"
         description="Create your first board to start organizing your projects and tasks."
+        learnHref="/learn/boards.table"
       />
       {canCreate && (
         <div className="mt-6">

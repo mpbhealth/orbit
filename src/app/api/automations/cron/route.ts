@@ -1,42 +1,32 @@
 import { NextRequest, NextResponse } from "next/server";
-import { processDueApproachingAutomations, processOverdueEscalations } from "@/lib/automations/engine";
+import { assertCron } from "@/lib/auth/cron";
+import {
+  processDueApproachingAutomations,
+  processOverdueEscalations,
+} from "@/lib/automations/engine";
+import { processDueSoonNotifications } from "@/lib/jobs/due-soon";
 
-/**
- * POST /api/automations/cron
- * 
- * Cron endpoint for processing scheduled automations
- * Should be called by a cron service (e.g., Vercel Cron, GitHub Actions)
- * 
- * Security: Requires CRON_SECRET header
- */
-export async function POST(request: NextRequest) {
-  // Verify cron secret
-  const cronSecret = process.env.CRON_SECRET;
-  const authHeader = request.headers.get("authorization");
+async function runCronJobs() {
+  await processDueApproachingAutomations();
+  await processOverdueEscalations();
+  const dueSoon = await processDueSoonNotifications();
 
-  if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  return {
+    due_approaching: true,
+    overdue_escalation: true,
+    due_soon: dueSoon.count,
+  };
+}
 
-  const body = await request.json().catch(() => ({}));
-  const jobType = body.type || "all";
+export async function GET(request: NextRequest) {
+  const unauthorized = assertCron(request);
+  if (unauthorized) return unauthorized;
 
   try {
-    const results: Record<string, boolean> = {};
-
-    if (jobType === "all" || jobType === "due_approaching") {
-      await processDueApproachingAutomations();
-      results.due_approaching = true;
-    }
-
-    if (jobType === "all" || jobType === "overdue_escalation") {
-      await processOverdueEscalations();
-      results.overdue_escalation = true;
-    }
-
+    const processed = await runCronJobs();
     return NextResponse.json({
       success: true,
-      processed: results,
+      processed,
       timestamp: new Date().toISOString(),
     });
   } catch (error) {
@@ -51,15 +41,6 @@ export async function POST(request: NextRequest) {
   }
 }
 
-/**
- * GET /api/automations/cron
- * 
- * Health check for cron endpoint
- */
-export async function GET() {
-  return NextResponse.json({
-    status: "ok",
-    endpoint: "automations-cron",
-    jobs: ["due_approaching", "overdue_escalation"],
-  });
+export async function POST(request: NextRequest) {
+  return GET(request);
 }

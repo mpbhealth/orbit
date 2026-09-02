@@ -204,6 +204,7 @@ export function AutomationsContent({ workspaceId, userId, initialData }: Automat
                   boards={initialData.boards}
                   workspaceId={workspaceId}
                   userId={userId}
+                  onCancel={() => setIsCreating(false)}
                   onSave={(rule) => {
                     setRules((prev) => [rule, ...prev]);
                     setIsCreating(false);
@@ -447,11 +448,13 @@ function AutomationBuilder({
   workspaceId,
   userId,
   onSave,
+  onCancel,
 }: {
   boards: Board[];
   workspaceId: string;
   userId: string;
   onSave: (rule: AutomationRule) => void;
+  onCancel: () => void;
 }) {
   const supabase = useSupabaseClient();
   const { toast } = useToast();
@@ -561,7 +564,7 @@ function AutomationBuilder({
       </div>
 
       <div className="pt-4 flex justify-end gap-2">
-        <Button variant="outline" onClick={() => {}}>
+        <Button variant="outline" onClick={onCancel}>
           Cancel
         </Button>
         <Button onClick={handleSubmit} disabled={isLoading}>

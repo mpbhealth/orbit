@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient, getUser } from "@/lib/supabase/server";
+import { requireWorkspaceMember } from "@/lib/auth/tenant";
 
 // ============================================================================
 // TYPES
@@ -50,10 +51,9 @@ export interface GalaxyWithLinks extends QuicklinkGalaxy {
 // ============================================================================
 
 export async function getGalaxiesWithLinks(workspaceId: string): Promise<GalaxyWithLinks[]> {
-  const user = await getUser();
-  if (!user) return [];
-
-  const supabase = await createClient();
+  const access = await requireWorkspaceMember(workspaceId);
+  if (!access.ok) return [];
+  const { user, supabase } = access;
 
   // Get galaxies for user (personal) and workspace (shared)
   const { data: galaxies, error: galaxiesError } = await supabase
@@ -97,10 +97,9 @@ export async function createGalaxy(
   icon: string = "🚀",
   color: string = "cyan"
 ): Promise<{ success: boolean; galaxy?: QuicklinkGalaxy; error?: string }> {
-  const user = await getUser();
-  if (!user) return { success: false, error: "Unauthorized" };
-
-  const supabase = await createClient();
+  const access = await requireWorkspaceMember(workspaceId);
+  if (!access.ok) return { success: false, error: access.error };
+  const { user, supabase } = access;
 
   // Get max position
   const { data: maxPosData } = await supabase
@@ -324,9 +323,8 @@ export async function toggleQuicklinkPinned(
 export async function trackQuicklinkVisit(linkId: string): Promise<void> {
   const supabase = await createClient();
 
-  // Note: increment_quicklink_visit RPC may not be in generated types
-  await (supabase as any).rpc("increment_quicklink_visit", { link_id: linkId }).catch(() => {
-    // Non-critical, ignore errors
+  await (supabase as any).rpc("track_quicklink_click", { p_link_id: linkId }).catch(() => {
+    // Non-critical click tracking
   });
 }
 

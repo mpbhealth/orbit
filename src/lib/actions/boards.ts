@@ -12,6 +12,7 @@ import {
 } from "@/lib/columns";
 import { isBoardColor, isBoardIcon, isBoardVisibility } from "@/lib/boards/appearance";
 import { restoreBoard, softDeleteBoard } from "@/lib/db/boards";
+import { requireBoardAccess, requireWorkspaceMember } from "@/lib/auth/tenant";
 
 // ============================================================================
 // VALIDATION SCHEMAS
@@ -60,16 +61,6 @@ const updateBoardSchema = z.object({
  * Create a new board
  */
 export async function createBoard(formData: FormData): Promise<ActionResult<{ id: string }>> {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { success: false, error: "Not authenticated" };
-  }
-
   const result = createBoardSchema.safeParse({
     name: formData.get("name"),
     description: formData.get("description") || undefined,
@@ -85,6 +76,11 @@ export async function createBoard(formData: FormData): Promise<ActionResult<{ id
   }
 
   const { name, description, workspaceId, folderId, visibility, color, icon } = result.data;
+  const access = await requireWorkspaceMember(workspaceId);
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
+  const { supabase, user } = access;
 
   if (folderId) {
     const { data: folder } = await supabase
@@ -129,7 +125,11 @@ export async function updateBoard(
   boardId: string,
   formData: FormData
 ): Promise<ActionResult> {
-  const supabase = await createClient();
+  const access = await requireBoardAccess(boardId);
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
+  const { supabase } = access;
 
   const result = updateBoardSchema.safeParse({
     name: formData.get("name"),

@@ -108,7 +108,7 @@ export default async function CalendarPage(props: PageProps) {
   const data = await getCalendarData(workspaceId);
 
   return (
-    <div className="flex flex-col h-full overflow-hidden">
+    <div className="flex flex-col h-full overflow-hidden" data-tour="workspace-calendar">
       <Suspense
         fallback={
           <div className="flex items-center justify-center h-full">

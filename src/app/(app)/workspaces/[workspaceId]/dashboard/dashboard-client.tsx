@@ -33,6 +33,7 @@ export function DashboardClient({
         icon={<LayoutDashboard />}
         title="Dashboard not available"
         description="Unable to load or create the dashboard. Please try again later."
+        learnHref="/learn/dashboard.kpis"
       />
     );
   }

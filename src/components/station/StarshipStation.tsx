@@ -5,10 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { 
   Rocket, 
   Sparkles, 
-  ChevronDown, 
-  ChevronUp,
   Settings,
-  Maximize2,
   RefreshCw,
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
@@ -23,7 +20,9 @@ import {
   StationZone,
   MissionMode,
 } from "@/types/station.types";
-import { MissionModeSelector, MissionModeBadge } from "./MissionModeSelector";
+import { MissionModeSelector } from "./MissionModeSelector";
+import { FeatureTip } from "@/components/learn/FeatureTip";
+import { GettingStartedCard } from "@/components/learn/GettingStartedCard";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -39,6 +38,7 @@ interface StarshipStationProps {
   onRefreshBriefing?: () => void;
   onUpdateStation?: (updates: Partial<UserStation>) => void;
   onMissionModeChange?: (mode: MissionMode) => void;
+  onOpenSettings?: () => void;
 }
 
 export function StarshipStation({
@@ -48,6 +48,7 @@ export function StarshipStation({
   onRefreshBriefing,
   onUpdateStation,
   onMissionModeChange,
+  onOpenSettings,
 }: StarshipStationProps) {
   const currentMode = station.active_mission_mode || "command";
   const [collapsedZones, setCollapsedZones] = useState<Record<StationZone, boolean>>({
@@ -121,11 +122,14 @@ export function StarshipStation({
           </AnimatePresence>
 
           {/* Station Header */}
+          <GettingStartedCard compact />
+
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
             className="flex items-center justify-between"
+            data-tour="station-header"
           >
             <div className="flex items-center gap-3">
               <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-primary/20 to-secondary/20 border border-border">
@@ -150,6 +154,7 @@ export function StarshipStation({
 
             <div className="flex items-center gap-3">
               {/* Mission Mode Selector */}
+              <FeatureTip tipId="station.mission-modes">
               <MissionModeSelector
                 currentMode={currentMode}
                 config={station.mission_mode_config || {
@@ -162,6 +167,7 @@ export function StarshipStation({
                 activatedAt={station.mission_mode_activated_at}
                 compact
               />
+              </FeatureTip>
 
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -187,6 +193,8 @@ export function StarshipStation({
                     variant="ghost"
                     size="icon"
                     className="text-muted-foreground hover:text-foreground"
+                    onClick={onOpenSettings}
+                    aria-label="Change Station role"
                   >
                     <Settings className="w-4 h-4" />
                   </Button>
@@ -201,6 +209,7 @@ export function StarshipStation({
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
+            data-tour="mission-briefing"
           >
             <StationZoneHeader
               title={station.layout_config.zones.briefing.title || "Mission Briefing"}
@@ -234,6 +243,7 @@ export function StarshipStation({
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.3 }}
+              data-tour="station-alerts"
             >
               <StationZoneHeader
                 title={station.layout_config.zones.alerts.title || "Alerts & Mentions"}
@@ -264,6 +274,7 @@ export function StarshipStation({
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.4 }}
+              data-tour="station-queues"
             >
               <StationZoneHeader
                 title={station.layout_config.zones.queues.title || "Queues"}
@@ -293,6 +304,7 @@ export function StarshipStation({
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.5 }}
+              data-tour="station-work"
             >
               <StationZoneHeader
                 title={station.layout_config.zones.myWork.title || "My Work"}

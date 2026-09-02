@@ -258,7 +258,7 @@ export function QuicklinksClient({
   };
 
   return (
-    <div className="min-h-screen pb-24">
+    <div className="min-h-screen pb-24" data-tour="quicklinks-page">
       {/* Header */}
       <header className="sticky top-0 z-30 bg-background/80 backdrop-blur-xl border-b border-white/5">
         <div className="w-full px-6 py-4">

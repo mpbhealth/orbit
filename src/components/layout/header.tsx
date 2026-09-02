@@ -9,6 +9,8 @@ import { Separator } from "@/components/ui/separator";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { cn } from "@/lib/utils/cn";
 import { useMobile } from "@/providers/mobile-provider";
+import { FeatureTip } from "@/components/learn/FeatureTip";
+import { HelpBeacon } from "@/components/learn/HelpBeacon";
 
 interface HeaderProps {
   title?: string;
@@ -141,7 +143,10 @@ export function Header({ title, breadcrumbs, boardId, workspaceId }: HeaderProps
         {/* View switcher for board pages */}
         {viewLinks.length > 0 && (
           <>
-            <div className={cn(
+            <FeatureTip tipId="boards.views">
+            <div
+              data-tour="board-views"
+              className={cn(
               "flex items-center rounded-lg border bg-muted/50 p-0.5 sm:p-1 overflow-x-auto max-w-[52vw] sm:max-w-none"
             )}>
               {viewLinks.map((link) => (
@@ -163,9 +168,12 @@ export function Header({ title, breadcrumbs, boardId, workspaceId }: HeaderProps
                 </Link>
               ))}
             </div>
+            </FeatureTip>
             <Separator orientation="vertical" className="h-6 hidden sm:block" />
           </>
         )}
+
+        <HelpBeacon />
 
         {/* Notifications */}
         <NotificationBell />

@@ -39,6 +39,42 @@ export interface Database {
         };
         Relationships: [];
       };
+      user_help_state: {
+        Row: {
+          user_id: string;
+          completed_lessons: string[];
+          completed_tours: string[];
+          dismissed_tips: string[];
+          checklist: Record<string, boolean>;
+          completed_lesson_versions: Record<string, number>;
+          onboarding_completed_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          completed_lessons?: string[];
+          completed_tours?: string[];
+          dismissed_tips?: string[];
+          checklist?: Record<string, boolean>;
+          completed_lesson_versions?: Record<string, number>;
+          onboarding_completed_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          completed_lessons?: string[];
+          completed_tours?: string[];
+          dismissed_tips?: string[];
+          checklist?: Record<string, boolean>;
+          completed_lesson_versions?: Record<string, number>;
+          onboarding_completed_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       workspaces: {
         Row: {
           id: string;
@@ -881,6 +917,45 @@ export interface Database {
         };
         Relationships: [];
       };
+      audit_logs: {
+        Row: {
+          id: string;
+          action: string;
+          user_id: string | null;
+          workspace_id: string | null;
+          entity_type: string | null;
+          entity_id: string | null;
+          metadata: Json;
+          ip_address: string | null;
+          user_agent: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          action: string;
+          user_id?: string | null;
+          workspace_id?: string | null;
+          entity_type?: string | null;
+          entity_id?: string | null;
+          metadata?: Json;
+          ip_address?: string | null;
+          user_agent?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          action?: string;
+          user_id?: string | null;
+          workspace_id?: string | null;
+          entity_type?: string | null;
+          entity_id?: string | null;
+          metadata?: Json;
+          ip_address?: string | null;
+          user_agent?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       // Orbit Command OS - Dock Preferences
       user_dock_prefs: {
         Row: {
@@ -1198,6 +1273,7 @@ export interface Database {
           color: string;
           position: number;
           visibility: "personal" | "team" | "workspace";
+          is_shared: boolean;
           is_pinned: boolean;
           created_by: string;
           created_at: string;
@@ -1213,6 +1289,7 @@ export interface Database {
           color?: string;
           position?: number;
           visibility?: "personal" | "team" | "workspace";
+          is_shared?: boolean;
           is_pinned?: boolean;
           created_by: string;
           created_at?: string;
@@ -1228,6 +1305,7 @@ export interface Database {
           color?: string;
           position?: number;
           visibility?: "personal" | "team" | "workspace";
+          is_shared?: boolean;
           is_pinned?: boolean;
           created_by?: string;
           created_at?: string;
@@ -1916,6 +1994,7 @@ export type Webhook = Tables<"webhooks">;
 export type WebhookLog = Tables<"webhook_logs">;
 export type PublicForm = Tables<"public_forms">;
 export type FormSubmission = Tables<"form_submissions">;
+export type AuditLog = Tables<"audit_logs">;
 export type UserStationRow = Tables<"user_stations">;
 export type QuicklinkGalaxyRow = Tables<"quicklink_galaxies">;
 export type QuicklinkRow = Tables<"quicklinks">;
