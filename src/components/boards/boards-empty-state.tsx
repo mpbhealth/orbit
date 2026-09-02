@@ -19,7 +19,7 @@ export function BoardsEmptyState({ canCreate, workspaceId, folders = [] }: Board
   return (
     <div className="flex flex-col items-center">
       <EmptyState
-        icon={LayoutGrid}
+        icon={<LayoutGrid />}
         title="No boards yet"
         description="Create your first board to start organizing your projects and tasks."
       />

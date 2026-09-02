@@ -104,7 +104,7 @@ export function AutomationsClient({
 
       {automations.length === 0 ? (
         <EmptyState
-          icon={Zap}
+          icon={<Zap />}
           title="No automations yet"
           description={
             canManage

@@ -52,7 +52,7 @@ export function TemplateGallery({
 
       {templates.length === 0 ? (
         <EmptyState
-          icon={LayoutTemplate}
+          icon={<LayoutTemplate />}
           title="No templates yet"
           description={
             canManage

@@ -1,11 +1,10 @@
 "use client";
 
-import { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { Button } from "@/components/ui/button";
 
 interface EmptyStateProps {
-  icon: LucideIcon;
+  icon: React.ReactNode;
   title: string;
   description: string;
   action?: {
@@ -27,7 +26,7 @@ interface EmptyStateProps {
  * Supports multiple visual variants for different contexts
  */
 export function EmptyState({
-  icon: Icon,
+  icon,
   title,
   description,
   action,
@@ -50,7 +49,7 @@ export function EmptyState({
 
         <div className="relative">
           <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/20 to-secondary/20 border border-primary/30 mb-6">
-            <Icon className="h-10 w-10 text-primary" />
+            <span className="[&_svg]:h-10 [&_svg]:w-10 text-primary">{icon}</span>
           </div>
           <h3 className="text-xl font-semibold text-foreground mb-2">{title}</h3>
           <p className="text-muted-foreground max-w-md mx-auto mb-6">{description}</p>
@@ -80,7 +79,7 @@ export function EmptyState({
           className
         )}
       >
-        <Icon className="h-12 w-12 text-muted-foreground/50 mb-4" />
+        <span className="mb-4 text-muted-foreground/50 [&_svg]:h-12 [&_svg]:w-12">{icon}</span>
         <h3 className="text-base font-medium text-muted-foreground mb-1">{title}</h3>
         <p className="text-sm text-muted-foreground/70 max-w-xs">{description}</p>
         {action && (
@@ -101,7 +100,7 @@ export function EmptyState({
       )}
     >
       <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-muted">
-        <Icon className="h-7 w-7 text-muted-foreground" />
+        <span className="text-muted-foreground [&_svg]:h-7 [&_svg]:w-7">{icon}</span>
       </div>
       <h3 className="mt-4 text-lg font-semibold">{title}</h3>
       <p className="mt-2 text-sm text-muted-foreground max-w-sm">{description}</p>

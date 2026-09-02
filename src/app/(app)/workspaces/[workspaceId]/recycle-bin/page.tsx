@@ -8,11 +8,16 @@ import { RecycleBinList } from "@/components/boards/recycle-bin-list";
 import { canEditBoardSettings, canManageWorkspace } from "@/lib/utils/permissions";
 import { createClient } from "@/lib/supabase/server";
 
+// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 interface RecycleBinPageProps {
-  params: { workspaceId: string };
+  params: Promise<{ workspaceId: string }>;
 }
 
-export default async function RecycleBinPage({ params }: RecycleBinPageProps) {
+export default async function RecycleBinPage(props: RecycleBinPageProps) {
+  const params = await props.params;
   const { workspaceId } = params;
   const workspace = await getWorkspaceWithRole(workspaceId);
 
@@ -47,7 +52,7 @@ export default async function RecycleBinPage({ params }: RecycleBinPageProps) {
         </div>
         {visible.length === 0 ? (
           <EmptyState
-            icon={Trash2}
+            icon={<Trash2 />}
             title="Recycle bin is empty"
             description="Deleted boards will appear here so you can restore them."
           />

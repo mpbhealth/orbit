@@ -30,7 +30,7 @@ export function DashboardClient({
   if (!dashboard) {
     return (
       <EmptyState
-        icon={LayoutDashboard}
+        icon={<LayoutDashboard />}
         title="Dashboard not available"
         description="Unable to load or create the dashboard. Please try again later."
       />

@@ -7,11 +7,16 @@ import { getWorkspaceWithRole } from "@/lib/db/workspaces";
 import { boardDisplayPath, parseViewConfig } from "@/lib/db/views";
 import { EmptyState } from "@/components/shared/empty-state";
 
+// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 interface SavedViewsPageProps {
-  params: { workspaceId: string };
+  params: Promise<{ workspaceId: string }>;
 }
 
-export default async function SavedViewsPage({ params }: SavedViewsPageProps) {
+export default async function SavedViewsPage(props: SavedViewsPageProps) {
+  const params = await props.params;
   const { workspaceId } = params;
   const workspace = await getWorkspaceWithRole(workspaceId);
 
@@ -39,7 +44,7 @@ export default async function SavedViewsPage({ params }: SavedViewsPageProps) {
 
         {views.length === 0 ? (
           <EmptyState
-            icon={Eye}
+            icon={<Eye />}
             title="No saved views yet"
             description="Open a board, set filters or sorts, then choose Save Current View."
           />
