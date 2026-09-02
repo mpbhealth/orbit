@@ -126,6 +126,12 @@ export function ItemDrawer({
     }
   };
 
+  const handleStartDateChange = async (date: string | null) => {
+    if (canEdit) {
+      await updateItem(item.id, { start_date: date });
+    }
+  };
+
   const dueDate = item.due_date;
   const overdue = dueDate ? isOverdue(dueDate) : false;
   const dueSoon = dueDate ? isDueSoon(dueDate) : false;
@@ -217,6 +223,20 @@ export function ItemDrawer({
                 Due soon
               </Badge>
             )}
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium flex items-center gap-2">
+              <Clock className="h-4 w-4 text-muted-foreground" />
+              Start Date
+            </label>
+            <Input
+              type="date"
+              value={item.start_date || ""}
+              onChange={(e) => handleStartDateChange(e.target.value || null)}
+              disabled={!canEdit}
+              className="h-9"
+            />
           </div>
         </div>
       </div>

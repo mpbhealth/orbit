@@ -95,6 +95,7 @@ export async function updateItem(
     position?: number;
     assignee_id?: string | null;
     due_date?: string | null;
+    start_date?: string | null;
   },
   expectedVersion?: number
 ): Promise<ActionResult> {
