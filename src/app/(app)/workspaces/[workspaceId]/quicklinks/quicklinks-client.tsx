@@ -261,7 +261,7 @@ export function QuicklinksClient({
     <div className="min-h-screen pb-24">
       {/* Header */}
       <header className="sticky top-0 z-30 bg-background/80 backdrop-blur-xl border-b border-white/5">
-        <div className="max-w-[1600px] mx-auto px-6 py-4">
+        <div className="w-full px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500/20 to-purple-500/20 flex items-center justify-center">
@@ -296,7 +296,7 @@ export function QuicklinksClient({
         </div>
       </header>
 
-      <div className="max-w-[1600px] mx-auto px-6 py-6">
+      <div className="w-full px-6 py-6">
         <div className="flex gap-6">
           {/* Galaxy Sidebar */}
           <div className="w-64 shrink-0">

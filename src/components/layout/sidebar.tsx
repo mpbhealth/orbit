@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   Zap,
   FileStack,
+  Eye,
   User,
   MessageSquare,
   Calendar,
@@ -20,6 +21,7 @@ import {
   Plug,
   X,
   Megaphone,
+  Trash2,
 } from "lucide-react";
 import { AryxLogo } from "@/components/brand/aryx-logo";
 import { cn } from "@/lib/utils/cn";
@@ -69,6 +71,12 @@ export function Sidebar() {
       requiresWorkspace: true,
     },
     {
+      href: `${basePath}/recycle-bin`,
+      label: "Recycle Bin",
+      icon: Trash2,
+      requiresWorkspace: true,
+    },
+    {
       href: "/notifications",
       label: "Notifications",
       icon: Bell,
@@ -99,6 +107,12 @@ export function Sidebar() {
       href: `${basePath}/dashboard`,
       label: "Dashboard",
       icon: LayoutDashboard,
+      requiresWorkspace: true,
+    },
+    {
+      href: `${basePath}/saved-views`,
+      label: "Saved Views",
+      icon: Eye,
       requiresWorkspace: true,
     },
     {
@@ -194,7 +208,7 @@ export function Sidebar() {
         <Separator className="my-4" />
 
         <div className="mb-2">
-          <p className="px-3 text-xs font-medium text-muted-foreground uppercase tracking-wider">
+          <p className="px-3 text-xs font-semibold text-foreground/65 uppercase tracking-wider">
             Workspace
           </p>
         </div>
@@ -224,7 +238,7 @@ export function Sidebar() {
         <Separator className="my-4" />
 
         <div className="mb-2">
-          <p className="px-3 text-xs font-medium text-muted-foreground uppercase tracking-wider">
+          <p className="px-3 text-xs font-semibold text-foreground/65 uppercase tracking-wider">
             Admin
           </p>
         </div>
@@ -356,7 +370,9 @@ function NavLink({ item, isActive, disabled, onClick }: NavLinkProps) {
         variant={isActive ? "secondary" : "ghost"}
         className={cn(
           "w-full justify-start gap-3 min-h-[44px]", // Touch-friendly
-          isActive && "bg-accent font-medium"
+          isActive
+            ? "bg-accent font-medium text-accent-foreground"
+            : "text-foreground/85 hover:text-foreground"
         )}
       >
         <Icon className="h-5 w-5" />

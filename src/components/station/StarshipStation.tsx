@@ -88,12 +88,12 @@ export function StarshipStation({
       <div className="h-full overflow-auto pb-24 orbit-scrollbar">
         {/* Starship Background */}
         <div className="fixed inset-0 pointer-events-none overflow-hidden">
-          <div className="absolute inset-0 orbit-aurora opacity-50" />
+          <div className="absolute inset-0 orbit-aurora opacity-30" />
           <div className="absolute top-0 left-1/4 w-96 h-96 bg-primary/5 rounded-full blur-3xl" />
           <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-secondary/5 rounded-full blur-3xl" />
         </div>
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        <div className="relative orbit-page space-y-6">
           {/* Welcome Header */}
           <AnimatePresence>
             {showWelcome && (

@@ -18,29 +18,45 @@ import {
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import type { BoardColumn } from "@/types/database.types";
+import type { BoardColumn, Profile } from "@/types/database.types";
 import type { FilterGroup, FilterCondition } from "@/lib/db/views";
+import { filterOperatorsForType, isColumnType, isOptionColumnType } from "@/lib/columns";
+import type { ColumnOption } from "@/lib/columns";
 
 interface FilterBuilderProps {
   columns: BoardColumn[];
   filters: FilterGroup[];
   onChange: (filters: FilterGroup[]) => void;
+  members?: Profile[];
 }
 
-const OPERATORS: { value: FilterCondition["operator"]; label: string; types: string[] }[] = [
-  { value: "equals", label: "Equals", types: ["text", "number", "status", "person", "checkbox"] },
-  { value: "not_equals", label: "Does not equal", types: ["text", "number", "status", "person"] },
-  { value: "contains", label: "Contains", types: ["text", "tags"] },
-  { value: "not_contains", label: "Does not contain", types: ["text", "tags"] },
-  { value: "gt", label: "Greater than", types: ["number", "date"] },
-  { value: "gte", label: "Greater than or equal", types: ["number", "date"] },
-  { value: "lt", label: "Less than", types: ["number", "date"] },
-  { value: "lte", label: "Less than or equal", types: ["number", "date"] },
-  { value: "isEmpty", label: "Is empty", types: ["text", "number", "status", "date", "person", "tags", "link"] },
-  { value: "isNotEmpty", label: "Is not empty", types: ["text", "number", "status", "date", "person", "tags", "link"] },
-];
+const OPERATOR_LABELS: Record<FilterCondition["operator"], string> = {
+  equals: "Equals",
+  not_equals: "Does not equal",
+  contains: "Contains",
+  not_contains: "Does not contain",
+  gt: "Greater than",
+  gte: "Greater than or equal",
+  lt: "Less than",
+  lte: "Less than or equal",
+  isEmpty: "Is empty",
+  isNotEmpty: "Is not empty",
+};
 
-export function FilterBuilder({ columns, filters, onChange }: FilterBuilderProps) {
+function columnOptions(column?: BoardColumn): ColumnOption[] {
+  if (!column || typeof column.config !== "object" || column.config === null || Array.isArray(column.config)) {
+    return [];
+  }
+  const options = (column.config as { options?: ColumnOption[] }).options;
+  return Array.isArray(options) ? options : [];
+}
+
+export function FilterBuilder({
+  columns,
+  filters,
+  onChange,
+  members = [],
+}: FilterBuilderProps) {
   const [open, setOpen] = useState(false);
 
   const addGroup = () => {
@@ -96,7 +112,10 @@ export function FilterBuilder({ columns, filters, onChange }: FilterBuilderProps
   };
 
   const getAvailableOperators = (columnType: string) => {
-    return OPERATORS.filter((op) => op.types.includes(columnType));
+    const operators = isColumnType(columnType)
+      ? filterOperatorsForType(columnType)
+      : filterOperatorsForType("text");
+    return operators.map((value) => ({ value, label: OPERATOR_LABELS[value] }));
   };
 
   const activeFiltersCount = filters.reduce((acc, group) => acc + group.conditions.length, 0);
@@ -114,7 +133,7 @@ export function FilterBuilder({ columns, filters, onChange }: FilterBuilderProps
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[500px] p-4" align="start">
+      <PopoverContent className="w-[520px] p-4" align="start">
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h4 className="font-medium">Filters</h4>
@@ -169,9 +188,15 @@ export function FilterBuilder({ columns, filters, onChange }: FilterBuilderProps
                       <div key={conditionIndex} className="flex items-center gap-2">
                         <Select
                           value={condition.columnId}
-                          onValueChange={(v) =>
-                            updateCondition(groupIndex, conditionIndex, { columnId: v })
-                          }
+                          onValueChange={(v) => {
+                            const nextColumn = columns.find((entry) => entry.id === v);
+                            const operators = getAvailableOperators(nextColumn?.type || "text");
+                            updateCondition(groupIndex, conditionIndex, {
+                              columnId: v,
+                              operator: operators[0]?.value || "equals",
+                              value: "",
+                            });
+                          }}
                         >
                           <SelectTrigger className="w-32 h-8">
                             <SelectValue placeholder="Column" />
@@ -206,15 +231,13 @@ export function FilterBuilder({ columns, filters, onChange }: FilterBuilderProps
                         </Select>
 
                         {!["isEmpty", "isNotEmpty"].includes(condition.operator) && (
-                          <Input
-                            value={String(condition.value || "")}
-                            onChange={(e) =>
-                              updateCondition(groupIndex, conditionIndex, {
-                                value: e.target.value,
-                              })
+                          <FilterValueInput
+                            column={column}
+                            members={members}
+                            value={condition.value}
+                            onChange={(value) =>
+                              updateCondition(groupIndex, conditionIndex, { value })
                             }
-                            placeholder="Value"
-                            className="flex-1 h-8"
                           />
                         )}
 
@@ -256,3 +279,111 @@ export function FilterBuilder({ columns, filters, onChange }: FilterBuilderProps
   );
 }
 
+function FilterValueInput({
+  column,
+  members,
+  value,
+  onChange,
+}: {
+  column?: BoardColumn;
+  members: Profile[];
+  value: unknown;
+  onChange: (value: unknown) => void;
+}) {
+  const type = column && isColumnType(column.type) ? column.type : "text";
+
+  if (type === "status" || type === "dropdown" || (column && isOptionColumnType(type) && type !== "tags")) {
+    const options = columnOptions(column);
+    return (
+      <Select
+        value={typeof value === "string" && value ? value : undefined}
+        onValueChange={onChange}
+      >
+        <SelectTrigger className="flex-1 h-8">
+          <SelectValue placeholder="Select" />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((option) => (
+            <SelectItem key={option.id} value={option.id}>
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    );
+  }
+
+  if (type === "checkbox") {
+    const selected =
+      value === true || value === "true"
+        ? "true"
+        : value === false || value === "false"
+          ? "false"
+          : undefined;
+    return (
+      <Select value={selected} onValueChange={(next) => onChange(next === "true")}>
+        <SelectTrigger className="flex-1 h-8">
+          <SelectValue placeholder="Select" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="true">Checked</SelectItem>
+          <SelectItem value="false">Unchecked</SelectItem>
+        </SelectContent>
+      </Select>
+    );
+  }
+
+  if (type === "person") {
+    return (
+      <Select
+        value={typeof value === "string" && value ? value : undefined}
+        onValueChange={onChange}
+      >
+        <SelectTrigger className="flex-1 h-8">
+          <SelectValue placeholder="Person" />
+        </SelectTrigger>
+        <SelectContent>
+          {members.map((member) => (
+            <SelectItem key={member.id} value={member.id}>
+              {member.full_name || "Unknown"}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    );
+  }
+
+  if (type === "date" || type === "timeline") {
+    return (
+      <Input
+        type="date"
+        value={String(value || "")}
+        onChange={(e) => onChange(e.target.value)}
+        className="flex-1 h-8"
+      />
+    );
+  }
+
+  if (type === "number" || type === "rating") {
+    return (
+      <Input
+        type="number"
+        value={value === "" || value == null ? "" : String(value)}
+        onChange={(e) =>
+          onChange(e.target.value === "" ? "" : Number(e.target.value))
+        }
+        placeholder="Value"
+        className="flex-1 h-8"
+      />
+    );
+  }
+
+  return (
+    <Input
+      value={String(value || "")}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder="Value"
+      className="flex-1 h-8"
+    />
+  );
+}

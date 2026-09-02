@@ -84,6 +84,30 @@ export interface TagsColumnConfig {
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface LinkColumnConfig {}
 
+export interface LongTextColumnConfig {
+  maxLength?: number;
+}
+
+export interface DropdownColumnConfig {
+  options: StatusOption[];
+}
+
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+export interface EmailColumnConfig {}
+
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+export interface PhoneColumnConfig {}
+
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+export interface FileColumnConfig {}
+
+export interface RatingColumnConfig {
+  max?: number;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+export interface TimelineColumnConfig {}
+
 export type ColumnConfig =
   | TextColumnConfig
   | NumberColumnConfig
@@ -92,7 +116,14 @@ export type ColumnConfig =
   | PersonColumnConfig
   | CheckboxColumnConfig
   | TagsColumnConfig
-  | LinkColumnConfig;
+  | LinkColumnConfig
+  | LongTextColumnConfig
+  | DropdownColumnConfig
+  | EmailColumnConfig
+  | PhoneColumnConfig
+  | FileColumnConfig
+  | RatingColumnConfig
+  | TimelineColumnConfig;
 
 // Cell value types
 export interface TextCellValue {
@@ -128,6 +159,35 @@ export interface LinkCellValue {
   text?: string;
 }
 
+export interface LongTextCellValue {
+  value: string;
+}
+
+export interface DropdownCellValue {
+  optionId: string;
+}
+
+export interface EmailCellValue {
+  value: string;
+}
+
+export interface PhoneCellValue {
+  value: string;
+}
+
+export interface FileCellValue {
+  files: Array<{ name: string; url: string }>;
+}
+
+export interface RatingCellValue {
+  value: number;
+}
+
+export interface TimelineCellValue {
+  start?: string;
+  end?: string;
+}
+
 export type CellValue =
   | TextCellValue
   | NumberCellValue
@@ -137,6 +197,13 @@ export type CellValue =
   | CheckboxCellValue
   | TagsCellValue
   | LinkCellValue
+  | LongTextCellValue
+  | DropdownCellValue
+  | EmailCellValue
+  | PhoneCellValue
+  | FileCellValue
+  | RatingCellValue
+  | TimelineCellValue
   | null;
 
 // Comment with author

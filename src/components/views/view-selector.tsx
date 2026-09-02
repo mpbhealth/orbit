@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import { SaveViewDialog } from "./save-view-dialog";
-import { deleteView } from "@/lib/db/views";
+import { deleteViewAction } from "@/lib/actions/views";
 import type { BoardView } from "@/types/database.types";
 import type { ViewConfig } from "@/lib/db/views";
 
@@ -45,7 +45,7 @@ export function ViewSelector({
     e.stopPropagation();
     const confirmed = window.confirm("Are you sure you want to delete this view?");
     if (confirmed) {
-      await deleteView(viewId);
+      await deleteViewAction(viewId);
       if (currentView?.id === viewId) {
         onViewChange(null);
       }

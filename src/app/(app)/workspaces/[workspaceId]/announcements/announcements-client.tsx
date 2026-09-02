@@ -150,7 +150,7 @@ export function AnnouncementsClient({ workspaceId, broadcasts: initialBroadcasts
     <div className="flex flex-col h-full">
       <Header title="Announcements" />
       <div className="flex-1 p-6 overflow-auto">
-        <div className="max-w-4xl mx-auto space-y-6">
+        <div className="w-full space-y-6">
           {/* Header */}
           <div className="flex items-center justify-between">
             <div>

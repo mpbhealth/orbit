@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { ChevronRight, LayoutGrid, Calendar, Kanban, Menu } from "lucide-react";
+import { ChevronRight, LayoutGrid, Calendar, Kanban, Menu, GanttChart, PieChart, Users } from "lucide-react";
 import { AryxLogo } from "@/components/brand/aryx-logo";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -24,31 +24,47 @@ export function Header({ title, breadcrumbs, boardId, workspaceId }: HeaderProps
   const pathname = usePathname();
   const { isMobile, isTablet, toggleSidebar } = useMobile();
 
-  // Determine current view for board pages
-  const isTableView = pathname.endsWith(boardId || "") || pathname.endsWith("/");
-  const isKanbanView = pathname.includes("/kanban");
-  const isCalendarView = pathname.includes("/calendar");
+  const boardBase =
+    boardId && workspaceId ? `/workspaces/${workspaceId}/boards/${boardId}` : "";
+  const isTableView =
+    Boolean(boardBase) &&
+    (pathname === boardBase || pathname === `${boardBase}/`);
 
-  const viewLinks = boardId && workspaceId ? [
-    {
-      href: `/workspaces/${workspaceId}/boards/${boardId}`,
-      label: "Table",
-      icon: LayoutGrid,
-      active: isTableView,
-    },
-    {
-      href: `/workspaces/${workspaceId}/boards/${boardId}/kanban`,
-      label: "Kanban",
-      icon: Kanban,
-      active: isKanbanView,
-    },
-    {
-      href: `/workspaces/${workspaceId}/boards/${boardId}/calendar`,
-      label: "Calendar",
-      icon: Calendar,
-      active: isCalendarView,
-    },
-  ] : [];
+  const viewLinks = boardBase
+    ? [
+        { href: boardBase, label: "Table", icon: LayoutGrid, active: isTableView },
+        {
+          href: `${boardBase}/kanban`,
+          label: "Kanban",
+          icon: Kanban,
+          active: pathname.includes("/kanban"),
+        },
+        {
+          href: `${boardBase}/calendar`,
+          label: "Calendar",
+          icon: Calendar,
+          active: pathname.includes("/calendar"),
+        },
+        {
+          href: `${boardBase}/timeline`,
+          label: "Timeline",
+          icon: GanttChart,
+          active: pathname.includes("/timeline"),
+        },
+        {
+          href: `${boardBase}/chart`,
+          label: "Chart",
+          icon: PieChart,
+          active: pathname.includes("/chart"),
+        },
+        {
+          href: `${boardBase}/workload`,
+          label: "Workload",
+          icon: Users,
+          active: pathname.includes("/workload"),
+        },
+      ]
+    : [];
 
   // Truncate breadcrumbs on mobile - show only last 2
   const displayBreadcrumbs = breadcrumbs && isMobile 
@@ -126,7 +142,7 @@ export function Header({ title, breadcrumbs, boardId, workspaceId }: HeaderProps
         {viewLinks.length > 0 && (
           <>
             <div className={cn(
-              "flex items-center rounded-lg border bg-muted/50 p-0.5 sm:p-1"
+              "flex items-center rounded-lg border bg-muted/50 p-0.5 sm:p-1 overflow-x-auto max-w-[52vw] sm:max-w-none"
             )}>
               {viewLinks.map((link) => (
                 <Link key={link.href} href={link.href}>

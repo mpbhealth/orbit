@@ -5,20 +5,51 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { ActionResult } from "./workspaces";
 import type { Json } from "@/types/database.types";
+import {
+  defaultConfigForType,
+  parseColumnType,
+  validateColumnConfig,
+} from "@/lib/columns";
+import { isBoardColor, isBoardIcon, isBoardVisibility } from "@/lib/boards/appearance";
+import { restoreBoard, softDeleteBoard } from "@/lib/db/boards";
 
 // ============================================================================
 // VALIDATION SCHEMAS
 // ============================================================================
 
+const optionalUuid = z
+  .string()
+  .uuid()
+  .optional()
+  .or(z.literal("").transform(() => undefined));
+
+const boardAppearanceSchema = {
+  folderId: optionalUuid,
+  visibility: z
+    .string()
+    .optional()
+    .refine((value) => value == null || value === "" || isBoardVisibility(value), "Invalid visibility"),
+  color: z
+    .string()
+    .optional()
+    .refine((value) => value == null || value === "" || isBoardColor(value), "Invalid color"),
+  icon: z
+    .string()
+    .optional()
+    .refine((value) => value == null || value === "" || isBoardIcon(value), "Invalid icon"),
+};
+
 const createBoardSchema = z.object({
   name: z.string().min(1, "Name is required").max(100),
   description: z.string().max(500).optional(),
   workspaceId: z.string().uuid(),
+  ...boardAppearanceSchema,
 });
 
 const updateBoardSchema = z.object({
   name: z.string().min(1, "Name is required").max(100),
   description: z.string().max(500).optional(),
+  ...boardAppearanceSchema,
 });
 
 // ============================================================================
@@ -41,15 +72,32 @@ export async function createBoard(formData: FormData): Promise<ActionResult<{ id
 
   const result = createBoardSchema.safeParse({
     name: formData.get("name"),
-    description: formData.get("description"),
+    description: formData.get("description") || undefined,
     workspaceId: formData.get("workspaceId"),
+    folderId: formData.get("folderId") || undefined,
+    visibility: formData.get("visibility") || undefined,
+    color: formData.get("color") || undefined,
+    icon: formData.get("icon") || undefined,
   });
 
   if (!result.success) {
     return { success: false, error: result.error.errors[0].message };
   }
 
-  const { name, description, workspaceId } = result.data;
+  const { name, description, workspaceId, folderId, visibility, color, icon } = result.data;
+
+  if (folderId) {
+    const { data: folder } = await supabase
+      .from("board_folders")
+      .select("id")
+      .eq("id", folderId)
+      .eq("workspace_id", workspaceId)
+      .single();
+
+    if (!folder) {
+      return { success: false, error: "Folder not found" };
+    }
+  }
 
   const { data, error } = await supabase
     .from("boards")
@@ -58,6 +106,10 @@ export async function createBoard(formData: FormData): Promise<ActionResult<{ id
       description: description || null,
       workspace_id: workspaceId,
       created_by: user.id,
+      folder_id: folderId || null,
+      visibility: isBoardVisibility(visibility) ? visibility : "workspace",
+      color: color || null,
+      icon: icon || null,
     })
     .select("id")
     .single();
@@ -81,14 +133,18 @@ export async function updateBoard(
 
   const result = updateBoardSchema.safeParse({
     name: formData.get("name"),
-    description: formData.get("description"),
+    description: formData.get("description") || undefined,
+    folderId: formData.get("folderId") || undefined,
+    visibility: formData.get("visibility") || undefined,
+    color: formData.get("color") || undefined,
+    icon: formData.get("icon") || undefined,
   });
 
   if (!result.success) {
     return { success: false, error: result.error.errors[0].message };
   }
 
-  const { name, description } = result.data;
+  const { name, description, folderId, visibility, color, icon } = result.data;
 
   const { data: board } = await supabase
     .from("boards")
@@ -96,11 +152,28 @@ export async function updateBoard(
     .eq("id", boardId)
     .single();
 
+  if (folderId && board) {
+    const { data: folder } = await supabase
+      .from("board_folders")
+      .select("id")
+      .eq("id", folderId)
+      .eq("workspace_id", board.workspace_id)
+      .single();
+
+    if (!folder) {
+      return { success: false, error: "Folder not found" };
+    }
+  }
+
   const { error } = await supabase
     .from("boards")
     .update({
       name,
       description: description || null,
+      folder_id: folderId || null,
+      visibility: isBoardVisibility(visibility) ? visibility : "workspace",
+      color: color || null,
+      icon: icon || null,
     })
     .eq("id", boardId);
 
@@ -117,9 +190,53 @@ export async function updateBoard(
 }
 
 /**
- * Delete a board
+ * Soft-delete a board (recycle bin)
  */
 export async function deleteBoard(boardId: string): Promise<ActionResult> {
+  const supabase = await createClient();
+
+  const { data: board } = await supabase
+    .from("boards")
+    .select("workspace_id")
+    .eq("id", boardId)
+    .single();
+
+  const result = await softDeleteBoard(boardId);
+  if (!result.success) {
+    return { success: false, error: result.error || "Failed to delete board" };
+  }
+
+  if (board) {
+    revalidatePath(`/workspaces/${board.workspace_id}/boards`);
+    revalidatePath(`/workspaces/${board.workspace_id}/recycle-bin`);
+  }
+
+  return { success: true };
+}
+
+export async function restoreBoardAction(boardId: string): Promise<ActionResult> {
+  const supabase = await createClient();
+
+  const { data: board } = await supabase
+    .from("boards")
+    .select("workspace_id")
+    .eq("id", boardId)
+    .single();
+
+  const result = await restoreBoard(boardId);
+  if (!result.success) {
+    return { success: false, error: result.error || "Failed to restore board" };
+  }
+
+  if (board) {
+    revalidatePath(`/workspaces/${board.workspace_id}/boards`);
+    revalidatePath(`/workspaces/${board.workspace_id}/recycle-bin`);
+  }
+
+  return { success: true };
+}
+
+export async function permanentlyDeleteBoard(boardId: string): Promise<ActionResult> {
   const supabase = await createClient();
 
   const { data: board } = await supabase
@@ -136,9 +253,40 @@ export async function deleteBoard(boardId: string): Promise<ActionResult> {
 
   if (board) {
     revalidatePath(`/workspaces/${board.workspace_id}/boards`);
+    revalidatePath(`/workspaces/${board.workspace_id}/recycle-bin`);
   }
 
   return { success: true };
+}
+
+export async function duplicateBoardAction(
+  boardId: string,
+  includeItems = true
+): Promise<ActionResult<{ id: string }>> {
+  const supabase = await createClient();
+
+  const { data: board } = await supabase
+    .from("boards")
+    .select("workspace_id, name")
+    .eq("id", boardId)
+    .single();
+
+  if (!board) {
+    return { success: false, error: "Board not found" };
+  }
+
+  const { data, error } = await supabase.rpc("duplicate_board", {
+    source_id: boardId,
+    new_name: `${board.name} (copy)`,
+    include_items: includeItems,
+  });
+
+  if (error || !data) {
+    return { success: false, error: error?.message || "Failed to duplicate board" };
+  }
+
+  revalidatePath(`/workspaces/${board.workspace_id}/boards`);
+  return { success: true, data: { id: data } };
 }
 
 // ============================================================================
@@ -233,14 +381,42 @@ export async function createColumn(
 ): Promise<ActionResult<{ id: string }>> {
   const supabase = await createClient();
 
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: false, error: "Not authenticated" };
+  }
+
+  const parsedType = parseColumnType(data.type);
+  if (!parsedType.ok) {
+    return { success: false, error: parsedType.error };
+  }
+
+  const name = data.name.trim();
+  if (!name || name.length > 100) {
+    return { success: false, error: "Column name is required" };
+  }
+
+  const configResult = validateColumnConfig(
+    parsedType.value,
+    data.config && Object.keys(data.config).length > 0
+      ? data.config
+      : defaultConfigForType(parsedType.value)
+  );
+  if (!configResult.ok) {
+    return { success: false, error: configResult.error };
+  }
+
   const { data: result, error } = await supabase
     .from("board_columns")
     .insert({
       board_id: boardId,
       key: data.key,
-      name: data.name,
-      type: data.type as "text" | "number" | "status" | "date" | "person" | "checkbox" | "tags" | "link",
-      config: (data.config || {}) as Json,
+      name,
+      type: parsedType.value,
+      config: configResult.value as Json,
       position: data.position,
     })
     .select("id")
@@ -263,9 +439,44 @@ export async function updateColumn(
 ): Promise<ActionResult> {
   const supabase = await createClient();
 
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: false, error: "Not authenticated" };
+  }
+
   const updateData: { name?: string; config?: Json; position?: number } = {};
-  if (data.name !== undefined) updateData.name = data.name;
-  if (data.config !== undefined) updateData.config = data.config as Json;
+  if (data.name !== undefined) {
+    const name = data.name.trim();
+    if (!name || name.length > 100) {
+      return { success: false, error: "Column name is required" };
+    }
+    updateData.name = name;
+  }
+  if (data.config !== undefined) {
+    const { data: column } = await supabase
+      .from("board_columns")
+      .select("type")
+      .eq("id", columnId)
+      .single();
+
+    if (!column) {
+      return { success: false, error: "Column not found" };
+    }
+
+    const parsedType = parseColumnType(column.type);
+    if (!parsedType.ok) {
+      return { success: false, error: parsedType.error };
+    }
+
+    const configResult = validateColumnConfig(parsedType.value, data.config);
+    if (!configResult.ok) {
+      return { success: false, error: configResult.error };
+    }
+    updateData.config = configResult.value as Json;
+  }
   if (data.position !== undefined) updateData.position = data.position;
 
   const { error } = await supabase

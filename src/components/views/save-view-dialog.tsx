@@ -19,7 +19,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { createView, updateView, type ViewConfig } from "@/lib/db/views";
+import { createViewAction, updateViewAction } from "@/lib/actions/views";
+import type { ViewConfig } from "@/lib/db/views";
 import type { BoardView } from "@/types/database.types";
 
 interface SaveViewDialogProps {
@@ -61,7 +62,7 @@ export function SaveViewDialog({
 
     try {
       if (existingView) {
-        const result = await updateView(existingView.id, {
+        const result = await updateViewAction(existingView.id, {
           name,
           visibility,
           config,
@@ -71,7 +72,7 @@ export function SaveViewDialog({
           return;
         }
       } else {
-        const result = await createView(boardId, name, config, visibility);
+        const result = await createViewAction(boardId, name, config, visibility);
         if (!result.success) {
           setError(result.error || "Failed to create view");
           return;

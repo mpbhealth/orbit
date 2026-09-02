@@ -46,6 +46,15 @@ export function canEditBoard(
   return false;
 }
 
+export function canEditBoardSettings(
+  workspaceRole: WorkspaceRole | null | undefined,
+  createdBy: string,
+  userId: string | null | undefined
+): boolean {
+  if (canManageWorkspace(workspaceRole)) return true;
+  return Boolean(userId && createdBy === userId);
+}
+
 /**
  * Check if a user can create/edit items in a board
  */

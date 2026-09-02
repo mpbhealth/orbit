@@ -17,13 +17,14 @@ import { canEditItems } from "@/lib/utils/permissions";
 import { cn } from "@/lib/utils/cn";
 import { useIsMobile } from "@/providers/mobile-provider";
 import type { BoardWithGroups, ItemWithCells } from "@/types/app.types";
-import type { Profile, WorkspaceMembership } from "@/types/database.types";
+import type { BoardColumn, Profile, WorkspaceMembership } from "@/types/database.types";
 
 interface BoardDataTableProps {
   board: BoardWithGroups;
   items: ItemWithCells[];
   members: Profile[];
   workspaceRole: WorkspaceMembership["role"];
+  displayColumns?: BoardColumn[];
 }
 
 // Threshold for enabling virtualization
@@ -41,7 +42,9 @@ export function BoardDataTable({
   items,
   members,
   workspaceRole,
+  displayColumns,
 }: BoardDataTableProps) {
+  const columns = displayColumns ?? board.columns;
   const router = useRouter();
   const isMobile = useIsMobile();
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
@@ -231,7 +234,7 @@ export function BoardDataTable({
           <div key={row.item.id} style={style}>
             <TableRow
               item={row.item}
-              columns={board.columns}
+              columns={columns}
               members={members}
               canEdit={canEdit}
               isExpanded={row.isExpanded}
@@ -248,7 +251,7 @@ export function BoardDataTable({
           <div key={row.item.id} style={style}>
             <TableRow
               item={row.item}
-              columns={board.columns}
+              columns={columns}
               members={members}
               canEdit={canEdit}
               isSubitem
@@ -298,7 +301,7 @@ export function BoardDataTable({
                 )}
               </form>
             </div>
-            {board.columns.map((column) => (
+            {columns.map((column) => (
               <div key={column.id} className="w-40 shrink-0 border-r" />
             ))}
           </div>
@@ -343,7 +346,7 @@ export function BoardDataTable({
         )}>
           Item
         </div>
-        {board.columns.map((column) => (
+        {columns.map((column) => (
           <ColumnHeader
             key={column.id}
             column={column}

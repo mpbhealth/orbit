@@ -77,7 +77,7 @@ export function StationClient({
     <div className="min-h-full">
       {/* Broadcasts Banner */}
       {broadcasts.length > 0 && (
-        <div className="px-4 sm:px-6 lg:px-8 pt-4">
+        <div className="px-6 pt-4">
           <BroadcastBanner
             broadcasts={broadcasts}
             onAcknowledge={handleAcknowledgeBroadcast}

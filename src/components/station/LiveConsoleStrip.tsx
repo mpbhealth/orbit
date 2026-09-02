@@ -71,23 +71,23 @@ export function LiveConsoleStrip({ type, stationId }: LiveConsoleStripProps) {
   return (
     <div className="orbit-panel">
       {/* Filter Tabs */}
-      <div className="flex items-center gap-1 p-2 border-b border-border/50">
+      <div className="flex items-center gap-1 p-2 border-b border-border">
         {getFilters(type).map(f => (
           <button
             key={f.id}
             onClick={() => setFilter(f.id)}
             className={cn(
-              "px-3 py-1.5 text-xs font-medium rounded-lg transition-all",
+              "px-3 py-1.5 text-xs font-semibold rounded-lg transition-all",
               filter === f.id
-                ? "bg-muted text-foreground"
-                : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                ? "bg-background text-foreground shadow-sm"
+                : "text-foreground/70 hover:text-foreground hover:bg-muted"
             )}
           >
             {f.label}
             {"count" in f && f.count !== undefined && (
               <span className={cn(
-                "ml-1.5 px-1.5 py-0.5 rounded text-[10px]",
-                filter === f.id ? "bg-background/50" : "bg-muted"
+                "ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-semibold",
+                filter === f.id ? "bg-muted text-foreground" : "bg-muted/80 text-foreground/80"
               )}>
                 {f.count}
               </span>
@@ -172,8 +172,8 @@ function ConsoleItemCard({
       transition={{ delay: index * 0.05 }}
       className={cn(
         "group flex items-start gap-3 p-3 rounded-lg",
-        "bg-muted/30 hover:bg-muted/60",
-        "border-l-2 border-transparent",
+        "bg-muted hover:bg-muted/80",
+        "border border-border border-l-2",
         "cursor-pointer transition-all",
         item.priority && priorityStyles[item.priority]
       )}
@@ -199,17 +199,19 @@ function ConsoleItemCard({
           )}
         </div>
         {item.subtitle && (
-          <p className="text-xs text-muted-foreground truncate mt-0.5">
+          <p className="text-xs text-foreground/70 truncate mt-0.5">
             {item.subtitle}
           </p>
         )}
         {item.status && (
           <span className={cn(
-            "inline-block mt-1.5 px-2 py-0.5 rounded text-[10px] font-medium",
-            item.status === "urgent" && "bg-rose-500/20 text-rose-500 dark:text-rose-400",
-            item.status === "pending" && "bg-amber-500/20 text-amber-500 dark:text-amber-400",
-            item.status === "new" && "bg-cyan-500/20 text-cyan-600 dark:text-cyan-400",
-            item.status === "in_progress" && "bg-violet-500/20 text-violet-500 dark:text-violet-400",
+            "inline-block mt-1.5 px-2 py-0.5 rounded text-[10px] font-semibold border",
+            item.status === "urgent" && "bg-rose-500/25 text-rose-200 border-rose-400/40",
+            item.status === "pending" && "bg-amber-500/25 text-amber-200 border-amber-400/40",
+            item.status === "new" && "bg-cyan-500/25 text-cyan-200 border-cyan-400/40",
+            item.status === "in_progress" && "bg-violet-500/25 text-violet-200 border-violet-400/40",
+            !["urgent", "pending", "new", "in_progress"].includes(item.status) &&
+              "bg-muted text-foreground border-border",
           )}>
             {item.status.replace("_", " ")}
           </span>

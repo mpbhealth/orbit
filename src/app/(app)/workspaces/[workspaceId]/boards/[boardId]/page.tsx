@@ -1,9 +1,7 @@
 import { notFound } from "next/navigation";
-import { getBoardWithGroups } from "@/lib/db/boards";
-import { getBoardItems, getWorkspaceMembers } from "@/lib/db/items";
-import { getWorkspaceWithRole } from "@/lib/db/workspaces";
-import { Header } from "@/components/layout/header";
-import { BoardDataTable } from "@/components/table-view/board-data-table";
+import { BoardChrome } from "@/components/boards/board-chrome";
+import { TableSurface } from "@/components/boards/board-surfaces";
+import { getBoardPageData } from "@/lib/db/board-page";
 
 interface BoardPageProps {
   params: { workspaceId: string; boardId: string };
@@ -11,39 +9,28 @@ interface BoardPageProps {
 
 export default async function BoardPage({ params }: BoardPageProps) {
   const { workspaceId, boardId } = params;
-
-  const [workspace, board, items, members] = await Promise.all([
-    getWorkspaceWithRole(workspaceId),
-    getBoardWithGroups(boardId),
-    getBoardItems(boardId),
-    getWorkspaceMembers(workspaceId),
-  ]);
+  const { workspace, board, items, members, views } = await getBoardPageData(
+    workspaceId,
+    boardId
+  );
 
   if (!workspace || !board) {
     notFound();
   }
 
   return (
-    <div className="flex flex-col h-full">
-      <Header
-        breadcrumbs={[
-          { label: workspace.name, href: `/workspaces/${workspaceId}/boards` },
-          { label: "Boards", href: `/workspaces/${workspaceId}/boards` },
-          { label: board.name },
-        ]}
-        boardId={boardId}
-        workspaceId={workspaceId}
-      />
-
-      <div className="flex-1 overflow-hidden">
-        <BoardDataTable
-          board={board}
-          items={items}
-          members={members}
-          workspaceRole={workspace.role}
-        />
-      </div>
-    </div>
+    <BoardChrome
+      workspaceId={workspaceId}
+      boardId={boardId}
+      workspaceName={workspace.name}
+      boardName={board.name}
+      display="table"
+      columns={board.columns}
+      items={items}
+      views={views}
+      members={members}
+    >
+      <TableSurface board={board} members={members} workspaceRole={workspace.role} />
+    </BoardChrome>
   );
 }
-

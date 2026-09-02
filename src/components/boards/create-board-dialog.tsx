@@ -18,9 +18,12 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { createBoard } from "@/lib/actions/boards";
+import { BoardAppearanceFields } from "./board-appearance-fields";
+import type { BoardFolder, BoardVisibility } from "@/types/database.types";
 
 interface CreateBoardDialogProps {
   workspaceId: string;
+  folders?: BoardFolder[];
 }
 
 function SubmitButton() {
@@ -40,15 +43,23 @@ function SubmitButton() {
   );
 }
 
-export function CreateBoardDialog({ workspaceId }: CreateBoardDialogProps) {
+export function CreateBoardDialog({ workspaceId, folders = [] }: CreateBoardDialogProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [folderId, setFolderId] = useState("");
+  const [visibility, setVisibility] = useState<BoardVisibility>("workspace");
+  const [color, setColor] = useState("");
+  const [icon, setIcon] = useState("");
 
   const handleSubmit = async (formData: FormData) => {
     setError(null);
     formData.append("workspaceId", workspaceId);
-    
+    formData.set("folderId", folderId);
+    formData.set("visibility", visibility);
+    formData.set("color", color);
+    formData.set("icon", icon);
+
     const result = await createBoard(formData);
 
     if (!result.success) {
@@ -57,21 +68,33 @@ export function CreateBoardDialog({ workspaceId }: CreateBoardDialogProps) {
     }
 
     setOpen(false);
-    
+
     if (result.data?.id) {
       router.push(`/workspaces/${workspaceId}/boards/${result.data.id}`);
     }
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) {
+          setError(null);
+          setFolderId("");
+          setVisibility("workspace");
+          setColor("");
+          setIcon("");
+        }
+      }}
+    >
       <DialogTrigger asChild>
         <Button>
           <Plus className="mr-2 h-4 w-4" />
           New Board
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-[480px]">
         <DialogHeader>
           <DialogTitle>Create Board</DialogTitle>
           <DialogDescription>
@@ -79,7 +102,7 @@ export function CreateBoardDialog({ workspaceId }: CreateBoardDialogProps) {
           </DialogDescription>
         </DialogHeader>
         <form action={handleSubmit}>
-          <div className="grid gap-4 py-4">
+          <div className="grid gap-4 py-4 max-h-[70vh] overflow-y-auto pr-1">
             <div className="space-y-2">
               <Label htmlFor="name">Board Name</Label>
               <Input
@@ -98,6 +121,17 @@ export function CreateBoardDialog({ workspaceId }: CreateBoardDialogProps) {
                 rows={3}
               />
             </div>
+            <BoardAppearanceFields
+              folders={folders}
+              folderId={folderId}
+              visibility={visibility}
+              color={color}
+              icon={icon}
+              onFolderIdChange={setFolderId}
+              onVisibilityChange={setVisibility}
+              onColorChange={setColor}
+              onIconChange={setIcon}
+            />
             {error && (
               <div className="rounded-md bg-destructive/10 px-4 py-3 text-sm text-destructive">
                 {error}
@@ -119,4 +153,3 @@ export function CreateBoardDialog({ workspaceId }: CreateBoardDialogProps) {
     </Dialog>
   );
 }
-

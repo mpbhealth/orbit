@@ -171,7 +171,7 @@ export function AdminIntegrationsClient({
     <div className="min-h-screen pb-24">
       {/* Header */}
       <header className="sticky top-0 z-30 bg-background/80 backdrop-blur-xl border-b border-white/5">
-        <div className="max-w-[1200px] mx-auto px-6 py-4">
+        <div className="w-full px-6 py-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500/20 to-purple-500/20 flex items-center justify-center">
               <Zap className="w-5 h-5 text-violet-400" />
@@ -186,7 +186,7 @@ export function AdminIntegrationsClient({
         </div>
       </header>
 
-      <div className="max-w-[1200px] mx-auto px-6 py-6">
+      <div className="w-full px-6 py-6">
         {/* Info Banner */}
         <div className="mb-6 p-4 rounded-xl bg-cyan-500/5 border border-cyan-500/20">
           <div className="flex items-start gap-3">

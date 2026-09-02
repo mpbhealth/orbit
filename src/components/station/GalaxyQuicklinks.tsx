@@ -157,7 +157,7 @@ export function GalaxyQuicklinks({
             variant="ghost"
             size="sm"
             onClick={() => setShowWarpMap(true)}
-            className="text-slate-400 hover:text-white text-xs"
+            className="text-muted-foreground hover:text-foreground text-xs"
           >
             <Rocket className="w-3 h-3 mr-1.5" />
             Warp Map
@@ -166,7 +166,7 @@ export function GalaxyQuicklinks({
             variant="ghost"
             size="sm"
             onClick={onAddGalaxy}
-            className="text-slate-400 hover:text-white"
+            className="text-muted-foreground hover:text-foreground"
           >
             <Plus className="w-4 h-4" />
           </Button>
@@ -254,7 +254,7 @@ function GalaxyCard({
         onClick={onToggle}
         className={cn(
           "w-full flex items-center gap-3 p-4 text-left transition-colors",
-          "hover:bg-white/[0.02]"
+          "hover:bg-muted/60"
         )}
       >
         <div className={cn(
@@ -266,14 +266,14 @@ function GalaxyCard({
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <h4 className="text-sm font-semibold text-white truncate">
+            <h4 className="text-sm font-semibold text-foreground truncate">
               {galaxy.name}
             </h4>
             {isPinned && (
               <Pin className="w-3 h-3 text-amber-400 flex-shrink-0" />
             )}
           </div>
-          <p className="text-xs text-slate-400 truncate">
+          <p className="text-xs text-muted-foreground truncate">
             {quicklinks.length} link{quicklinks.length !== 1 ? "s" : ""}
             {totalBadgeCount > 0 && (
               <span className={cn("ml-2 px-1.5 py-0.5 rounded text-[10px] font-bold", styles.bg, styles.text)}>
@@ -286,7 +286,7 @@ function GalaxyCard({
           animate={{ rotate: isExpanded ? 90 : 0 }}
           transition={{ duration: 0.2 }}
         >
-          <ChevronRight className="w-4 h-4 text-slate-500" />
+          <ChevronRight className="w-4 h-4 text-muted-foreground" />
         </motion.div>
       </button>
 
@@ -302,7 +302,7 @@ function GalaxyCard({
             <div className="px-4 pb-4 space-y-2">
               {quicklinks.length === 0 ? (
                 <div className="py-4 text-center">
-                  <p className="text-xs text-slate-500 mb-2">No links yet</p>
+                  <p className="text-xs text-muted-foreground mb-2">No links yet</p>
                   <Button
                     variant="ghost"
                     size="sm"
@@ -328,7 +328,7 @@ function GalaxyCard({
                     variant="ghost"
                     size="sm"
                     onClick={onAddLink}
-                    className="w-full text-xs text-slate-400"
+                    className="w-full text-xs text-muted-foreground"
                   >
                     <Plus className="w-3 h-3 mr-1" />
                     Add link
@@ -415,8 +415,8 @@ function QuicklinkTile({
       whileTap={{ scale: 0.98 }}
       className={cn(
         "flex items-center gap-3 p-3 rounded-lg",
-        "bg-white/[0.02] border border-white/5",
-        "hover:bg-white/[0.05] hover:border-white/10",
+        "bg-muted border border-border",
+        "hover:bg-muted/80 hover:border-border",
         "transition-all cursor-pointer group",
         badgeSeverity === "critical" && "border-rose-500/20 bg-rose-500/5"
       )}
@@ -424,7 +424,7 @@ function QuicklinkTile({
       {/* Favicon or Icon */}
       <div className={cn(
         "flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center relative",
-        "bg-white/5 border border-white/10"
+        "bg-background border border-border"
       )}>
         {link.favicon_url ? (
           <img 
@@ -436,7 +436,7 @@ function QuicklinkTile({
             }}
           />
         ) : (
-          <Globe className="w-4 h-4 text-slate-400" />
+          <Globe className="w-4 h-4 text-muted-foreground" />
         )}
         {/* Critical indicator dot */}
         {badgeSeverity === "critical" && badgeCount && badgeCount > 0 && (
@@ -445,11 +445,11 @@ function QuicklinkTile({
       </div>
 
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium text-white truncate">
+        <p className="text-sm font-medium text-foreground truncate">
           {link.label}
         </p>
         {link.description && (
-          <p className="text-xs text-slate-500 truncate">
+          <p className="text-xs text-muted-foreground truncate">
             {link.description}
           </p>
         )}
@@ -469,7 +469,7 @@ function QuicklinkTile({
         <Pin className="w-3 h-3 text-amber-400" />
       )}
 
-      <ExternalLink className="w-3 h-3 text-slate-600 opacity-0 group-hover:opacity-100 transition-opacity" />
+      <ExternalLink className="w-3 h-3 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
     </motion.a>
   );
 }
@@ -484,10 +484,10 @@ function EmptyGalaxies({ onAdd }: { onAdd?: () => void }) {
       <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-500/10 to-violet-500/10 border border-cyan-500/20 mb-4">
         <Rocket className="w-7 h-7 text-cyan-400" />
       </div>
-      <h3 className="text-lg font-semibold text-white mb-2">
+      <h3 className="text-lg font-semibold text-foreground mb-2">
         Create your first Galaxy
       </h3>
-      <p className="text-sm text-slate-400 max-w-sm mx-auto mb-4">
+      <p className="text-sm text-muted-foreground max-w-sm mx-auto mb-4">
         Organize your tools and links into Galaxies. Pin your favorites to the Dock for instant access.
       </p>
       <Button onClick={onAdd} className="orbit-btn-primary">

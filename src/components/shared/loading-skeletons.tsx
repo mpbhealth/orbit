@@ -16,7 +16,7 @@ export function StationLoadingSkeleton() {
         <div className="absolute inset-0 orbit-aurora opacity-30" />
       </div>
 
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <div className="relative orbit-page space-y-6">
         {/* Welcome Header Skeleton */}
         <div className="text-center py-8">
           <Skeleton className="w-16 h-16 rounded-2xl mx-auto mb-4" />

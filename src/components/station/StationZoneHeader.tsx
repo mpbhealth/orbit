@@ -75,7 +75,7 @@ export function StationZoneHeader({
         )} />
         <h3 className={cn(
           "text-sm font-semibold uppercase tracking-wider transition-colors",
-          collapsed ? "text-muted-foreground" : styles.text
+          collapsed ? "text-foreground/70" : styles.text
         )}>
           {title}
         </h3>

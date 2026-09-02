@@ -21,9 +21,18 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { updateCell } from "@/lib/actions/items";
+import { toast } from "@/lib/hooks/use-toast";
 import { cn } from "@/lib/utils/cn";
 import type { ItemWithCells, StatusOption, CellValue } from "@/types/app.types";
 import type { BoardColumn, Profile, Json } from "@/types/database.types";
+import {
+  EmailCell,
+  FileCell,
+  LongTextCell,
+  PhoneCell,
+  RatingCell,
+  TimelineCell,
+} from "./platform-cells";
 
 interface InlineCellProps {
   item: ItemWithCells;
@@ -40,7 +49,14 @@ export function InlineCell({ item, column, members, canEdit }: InlineCellProps) 
 
   const handleSave = useCallback(
     async (newValue: Json) => {
-      await updateCell(item.id, column.id, newValue);
+      const result = await updateCell(item.id, column.id, newValue);
+      if (!result.success) {
+        toast({
+          title: result.error || "Could not save cell",
+          variant: "destructive",
+        });
+        return;
+      }
       setIsEditing(false);
     },
     [item.id, column.id]
@@ -86,12 +102,86 @@ export function InlineCell({ item, column, members, canEdit }: InlineCellProps) 
         );
 
       case "status":
+      case "dropdown":
         return (
           <StatusCell
             value={(value as { optionId?: string })?.optionId}
             options={(config?.options as StatusOption[]) || []}
             canEdit={canEdit}
             onSave={(optionId) => handleSave({ optionId })}
+          />
+        );
+
+      case "long_text":
+        return (
+          <LongTextCell
+            value={(value as { value?: string })?.value || ""}
+            canEdit={canEdit}
+            maxLength={typeof config?.maxLength === "number" ? config.maxLength : 4000}
+            onSave={(v) => handleSave({ value: v })}
+          />
+        );
+
+      case "email":
+        return (
+          <EmailCell
+            value={(value as { value?: string })?.value || ""}
+            isEditing={isEditing}
+            canEdit={canEdit}
+            onEdit={() => {
+              setLocalValue((value as { value?: string })?.value || "");
+              setIsEditing(true);
+            }}
+            onSave={(v) => handleSave({ value: v })}
+            onCancel={() => setIsEditing(false)}
+            localValue={localValue}
+            setLocalValue={setLocalValue}
+          />
+        );
+
+      case "phone":
+        return (
+          <PhoneCell
+            value={(value as { value?: string })?.value || ""}
+            isEditing={isEditing}
+            canEdit={canEdit}
+            onEdit={() => {
+              setLocalValue((value as { value?: string })?.value || "");
+              setIsEditing(true);
+            }}
+            onSave={(v) => handleSave({ value: v })}
+            onCancel={() => setIsEditing(false)}
+            localValue={localValue}
+            setLocalValue={setLocalValue}
+          />
+        );
+
+      case "rating":
+        return (
+          <RatingCell
+            value={(value as { value?: number })?.value}
+            max={typeof config?.max === "number" ? config.max : 5}
+            canEdit={canEdit}
+            onSave={(v) => handleSave(v == null ? {} : { value: v })}
+          />
+        );
+
+      case "timeline":
+        return (
+          <TimelineCell
+            start={(value as { start?: string })?.start}
+            end={(value as { end?: string })?.end}
+            canEdit={canEdit}
+            onSave={(v) => handleSave(v)}
+          />
+        );
+
+      case "file":
+        return (
+          <FileCell
+            files={(value as { files?: Array<{ name: string; url: string }> })?.files || []}
+            canEdit={canEdit}
+            onSave={(files) => handleSave({ files })}
           />
         );
 

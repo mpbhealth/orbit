@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { ActionResult } from "./workspaces";
 import type { Json } from "@/types/database.types";
+import { parseColumnType, validateCellValue } from "@/lib/columns";
 
 // ============================================================================
 // VALIDATION SCHEMAS
@@ -234,6 +235,31 @@ export async function updateCell(
     return { success: false, error: "Not authenticated" };
   }
 
+  const { data: column } = await supabase
+    .from("board_columns")
+    .select("type, config")
+    .eq("id", columnId)
+    .single();
+
+  if (!column) {
+    return { success: false, error: "Column not found" };
+  }
+
+  const parsedType = parseColumnType(column.type);
+  if (!parsedType.ok) {
+    return { success: false, error: parsedType.error };
+  }
+
+  const config =
+    column.config && typeof column.config === "object" && !Array.isArray(column.config)
+      ? (column.config as Record<string, unknown>)
+      : {};
+
+  const validated = validateCellValue(parsedType.value, value, config);
+  if (!validated.ok) {
+    return { success: false, error: validated.error };
+  }
+
   // If version is provided, check for conflicts
   if (expectedVersion !== undefined) {
     const { data: currentCell } = await supabase
@@ -256,7 +282,7 @@ export async function updateCell(
     {
       item_id: itemId,
       column_id: columnId,
-      value,
+      value: validated.value,
       updated_by: user.id,
       updated_at: new Date().toISOString(),
     },

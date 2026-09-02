@@ -150,9 +150,9 @@ export async function getBoardColumns(boardId: string): Promise<BoardColumn[]> {
  * Soft delete a board
  */
 export async function softDeleteBoard(boardId: string): Promise<{ success: boolean; error?: string }> {
-  const adminClient = await createAdminClient();
+  const supabase = await createClient();
 
-  const { error } = await adminClient.rpc("soft_delete_board", { b_id: boardId });
+  const { error } = await supabase.rpc("soft_delete_board", { b_id: boardId });
 
   if (error) {
     return { success: false, error: error.message };
@@ -165,9 +165,9 @@ export async function softDeleteBoard(boardId: string): Promise<{ success: boole
  * Restore a soft-deleted board
  */
 export async function restoreBoard(boardId: string): Promise<{ success: boolean; error?: string }> {
-  const adminClient = await createAdminClient();
+  const supabase = await createClient();
 
-  const { error } = await adminClient.rpc("restore_board", { b_id: boardId });
+  const { error } = await supabase.rpc("restore_board", { b_id: boardId });
 
   if (error) {
     return { success: false, error: error.message };

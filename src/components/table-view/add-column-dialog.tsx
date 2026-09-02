@@ -1,18 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import {
-  Plus,
-  Type,
-  Hash,
-  CheckSquare,
-  Calendar,
-  User,
-  Tag,
-  Link,
-  ListFilter,
-  Loader2,
-} from "lucide-react";
+import { Plus, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,18 +15,9 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { createColumn } from "@/lib/actions/boards";
+import { defaultConfigForType, isColumnType, listAddableColumnTypes } from "@/lib/columns";
 import { cn } from "@/lib/utils/cn";
-
-const columnTypes = [
-  { type: "text", label: "Text", icon: Type, description: "Single line text" },
-  { type: "number", label: "Number", icon: Hash, description: "Numeric values" },
-  { type: "status", label: "Status", icon: ListFilter, description: "Dropdown options" },
-  { type: "date", label: "Date", icon: Calendar, description: "Date picker" },
-  { type: "person", label: "Person", icon: User, description: "Team member" },
-  { type: "checkbox", label: "Checkbox", icon: CheckSquare, description: "Yes/No" },
-  { type: "tags", label: "Tags", icon: Tag, description: "Multiple labels" },
-  { type: "link", label: "Link", icon: Link, description: "URL" },
-];
+import { getColumnTypeIcon } from "./column-type-icon";
 
 interface AddColumnDialogProps {
   boardId: string;
@@ -50,10 +30,11 @@ export function AddColumnDialog({ boardId, position }: AddColumnDialogProps) {
   const [name, setName] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const columnTypes = listAddableColumnTypes();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!name.trim()) {
       setError("Name is required");
       return;
@@ -62,36 +43,18 @@ export function AddColumnDialog({ boardId, position }: AddColumnDialogProps) {
     setIsLoading(true);
     setError(null);
 
-    // Generate a key from the name
     const key = name
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "_")
       .replace(/^_|_$/g, "");
 
-    // Default config based on type
-    let config: Record<string, unknown> = {};
-    
-    if (selectedType === "status") {
-      config = {
-        options: [
-          { id: "option_1", label: "Option 1", color: "#6b7280" },
-          { id: "option_2", label: "Option 2", color: "#10b981" },
-        ],
-      };
-    } else if (selectedType === "tags") {
-      config = {
-        options: [
-          { id: "tag_1", label: "Tag 1", color: "#3b82f6" },
-          { id: "tag_2", label: "Tag 2", color: "#8b5cf6" },
-        ],
-      };
-    }
+    const columnType = isColumnType(selectedType) ? selectedType : "text";
 
     const result = await createColumn(boardId, {
       key: `${key}_${Date.now()}`,
       name: name.trim(),
-      type: selectedType,
-      config,
+      type: columnType,
+      config: defaultConfigForType(columnType),
       position,
     });
 
@@ -114,7 +77,7 @@ export function AddColumnDialog({ boardId, position }: AddColumnDialogProps) {
           <Plus className="h-4 w-4" />
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className="sm:max-w-[560px]">
         <DialogHeader>
           <DialogTitle>Add Column</DialogTitle>
           <DialogDescription>
@@ -136,9 +99,9 @@ export function AddColumnDialog({ boardId, position }: AddColumnDialogProps) {
 
             <div className="space-y-2">
               <Label>Column Type</Label>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2 max-h-80 overflow-y-auto pr-1">
                 {columnTypes.map((type) => {
-                  const Icon = type.icon;
+                  const Icon = getColumnTypeIcon(type.icon);
                   return (
                     <button
                       key={type.type}
@@ -154,9 +117,7 @@ export function AddColumnDialog({ boardId, position }: AddColumnDialogProps) {
                       <Icon className="h-5 w-5 text-muted-foreground" />
                       <div>
                         <p className="font-medium text-sm">{type.label}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {type.description}
-                        </p>
+                        <p className="text-xs text-muted-foreground">{type.description}</p>
                       </div>
                     </button>
                   );
@@ -171,11 +132,7 @@ export function AddColumnDialog({ boardId, position }: AddColumnDialogProps) {
             )}
           </div>
           <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setOpen(false)}
-            >
+            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
               Cancel
             </Button>
             <Button type="submit" disabled={isLoading}>
@@ -194,4 +151,3 @@ export function AddColumnDialog({ boardId, position }: AddColumnDialogProps) {
     </Dialog>
   );
 }
-

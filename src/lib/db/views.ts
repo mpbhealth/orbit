@@ -1,11 +1,20 @@
 import { createClient } from "@/lib/supabase/server";
 import type { BoardView, Json } from "@/types/database.types";
 
+export type BoardDisplay =
+  | "table"
+  | "kanban"
+  | "calendar"
+  | "timeline"
+  | "chart"
+  | "workload";
+
 export interface ViewConfig {
   filters: FilterGroup[];
   sorts: SortConfig[];
   hiddenColumns: string[];
   columnOrder: string[];
+  display?: BoardDisplay;
 }
 
 export interface FilterGroup {
@@ -152,7 +161,7 @@ export async function deleteView(viewId: string): Promise<{ success: boolean; er
 /**
  * Apply filters to items in-memory (client-side filtering)
  */
-export function applyFilters<T extends Record<string, unknown>>(
+export function applyFilters<T>(
   items: T[],
   filters: FilterGroup[],
   getCellValue: (item: T, columnId: string) => unknown
@@ -175,6 +184,20 @@ export function applyFilters<T extends Record<string, unknown>>(
   });
 }
 
+function valuesEqual(cellValue: unknown, filterValue: unknown): boolean {
+  if (cellValue === filterValue) return true;
+  if (cellValue == null || filterValue == null) return false;
+  if (typeof cellValue === "boolean" || typeof filterValue === "boolean") {
+    return String(cellValue) === String(filterValue);
+  }
+  if (typeof cellValue === "number" || typeof filterValue === "number") {
+    const cellNumber = Number(cellValue);
+    const filterNumber = Number(filterValue);
+    return Number.isFinite(cellNumber) && Number.isFinite(filterNumber) && cellNumber === filterNumber;
+  }
+  return String(cellValue).toLowerCase() === String(filterValue).toLowerCase();
+}
+
 /**
  * Evaluate a single filter condition
  */
@@ -185,9 +208,9 @@ function evaluateCondition(
 ): boolean {
   switch (operator) {
     case "equals":
-      return cellValue === filterValue;
+      return valuesEqual(cellValue, filterValue);
     case "not_equals":
-      return cellValue !== filterValue;
+      return !valuesEqual(cellValue, filterValue);
     case "contains":
       return String(cellValue).toLowerCase().includes(String(filterValue).toLowerCase());
     case "not_contains":
@@ -212,7 +235,7 @@ function evaluateCondition(
 /**
  * Apply sorts to items in-memory
  */
-export function applySorts<T extends Record<string, unknown>>(
+export function applySorts<T>(
   items: T[],
   sorts: SortConfig[],
   getCellValue: (item: T, columnId: string) => unknown
@@ -254,6 +277,38 @@ export function parseViewConfig(config: Json): ViewConfig {
     sorts: (parsed.sorts as SortConfig[]) || [],
     hiddenColumns: (parsed.hiddenColumns as string[]) || [],
     columnOrder: (parsed.columnOrder as string[]) || [],
+    display: isBoardDisplay(parsed.display) ? parsed.display : undefined,
   };
+}
+
+export function emptyViewConfig(display?: BoardDisplay): ViewConfig {
+  return {
+    filters: [],
+    sorts: [],
+    hiddenColumns: [],
+    columnOrder: [],
+    display,
+  };
+}
+
+export function isBoardDisplay(value: unknown): value is BoardDisplay {
+  return (
+    value === "table" ||
+    value === "kanban" ||
+    value === "calendar" ||
+    value === "timeline" ||
+    value === "chart" ||
+    value === "workload"
+  );
+}
+
+export function boardDisplayPath(
+  workspaceId: string,
+  boardId: string,
+  display: BoardDisplay
+): string {
+  const base = `/workspaces/${workspaceId}/boards/${boardId}`;
+  if (display === "table") return base;
+  return `${base}/${display}`;
 }
 

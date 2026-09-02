@@ -93,6 +93,10 @@ export interface Database {
           created_by: string;
           created_at: string;
           deleted_at: string | null;
+          folder_id: string | null;
+          visibility: "workspace" | "private" | "shareable";
+          color: string | null;
+          icon: string | null;
         };
         Insert: {
           id?: string;
@@ -102,6 +106,10 @@ export interface Database {
           created_by: string;
           created_at?: string;
           deleted_at?: string | null;
+          folder_id?: string | null;
+          visibility?: "workspace" | "private" | "shareable";
+          color?: string | null;
+          icon?: string | null;
         };
         Update: {
           id?: string;
@@ -111,6 +119,37 @@ export interface Database {
           created_by?: string;
           created_at?: string;
           deleted_at?: string | null;
+          folder_id?: string | null;
+          visibility?: "workspace" | "private" | "shareable";
+          color?: string | null;
+          icon?: string | null;
+        };
+        Relationships: [];
+      };
+      board_folders: {
+        Row: {
+          id: string;
+          workspace_id: string;
+          name: string;
+          position: number;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          workspace_id: string;
+          name: string;
+          position?: number;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          workspace_id?: string;
+          name?: string;
+          position?: number;
+          created_by?: string | null;
+          created_at?: string;
         };
         Relationships: [];
       };
@@ -180,7 +219,7 @@ export interface Database {
           board_id: string;
           key: string;
           name: string;
-          type: "text" | "number" | "status" | "date" | "person" | "checkbox" | "tags" | "link";
+          type: "text" | "number" | "status" | "date" | "person" | "checkbox" | "tags" | "link" | "long_text" | "dropdown" | "email" | "phone" | "file" | "rating" | "timeline";
           config: Json;
           position: number;
           created_at: string;
@@ -190,7 +229,7 @@ export interface Database {
           board_id: string;
           key: string;
           name: string;
-          type: "text" | "number" | "status" | "date" | "person" | "checkbox" | "tags" | "link";
+          type: "text" | "number" | "status" | "date" | "person" | "checkbox" | "tags" | "link" | "long_text" | "dropdown" | "email" | "phone" | "file" | "rating" | "timeline";
           config?: Json;
           position: number;
           created_at?: string;
@@ -200,7 +239,7 @@ export interface Database {
           board_id?: string;
           key?: string;
           name?: string;
-          type?: "text" | "number" | "status" | "date" | "person" | "checkbox" | "tags" | "link";
+          type?: "text" | "number" | "status" | "date" | "person" | "checkbox" | "tags" | "link" | "long_text" | "dropdown" | "email" | "phone" | "file" | "rating" | "timeline";
           config?: Json;
           position?: number;
           created_at?: string;
@@ -1571,6 +1610,27 @@ export interface Database {
         };
         Returns: boolean;
       };
+      can_view_board: {
+        Args: {
+          b_id: string;
+          uid: string;
+        };
+        Returns: boolean;
+      };
+      get_board_from_item: {
+        Args: {
+          i_id: string;
+        };
+        Returns: string;
+      };
+      duplicate_board: {
+        Args: {
+          source_id: string;
+          new_name: string;
+          include_items?: boolean;
+        };
+        Returns: string;
+      };
       soft_delete_board: {
         Args: {
           b_id: string;
@@ -1701,7 +1761,8 @@ export interface Database {
       workspace_role: "owner" | "admin" | "member" | "viewer";
       board_role: "admin" | "member" | "viewer";
       membership_status: "active" | "pending" | "inactive";
-      column_type: "text" | "number" | "status" | "date" | "person" | "checkbox" | "tags" | "link";
+      column_type: "text" | "number" | "status" | "date" | "person" | "checkbox" | "tags" | "link" | "long_text" | "dropdown" | "email" | "phone" | "file" | "rating" | "timeline";
+      board_visibility: "workspace" | "private" | "shareable";
       notification_type: "mention" | "assignment" | "status_change" | "due_soon" | "comment";
       entity_type: "item" | "cell" | "comment" | "attachment" | "member" | "board" | "group";
       action_type: "created" | "updated" | "deleted";
@@ -1823,9 +1884,12 @@ export type Profile = Tables<"profiles">;
 export type Workspace = Tables<"workspaces">;
 export type WorkspaceMembership = Tables<"workspace_memberships">;
 export type Board = Tables<"boards">;
+export type BoardFolder = Tables<"board_folders">;
+export type BoardVisibility = Database["public"]["Enums"]["board_visibility"];
 export type BoardMembership = Tables<"board_memberships">;
 export type BoardGroup = Tables<"board_groups">;
 export type BoardColumn = Tables<"board_columns">;
+export type ColumnType = Database["public"]["Enums"]["column_type"];
 export type BoardItem = Tables<"board_items">;
 export type ItemCell = Tables<"item_cells">;
 export type ItemComment = Tables<"item_comments">;

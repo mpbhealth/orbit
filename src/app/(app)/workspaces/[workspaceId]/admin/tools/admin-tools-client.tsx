@@ -198,7 +198,7 @@ export function AdminToolsClient({ workspaceId, tools: initialTools, categories 
     <div className="min-h-screen pb-24">
       {/* Header */}
       <header className="sticky top-0 z-30 bg-background/80 backdrop-blur-xl border-b border-white/5">
-        <div className="max-w-[1400px] mx-auto px-6 py-4">
+        <div className="w-full px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500/20 to-violet-500/20 flex items-center justify-center">
@@ -230,7 +230,7 @@ export function AdminToolsClient({ workspaceId, tools: initialTools, categories 
         </div>
       </header>
 
-      <div className="max-w-[1400px] mx-auto px-6 py-6">
+      <div className="w-full px-6 py-6">
         {/* Filters */}
         <div className="flex items-center gap-4 mb-6">
           <div className="relative flex-1 max-w-sm">

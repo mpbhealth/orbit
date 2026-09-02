@@ -455,9 +455,9 @@ export function CommandDock() {
                   onClick={() => setShowSlashCommand(true)}
                   className={cn(
                     "flex items-center gap-2 px-3.5 py-2 rounded-xl",
-                    "text-sm text-muted-foreground hover:text-foreground",
-                    "bg-muted/30 hover:bg-muted/50",
-                    "border border-border/50 hover:border-border",
+                    "text-sm text-foreground/85 hover:text-foreground",
+                    "bg-muted hover:bg-muted/80",
+                    "border border-border hover:border-foreground/20",
                     "transition-all duration-200"
                   )}
                 >

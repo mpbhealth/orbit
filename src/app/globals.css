@@ -76,8 +76,8 @@
     --secondary: 46 100% 50%;        /* solar yellow #FFC300 */
     --secondary-foreground: 240 8% 5%;
 
-    --muted: 223 30% 16%;
-    --muted-foreground: 215 20% 70%;
+    --muted: 223 20% 16%;
+    --muted-foreground: 215 16% 78%;
 
     --accent: 29 100% 50%;
     --accent-foreground: 0 0% 100%;
@@ -98,10 +98,10 @@
     /* ARYX Orbit dark specific */
     --orbit-glow: 29 100% 50%;
     --orbit-surface: 0 0% 5%;
-    --orbit-glass: 0 0% 8% / 0.8;
+    --orbit-glass: 0 0% 10% / 0.96;
     --orbit-text-primary: 210 40% 98%;
-    --orbit-text-secondary: 215 20% 75%;
-    --orbit-text-tertiary: 215 15% 55%;
+    --orbit-text-secondary: 215 16% 78%;
+    --orbit-text-tertiary: 215 12% 68%;
   }
 }
 
@@ -188,14 +188,14 @@
 /* Orbit Aurora - hero panels, dock backdrop (dark mode default) */
 .orbit-aurora {
   background: linear-gradient(135deg, 
-    rgba(255, 90, 31, 0.20) 0%, 
-    hsl(222 47% 6%) 50%, 
-    rgba(255, 195, 0, 0.15) 100%
+    rgba(255, 90, 31, 0.08) 0%, 
+    hsl(var(--background)) 52%, 
+    rgba(255, 195, 0, 0.06) 100%
   );
 }
 
 /* Light mode aurora - subtle warm gradient */
-:root .orbit-aurora {
+:root:not(.dark) .orbit-aurora {
   background: linear-gradient(135deg, 
     rgba(255, 122, 0, 0.12) 0%, 
     hsl(210 20% 97%) 50%, 
@@ -213,7 +213,7 @@
 }
 
 /* Light mode dock gradient */
-:root .orbit-dock-gradient {
+:root:not(.dark) .orbit-dock-gradient {
   background: linear-gradient(90deg, 
     rgba(255, 122, 0, 0.08) 0%, 
     rgba(255, 255, 255, 0.60) 50%, 
@@ -229,7 +229,7 @@
   );
 }
 
-:root .orbit-active-glow {
+:root:not(.dark) .orbit-active-glow {
   background: linear-gradient(180deg, 
     rgba(255, 122, 0, 0.12) 0%, 
     rgba(255, 122, 0, 0.08) 100%
@@ -245,7 +245,7 @@
   );
 }
 
-:root .orbit-divider {
+:root:not(.dark) .orbit-divider {
   background: linear-gradient(90deg, 
     transparent 0%, 
     rgba(0, 0, 0, 0.08) 50%, 
@@ -253,34 +253,39 @@
   );
 }
 
-/* === GLASSMORPHIC SURFACES === */
+/* === SURFACES === */
 
-/* Standard Orbit Panel */
+/* Standard workspace page width — full main column, 24px gutters (matches Boards) */
+.orbit-page {
+  width: 100%;
+  padding: 1.5rem;
+}
+
+/* Standard Orbit Panel — solid card so text stays readable over aurora */
 .orbit-panel {
-  @apply rounded-2xl border border-white/10;
-  background: rgba(30, 41, 59, 0.35);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  @apply rounded-2xl border;
+  border-color: hsl(var(--border));
+  background: hsl(var(--card));
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
 }
 
 /* Elevated panel with more depth */
 .orbit-panel-elevated {
-  @apply rounded-2xl border border-white/10;
-  background: rgba(30, 41, 59, 0.45);
-  backdrop-filter: blur(32px) saturate(200%);
-  -webkit-backdrop-filter: blur(32px) saturate(200%);
+  @apply rounded-2xl border;
+  border-color: hsl(var(--border));
+  background: hsl(var(--card));
   box-shadow: 
     0 8px 30px rgba(0, 0, 0, 0.35),
     0 0 0 1px rgba(255, 255, 255, 0.06);
 }
 
-/* The Command Dock - signature component */
+/* The Command Dock — blur only on this fixed chrome */
 .orbit-dock {
-  @apply rounded-3xl border border-white/10;
-  background: rgba(30, 41, 59, 0.40);
-  backdrop-filter: blur(32px) saturate(200%);
-  -webkit-backdrop-filter: blur(32px) saturate(200%);
+  @apply rounded-3xl border;
+  border-color: hsl(var(--border));
+  background: hsl(var(--card) / 0.92);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
   box-shadow: 
     0 20px 80px rgba(0, 0, 0, 0.65),
     0 0 0 1px rgba(255, 255, 255, 0.06),
@@ -288,21 +293,21 @@
 }
 
 /* Light mode adaptations */
-:root .orbit-panel {
-  background: rgba(255, 255, 255, 0.70);
+:root:not(.dark) .orbit-panel {
+  background: hsl(var(--card));
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
 }
 
-:root .orbit-panel-elevated {
-  background: rgba(255, 255, 255, 0.80);
+:root:not(.dark) .orbit-panel-elevated {
+  background: hsl(var(--card));
   box-shadow: 
     0 8px 30px rgba(0, 0, 0, 0.10),
     0 0 0 1px rgba(0, 0, 0, 0.05);
 }
 
-:root .orbit-dock {
-  background: rgba(255, 255, 255, 0.85);
-  border-color: rgba(0, 0, 0, 0.08);
+:root:not(.dark) .orbit-dock {
+  background: hsl(var(--card) / 0.94);
+  border-color: hsl(var(--border));
   box-shadow: 
     0 20px 60px rgba(0, 0, 0, 0.15),
     0 0 0 1px rgba(0, 0, 0, 0.05);
@@ -328,14 +333,14 @@
 }
 
 /* Light mode primary button */
-:root .orbit-btn-primary {
+:root:not(.dark) .orbit-btn-primary {
     color: hsl(16 86% 32%);
   background: rgba(255, 122, 0, 0.12);
   border-color: rgba(255, 122, 0, 0.25);
   box-shadow: 0 4px 20px rgba(255, 122, 0, 0.12);
 }
 
-:root .orbit-btn-primary:hover {
+:root:not(.dark) .orbit-btn-primary:hover {
   background: rgba(255, 122, 0, 0.20);
   border-color: rgba(255, 122, 0, 0.40);
 }
@@ -355,13 +360,13 @@
 }
 
 /* Light mode secondary button */
-:root .orbit-btn-secondary {
+:root:not(.dark) .orbit-btn-secondary {
   color: hsl(29 100% 38%);
   background: rgba(255, 122, 0, 0.12);
   border-color: rgba(255, 122, 0, 0.25);
 }
 
-:root .orbit-btn-secondary:hover {
+:root:not(.dark) .orbit-btn-secondary:hover {
   background: rgba(255, 122, 0, 0.20);
   border-color: rgba(255, 122, 0, 0.40);
 }
@@ -380,11 +385,11 @@
 }
 
 /* Light mode ghost button */
-:root .orbit-btn-ghost {
+:root:not(.dark) .orbit-btn-ghost {
   color: hsl(var(--muted-foreground));
 }
 
-:root .orbit-btn-ghost:hover {
+:root:not(.dark) .orbit-btn-ghost:hover {
   background: rgba(0, 0, 0, 0.04);
   border-color: rgba(0, 0, 0, 0.08);
   color: hsl(var(--foreground));
@@ -404,7 +409,7 @@
   outline: none;
 }
 
-:root .orbit-input {
+:root:not(.dark) .orbit-input {
   background: rgba(241, 245, 249, 0.60);
   border-color: rgba(0, 0, 0, 0.08);
 }
@@ -412,15 +417,14 @@
 /* === CARDS === */
 
 .orbit-card {
-  @apply rounded-2xl border border-white/10;
-  background: rgba(30, 41, 59, 0.35);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  @apply rounded-2xl border;
+  border-color: hsl(var(--border));
+  background: hsl(var(--card));
 }
 
-:root .orbit-card {
-  background: rgba(255, 255, 255, 0.60);
-  border-color: rgba(0, 0, 0, 0.05);
+:root:not(.dark) .orbit-card {
+  background: hsl(var(--card));
+  border-color: hsl(var(--border));
 }
 
 /* === ANIMATIONS === */
@@ -568,10 +572,10 @@
 
 /* Dark mode default */
 .orbit-badge {
-  @apply inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  color: #e2e8f0;
+  @apply inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold;
+  background: hsl(var(--muted));
+  border: 1px solid hsl(var(--border));
+  color: hsl(var(--foreground));
 }
 
 .orbit-badge-cyan {
@@ -605,37 +609,37 @@
 }
 
 /* Light mode badges */
-:root .orbit-badge {
+:root:not(.dark) .orbit-badge {
   background: rgba(0, 0, 0, 0.04);
   border-color: rgba(0, 0, 0, 0.08);
   color: #475569;
 }
 
-:root .orbit-badge-cyan {
+:root:not(.dark) .orbit-badge-cyan {
   background: rgba(255, 122, 0, 0.12);
   border-color: rgba(255, 122, 0, 0.25);
   color: #0e7490;
 }
 
-:root .orbit-badge-violet {
+:root:not(.dark) .orbit-badge-violet {
   background: rgba(255, 122, 0, 0.12);
   border-color: rgba(255, 122, 0, 0.25);
   color: #6d28d9;
 }
 
-:root .orbit-badge-emerald {
+:root:not(.dark) .orbit-badge-emerald {
   background: rgba(16, 185, 129, 0.12);
   border-color: rgba(16, 185, 129, 0.25);
   color: #047857;
 }
 
-:root .orbit-badge-amber {
+:root:not(.dark) .orbit-badge-amber {
   background: rgba(245, 158, 11, 0.12);
   border-color: rgba(245, 158, 11, 0.25);
   color: #b45309;
 }
 
-:root .orbit-badge-rose {
+:root:not(.dark) .orbit-badge-rose {
   background: rgba(244, 63, 94, 0.12);
   border-color: rgba(244, 63, 94, 0.25);
   color: #be123c;
@@ -661,16 +665,16 @@
 }
 
 /* Light mode tabs */
-:root .orbit-tab {
+:root:not(.dark) .orbit-tab {
   color: hsl(var(--muted-foreground));
 }
 
-:root .orbit-tab:hover {
+:root:not(.dark) .orbit-tab:hover {
   background: rgba(0, 0, 0, 0.04);
   color: hsl(var(--foreground));
 }
 
-:root .orbit-tab-active {
+:root:not(.dark) .orbit-tab-active {
   background: rgba(255, 122, 0, 0.10);
   border: 1px solid rgba(255, 122, 0, 0.25);
   color: #0e7490;
@@ -688,7 +692,7 @@ kbd.orbit-kbd {
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
-:root kbd.orbit-kbd {
+:root:not(.dark) kbd.orbit-kbd {
   background: rgba(241, 245, 249, 0.80);
   border-color: rgba(0, 0, 0, 0.10);
   color: #475569;
@@ -783,11 +787,11 @@ kbd.orbit-kbd {
 }
 
 /* Light mode scrollbar */
-:root .orbit-scrollbar::-webkit-scrollbar-thumb {
+:root:not(.dark) .orbit-scrollbar::-webkit-scrollbar-thumb {
   background: rgba(0, 0, 0, 0.12);
 }
 
-:root .orbit-scrollbar::-webkit-scrollbar-thumb:hover {
+:root:not(.dark) .orbit-scrollbar::-webkit-scrollbar-thumb:hover {
   background: rgba(0, 0, 0, 0.20);
 }
 
@@ -809,34 +813,34 @@ kbd.orbit-kbd {
 
 /* Station Zone Cards - dark mode default */
 .station-zone {
-  @apply rounded-2xl border border-white/10 overflow-hidden;
-  background: rgba(30, 41, 59, 0.25);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  @apply rounded-2xl border overflow-hidden;
+  border-color: hsl(var(--border));
+  background: hsl(var(--card));
 }
 
 .station-zone-header {
-  @apply px-4 py-3 border-b border-white/5 flex items-center justify-between;
-  background: rgba(255, 255, 255, 0.02);
+  @apply px-4 py-3 border-b flex items-center justify-between;
+  border-color: hsl(var(--border));
+  background: hsl(var(--muted) / 0.4);
 }
 
 /* Light mode station zone */
-:root .station-zone {
-  border-color: rgba(0, 0, 0, 0.08);
-  background: rgba(255, 255, 255, 0.70);
+:root:not(.dark) .station-zone {
+  border-color: hsl(var(--border));
+  background: hsl(var(--card));
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
 }
 
-:root .station-zone-header {
-  border-color: rgba(0, 0, 0, 0.05);
-  background: rgba(0, 0, 0, 0.02);
+:root:not(.dark) .station-zone-header {
+  border-color: hsl(var(--border));
+  background: hsl(var(--muted) / 0.5);
 }
 
 /* Mission Briefing Card - dark mode default */
 .briefing-card {
   @apply relative overflow-hidden rounded-xl border;
-  background: linear-gradient(135deg, rgba(255, 90, 31, 0.05) 0%, rgba(30, 41, 59, 0.3) 50%, rgba(255, 195, 0, 0.05) 100%);
-  border-color: rgba(255, 90, 31, 0.15);
+  background: hsl(var(--card));
+  border-color: hsl(var(--primary) / 0.35);
 }
 
 .briefing-card::before {
@@ -846,17 +850,17 @@ kbd.orbit-kbd {
 }
 
 /* Light mode briefing card */
-:root .briefing-card {
-  background: linear-gradient(135deg, rgba(255, 122, 0, 0.08) 0%, rgba(255, 255, 255, 0.8) 50%, rgba(255, 122, 0, 0.06) 100%);
-  border-color: rgba(255, 122, 0, 0.20);
+:root:not(.dark) .briefing-card {
+  background: hsl(var(--card));
+  border-color: hsl(var(--primary) / 0.25);
   box-shadow: 0 4px 20px rgba(255, 122, 0, 0.08);
 }
 
 /* Quicklink Planet Tile - dark mode default */
 .planet-tile {
   @apply relative rounded-xl border transition-all duration-300;
-  background: rgba(30, 41, 59, 0.35);
-  border-color: rgba(255, 255, 255, 0.08);
+  background: hsl(var(--card));
+  border-color: hsl(var(--border));
 }
 
 .planet-tile:hover {
@@ -866,13 +870,13 @@ kbd.orbit-kbd {
 }
 
 /* Light mode planet tile */
-:root .planet-tile {
-  background: rgba(255, 255, 255, 0.80);
-  border-color: rgba(0, 0, 0, 0.06);
+:root:not(.dark) .planet-tile {
+  background: hsl(var(--card));
+  border-color: hsl(var(--border));
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
 }
 
-:root .planet-tile:hover {
+:root:not(.dark) .planet-tile:hover {
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.12);
   border-color: rgba(0, 0, 0, 0.10);
 }
@@ -910,12 +914,12 @@ kbd.orbit-kbd {
 /* Console strip item - dark mode default */
 .console-item {
   @apply flex items-start gap-3 p-3 rounded-lg transition-all;
-  background: rgba(255, 255, 255, 0.02);
+  background: hsl(var(--muted));
   border-left: 2px solid transparent;
 }
 
 .console-item:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: hsl(var(--muted) / 0.8);
 }
 
 .console-item-priority-high {
@@ -927,12 +931,12 @@ kbd.orbit-kbd {
 }
 
 /* Light mode console item */
-:root .console-item {
-  background: rgba(0, 0, 0, 0.02);
+:root:not(.dark) .console-item {
+  background: hsl(var(--muted));
 }
 
-:root .console-item:hover {
-  background: rgba(0, 0, 0, 0.04);
+:root:not(.dark) .console-item:hover {
+  background: hsl(var(--muted) / 0.75);
 }
 
 /* Broadcast banner */
@@ -950,7 +954,7 @@ kbd.orbit-kbd {
   }
 }
 
-:root .broadcast-banner {
+:root:not(.dark) .broadcast-banner {
   animation: broadcast-glow-light 3s ease-in-out infinite;
 }
 
@@ -965,8 +969,9 @@ kbd.orbit-kbd {
 
 /* Role template cards - dark mode default */
 .role-template-card {
-  @apply relative overflow-hidden rounded-xl border border-white/10 p-6 text-center;
-  background: rgba(30, 41, 59, 0.25);
+  @apply relative overflow-hidden rounded-xl border p-6 text-center;
+  border-color: hsl(var(--border));
+  background: hsl(var(--card));
   transition: all 0.3s ease;
 }
 
@@ -982,17 +987,17 @@ kbd.orbit-kbd {
 }
 
 /* Light mode role template cards */
-:root .role-template-card {
-  border-color: rgba(0, 0, 0, 0.08);
-  background: rgba(255, 255, 255, 0.80);
+:root:not(.dark) .role-template-card {
+  border-color: hsl(var(--border));
+  background: hsl(var(--card));
 }
 
-:root .role-template-card:hover {
+:root:not(.dark) .role-template-card:hover {
   border-color: rgba(0, 0, 0, 0.12);
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.10);
 }
 
-:root .role-template-card.selected {
+:root:not(.dark) .role-template-card.selected {
   border-color: rgba(255, 122, 0, 0.5);
   box-shadow: 0 0 0 1px rgba(255, 122, 0, 0.3), 0 20px 40px rgba(255, 122, 0, 0.08);
 }
@@ -1062,7 +1067,7 @@ kbd.orbit-kbd {
 }
 
 /* Light mode specific adjustments for animated gradient */
-:root .orbit-gradient-animated {
+:root:not(.dark) .orbit-gradient-animated {
   background: linear-gradient(
     -45deg,
     rgba(255, 122, 0, 0.08),
@@ -1075,7 +1080,7 @@ kbd.orbit-kbd {
 }
 
 /* Light mode star background - more subtle */
-:root .star {
+:root:not(.dark) .star {
   @apply bg-slate-400;
 }
 

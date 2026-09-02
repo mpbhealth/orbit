@@ -1,19 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import {
-  Type,
-  Hash,
-  CheckSquare,
-  Calendar,
-  User,
-  Tag,
-  Link,
-  ListFilter,
-  MoreHorizontal,
-  Trash2,
-  Pencil,
-} from "lucide-react";
+import { MoreHorizontal, Trash2, Pencil, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -24,19 +12,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { updateColumn, deleteColumn } from "@/lib/actions/boards";
-import { cn } from "@/lib/utils/cn";
+import { getColumnTypeDefinition, isOptionColumnType } from "@/lib/columns";
+import { getColumnTypeIcon } from "./column-type-icon";
+import { ColumnSettingsDialog } from "./column-settings-dialog";
 import type { BoardColumn } from "@/types/database.types";
-
-const columnTypeIcons: Record<string, React.ElementType> = {
-  text: Type,
-  number: Hash,
-  status: ListFilter,
-  date: Calendar,
-  person: User,
-  checkbox: CheckSquare,
-  tags: Tag,
-  link: Link,
-};
 
 interface ColumnHeaderProps {
   column: BoardColumn;
@@ -45,9 +24,12 @@ interface ColumnHeaderProps {
 
 export function ColumnHeader({ column, canManage }: ColumnHeaderProps) {
   const [isEditing, setIsEditing] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [name, setName] = useState(column.name);
 
-  const Icon = columnTypeIcons[column.type] || Type;
+  const definition = getColumnTypeDefinition(column.type);
+  const Icon = getColumnTypeIcon(definition?.icon ?? "text");
+  const canCustomize = isOptionColumnType(column.type);
 
   const handleSave = async () => {
     if (name.trim() && name.trim() !== column.name) {
@@ -99,11 +81,14 @@ export function ColumnHeader({ column, canManage }: ColumnHeaderProps) {
                   <Pencil className="mr-2 h-4 w-4" />
                   Rename
                 </DropdownMenuItem>
+                {canCustomize && (
+                  <DropdownMenuItem onClick={() => setSettingsOpen(true)}>
+                    <SlidersHorizontal className="mr-2 h-4 w-4" />
+                    Customize
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onClick={handleDelete}
-                  className="text-destructive"
-                >
+                <DropdownMenuItem onClick={handleDelete} className="text-destructive">
                   <Trash2 className="mr-2 h-4 w-4" />
                   Delete
                 </DropdownMenuItem>
@@ -112,7 +97,13 @@ export function ColumnHeader({ column, canManage }: ColumnHeaderProps) {
           )}
         </>
       )}
+      {canCustomize && (
+        <ColumnSettingsDialog
+          column={column}
+          open={settingsOpen}
+          onOpenChange={setSettingsOpen}
+        />
+      )}
     </div>
   );
 }
-

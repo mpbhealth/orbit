@@ -69,11 +69,11 @@ export function MissionBriefing({ data, config, lastUpdated }: MissionBriefingPr
     onClick?: () => void;
   }) => {
     const colorStyles = {
-      cyan: "bg-cyan-500/10 border-cyan-500/20 text-cyan-400",
-      amber: "bg-amber-500/10 border-amber-500/20 text-amber-400",
-      rose: "bg-rose-500/10 border-rose-500/20 text-rose-400",
-      emerald: "bg-emerald-500/10 border-emerald-500/20 text-emerald-400",
-      violet: "bg-violet-500/10 border-violet-500/20 text-violet-400",
+      cyan: "bg-cyan-500/20 border-cyan-400/40 text-cyan-300",
+      amber: "bg-amber-500/20 border-amber-400/40 text-amber-300",
+      rose: "bg-rose-500/20 border-rose-400/40 text-rose-300",
+      emerald: "bg-emerald-500/20 border-emerald-400/40 text-emerald-300",
+      violet: "bg-violet-500/20 border-violet-400/40 text-violet-300",
     };
 
     return (
@@ -82,7 +82,7 @@ export function MissionBriefing({ data, config, lastUpdated }: MissionBriefingPr
         whileTap={{ scale: 0.98 }}
         onClick={onClick}
         className={cn(
-          "relative flex flex-col items-start p-4 rounded-xl border transition-all",
+          "relative flex flex-col items-start p-4 rounded-xl border bg-card transition-all",
           colorStyles[color],
           "hover:shadow-lg hover:shadow-current/10"
         )}
@@ -97,7 +97,7 @@ export function MissionBriefing({ data, config, lastUpdated }: MissionBriefingPr
           )}
         </div>
         <span className="text-2xl font-bold text-foreground">{value}</span>
-        <span className="text-xs text-muted-foreground mt-1">{label}</span>
+        <span className="text-xs font-medium text-foreground/75 mt-1">{label}</span>
       </motion.button>
     );
   };
@@ -124,7 +124,7 @@ export function MissionBriefing({ data, config, lastUpdated }: MissionBriefingPr
                   </span>
                 )}
               </div>
-              <p className="text-sm text-foreground/80 leading-relaxed">
+              <p className="text-sm text-foreground leading-relaxed">
                 {data.summary}
               </p>
             </div>
@@ -203,7 +203,7 @@ export function MissionBriefing({ data, config, lastUpdated }: MissionBriefingPr
                     {data.approvals.items.map(item => (
                       <div 
                         key={item.id}
-                        className="flex items-center justify-between p-3 rounded-lg bg-muted/30 border border-border/50"
+                        className="flex items-center justify-between p-3 rounded-lg bg-muted border border-border"
                       >
                         <div>
                           <p className="text-sm font-medium text-foreground">{item.name}</p>
@@ -266,7 +266,7 @@ export function MissionBriefing({ data, config, lastUpdated }: MissionBriefingPr
             {data.waitingOn.items.slice(0, 3).map(item => (
               <div 
                 key={item.id}
-                className="flex items-center justify-between p-2 rounded-lg bg-muted/30"
+                className="flex items-center justify-between p-2 rounded-lg bg-muted"
               >
                 <div>
                   <p className="text-sm text-foreground">{item.waiting_for}</p>
@@ -303,7 +303,7 @@ function TaskList({
           {tasks.slice(0, 5).map(task => (
             <div 
               key={task.id}
-              className="flex items-center justify-between p-3 rounded-lg bg-muted/30 border border-border/50 hover:border-border transition-colors cursor-pointer group"
+              className="flex items-center justify-between p-3 rounded-lg bg-muted border border-border hover:border-foreground/20 transition-colors cursor-pointer group"
             >
               <div className="flex items-center gap-3">
                 <div className={cn(
