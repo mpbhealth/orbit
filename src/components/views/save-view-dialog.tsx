@@ -20,7 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { createViewAction, updateViewAction } from "@/lib/actions/views";
-import type { ViewConfig } from "@/lib/db/views";
+import type { ViewConfig } from "@/lib/views/config";
 import type { BoardView } from "@/types/database.types";
 
 interface SaveViewDialogProps {

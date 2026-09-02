@@ -3,7 +3,7 @@ import {
   parseViewConfig,
   type BoardDisplay,
   type ViewConfig,
-} from "@/lib/db/views";
+} from "@/lib/views/config";
 
 const storageKey = (boardId: string) => `orbit:board-view:${boardId}`;
 

@@ -28,7 +28,7 @@ export async function getOrCreateStation(workspaceId: string): Promise<UserStati
   const supabase = await createClient();
 
   // Check if station exists
-  const { data: existingStation, error: fetchError } = await supabase
+  const { data: existingStation } = await supabase
     .from("user_stations")
     .select("*")
     .eq("user_id", user.id)

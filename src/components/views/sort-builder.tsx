@@ -18,7 +18,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import type { BoardColumn } from "@/types/database.types";
-import type { SortConfig } from "@/lib/db/views";
+import type { SortConfig } from "@/lib/views/config";
 
 interface SortBuilderProps {
   columns: BoardColumn[];

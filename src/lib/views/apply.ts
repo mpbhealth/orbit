@@ -3,7 +3,7 @@ import {
   applyFilters,
   applySorts,
   type ViewConfig,
-} from "@/lib/db/views";
+} from "@/lib/views/config";
 import type { ItemWithCells } from "@/types/app.types";
 import type { BoardColumn, Profile } from "@/types/database.types";
 

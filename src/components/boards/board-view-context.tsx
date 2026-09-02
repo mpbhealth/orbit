@@ -21,16 +21,19 @@ import {
   parseViewConfig,
   type BoardDisplay,
   type ViewConfig,
-} from "@/lib/db/views";
+} from "@/lib/views/config";
 import type { ItemWithCells } from "@/types/app.types";
-import type { BoardColumn, BoardView, Profile } from "@/types/database.types";
+import type { BoardColumn, BoardGroup, BoardView, Profile, WorkspaceMembership } from "@/types/database.types";
 
 interface BoardViewContextValue {
   boardId: string;
   workspaceId: string;
+  boardName: string;
   display: BoardDisplay;
   columns: BoardColumn[];
+  groups: BoardGroup[];
   members: Profile[];
+  workspaceRole: WorkspaceMembership["role"] | null;
   views: BoardView[];
   config: ViewConfig;
   currentView: BoardView | null;
@@ -46,22 +49,28 @@ const BoardViewContext = createContext<BoardViewContextValue | null>(null);
 interface BoardViewProviderProps {
   boardId: string;
   workspaceId: string;
+  boardName: string;
   display: BoardDisplay;
   columns: BoardColumn[];
+  groups?: BoardGroup[];
   items: ItemWithCells[];
   views: BoardView[];
   members?: Profile[];
+  workspaceRole?: WorkspaceMembership["role"] | null;
   children: React.ReactNode;
 }
 
 export function BoardViewProvider({
   boardId,
   workspaceId,
+  boardName,
   display,
   columns,
+  groups = [],
   items,
   views,
   members = [],
+  workspaceRole = null,
   children,
 }: BoardViewProviderProps) {
   const router = useRouter();
@@ -144,9 +153,12 @@ export function BoardViewProvider({
     () => ({
       boardId,
       workspaceId,
+      boardName,
       display,
       columns,
+      groups,
       members,
+      workspaceRole,
       views,
       config,
       currentView,
@@ -159,9 +171,12 @@ export function BoardViewProvider({
     [
       boardId,
       workspaceId,
+      boardName,
       display,
       columns,
+      groups,
       members,
+      workspaceRole,
       views,
       config,
       currentView,

@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { SaveViewDialog } from "./save-view-dialog";
 import { deleteViewAction } from "@/lib/actions/views";
 import type { BoardView } from "@/types/database.types";
-import type { ViewConfig } from "@/lib/db/views";
+import type { ViewConfig } from "@/lib/views/config";
 
 interface ViewSelectorProps {
   views: BoardView[];

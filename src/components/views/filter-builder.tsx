@@ -19,7 +19,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import type { BoardColumn, Profile } from "@/types/database.types";
-import type { FilterGroup, FilterCondition } from "@/lib/db/views";
+import type { FilterGroup, FilterCondition } from "@/lib/views/config";
 import { filterOperatorsForType, isColumnType, isOptionColumnType } from "@/lib/columns";
 import type { ColumnOption } from "@/lib/columns";
 

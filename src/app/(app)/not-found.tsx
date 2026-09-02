@@ -40,7 +40,12 @@ export default function NotFound() {
               Go to Station
             </Button>
           </Link>
-          <Button variant="outline" onClick={() => history.back()} className="gap-2">
+          <Button
+            variant="outline"
+            className="gap-2"
+            type="button"
+            onClick={() => history.back()}
+          >
             <ArrowLeft className="h-4 w-4" />
             Go Back
           </Button>
