@@ -5,6 +5,7 @@ import { SortBuilder } from "@/components/views/sort-builder";
 import { ColumnVisibility } from "@/components/views/column-visibility";
 import { ViewSelector } from "@/components/views/view-selector";
 import { useBoardView } from "./board-view-context";
+import { BoardCsvMenu } from "./board-csv-dialog";
 
 export function BoardViewToolbar({ showColumns = true }: { showColumns?: boolean }) {
   const {
@@ -49,6 +50,9 @@ export function BoardViewToolbar({ showColumns = true }: { showColumns?: boolean
           onOrderChange={(columnOrder) => setConfig({ ...config, columnOrder })}
         />
       )}
+      <div className="ml-auto">
+        <BoardCsvMenu />
+      </div>
     </div>
   );
 }
