@@ -26,12 +26,12 @@ function SubmitButton({ mode }: { mode: "login" | "signup" }) {
       disabled={pending}
       className="
         w-full h-12 relative overflow-hidden
-        bg-gradient-to-r from-cyan-500 to-cyan-600
-        hover:from-cyan-400 hover:to-cyan-500
+        bg-gradient-to-r from-[#FF5A1F] via-[#FF7A00] to-[#FFC300]
+        hover:brightness-105
         text-white font-semibold text-sm tracking-wide
         rounded-xl border-0
-        shadow-lg shadow-cyan-500/25
-        hover:shadow-xl hover:shadow-cyan-500/30
+        shadow-lg shadow-[#FF5A1F]/25
+        hover:shadow-xl hover:shadow-[#FF7A00]/30
         hover:-translate-y-0.5
         transition-all duration-300
         disabled:opacity-70 disabled:cursor-not-allowed disabled:transform-none
@@ -48,7 +48,7 @@ function SubmitButton({ mode }: { mode: "login" | "signup" }) {
         </span>
       ) : (
         <span className="flex items-center justify-center gap-2">
-          <span>{mode === "login" ? "Sign in to Mission Control" : "Launch Your Journey"}</span>
+          <span>{mode === "login" ? "Sign in to ARYX Orbit" : "Create your account"}</span>
           <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform duration-300" />
         </span>
       )}
@@ -284,17 +284,17 @@ export function AuthForm({ mode }: AuthFormProps) {
             `}
           >
             {/* Decorative icon */}
-            <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-violet-500/20 border border-white/10 mb-5">
-              <Sparkles className="w-7 h-7 text-cyan-400" />
+            <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-[#FF5A1F]/20 to-[#FFC300]/20 border border-white/10 mb-5">
+              <Sparkles className="w-7 h-7 text-[#FF7A00]" />
             </div>
             
             <h2 className="text-2xl font-bold text-white tracking-tight">
-              {mode === "login" ? "Welcome back, Commander" : "Join the Mission"}
+              {mode === "login" ? "Welcome back" : "Start with Orbit"}
             </h2>
             <p className="mt-2 text-sm text-slate-400">
               {mode === "login"
-                ? "Enter your credentials to access mission control"
-                : "Create your account to begin your journey"}
+                ? "Sign in to your ARYX Orbit workspace"
+                : "Create your account to run boards, station, and automations"}
             </p>
           </div>
 
@@ -331,7 +331,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                   id="email"
                   name="email"
                   type="email"
-                  placeholder="you@mpbhealth.com"
+                  placeholder="you@aryx.pro"
                   icon={Mail}
                   autoComplete="email"
                 />
@@ -345,7 +345,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                   {mode === "login" && (
                     <Link 
                       href="/forgot-password" 
-                      className="text-xs text-cyan-400 hover:text-cyan-300 transition-colors duration-200"
+                      className="text-xs text-[#FF7A00] hover:text-[#FFC300] transition-colors duration-200"
                     >
                       Forgot password?
                     </Link>
@@ -368,8 +368,8 @@ export function AuthForm({ mode }: AuthFormProps) {
                     name="rememberMe"
                     className="
                       h-4 w-4 rounded border-white/20
-                      data-[state=checked]:bg-cyan-500 data-[state=checked]:border-cyan-500
-                      focus-visible:ring-cyan-500/20
+                      data-[state=checked]:bg-[#FF7A00] data-[state=checked]:border-[#FF7A00]
+                      focus-visible:ring-[#FF7A00]/20
                     "
                   />
                   <Label 
@@ -419,7 +419,7 @@ export function AuthForm({ mode }: AuthFormProps) {
             </div>
             <div className="relative flex justify-center">
               <span className="px-4 text-xs uppercase tracking-wider text-slate-500 bg-[#111827]">
-                {mode === "login" ? "New to Orbit?" : "Already a crew member?"}
+                {mode === "login" ? "New to ARYX Orbit?" : "Already have an account?"}
               </span>
             </div>
           </div>

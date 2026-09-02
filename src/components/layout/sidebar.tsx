@@ -10,7 +10,6 @@ import {
   LayoutDashboard,
   Zap,
   FileStack,
-  Orbit,
   User,
   MessageSquare,
   Calendar,
@@ -22,6 +21,7 @@ import {
   X,
   Megaphone,
 } from "lucide-react";
+import { AryxLogo } from "@/components/brand/aryx-logo";
 import { cn } from "@/lib/utils/cn";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -153,12 +153,9 @@ export function Sidebar() {
     <>
       {/* Logo */}
       <div className="flex h-16 items-center justify-between gap-2 px-4 border-b">
-        <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Orbit className="h-5 w-5" />
-          </div>
-          <span className="font-semibold text-lg">Orbit</span>
-        </div>
+        <Link href="/home" className="min-w-0" aria-label="ARYX Orbit home">
+          <AryxLogo size="sm" />
+        </Link>
         {/* Close button on mobile */}
         {isMobile && (
           <Button

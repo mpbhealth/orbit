@@ -2,7 +2,8 @@
 
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { ChevronRight, LayoutGrid, Calendar, Kanban, Menu, Orbit } from "lucide-react";
+import { ChevronRight, LayoutGrid, Calendar, Kanban, Menu } from "lucide-react";
+import { AryxLogo } from "@/components/brand/aryx-logo";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { NotificationBell } from "@/components/notifications/notification-bell";
@@ -74,12 +75,9 @@ export function Header({ title, breadcrumbs, boardId, workspaceId }: HeaderProps
 
         {/* Mobile logo (shown when no breadcrumbs) */}
         {isMobile && !breadcrumbs && !title && (
-          <div className="flex items-center gap-2 lg:hidden">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <Orbit className="h-4 w-4" />
-            </div>
-            <span className="font-semibold">Orbit</span>
-          </div>
+          <Link href="/home" className="lg:hidden" aria-label="ARYX Orbit home">
+            <AryxLogo size="sm" />
+          </Link>
         )}
 
         {/* Breadcrumbs */}

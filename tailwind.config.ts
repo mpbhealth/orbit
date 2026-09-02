@@ -51,35 +51,42 @@ const config: Config = {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
-        // Orbit Command Center brand colors
+        aryx: {
+          burnt: "#FF5A1F",
+          orange: "#FF7A00",
+          solar: "#FFC300",
+          ink: "#0B0B0D",
+          charcoal: "#0D0D0D",
+          graphite: "#1A1A1A",
+          mute: "#A1A1AA",
+        },
+        // Orbit brand colors remapped to ARYX orange / solar
         orbit: {
-          // Cyan primary scale
           cyan: {
-            50: "#ecfeff",
-            100: "#cffafe",
-            200: "#a5f3fc",
-            300: "#67e8f9",
-            400: "#22d3ee",
-            500: "#06b6d4",
-            600: "#0891b2",
-            700: "#0e7490",
-            800: "#155e75",
-            900: "#164e63",
-            950: "#083344",
+            50: "#FFF4ED",
+            100: "#FFE6D5",
+            200: "#FECDAA",
+            300: "#FDB07F",
+            400: "#FC8D54",
+            500: "#FF7A00",
+            600: "#FF5A1F",
+            700: "#C7440F",
+            800: "#9E370B",
+            900: "#6B2305",
+            950: "#3E1304",
           },
-          // Violet secondary scale
           violet: {
-            50: "#f5f3ff",
-            100: "#ede9fe",
-            200: "#ddd6fe",
-            300: "#c4b5fd",
-            400: "#a78bfa",
-            500: "#8b5cf6",
-            600: "#7c3aed",
-            700: "#6d28d9",
-            800: "#5b21b6",
-            900: "#4c1d95",
-            950: "#2e1065",
+            50: "#FFF8E1",
+            100: "#FFECB3",
+            200: "#FFE082",
+            300: "#FFD54F",
+            400: "#FFCA28",
+            500: "#FFC300",
+            600: "#FFB300",
+            700: "#FFA000",
+            800: "#FF8F00",
+            900: "#FF6F00",
+            950: "#E65100",
           },
           // Surface colors (slate-based)
           surface: {
@@ -114,8 +121,8 @@ const config: Config = {
         "4xl": "2rem",
       },
       fontFamily: {
-        sans: ["Sora", "DM Sans", "var(--font-geist-sans)", "system-ui", "sans-serif"],
-        display: ["Outfit", "Sora", "system-ui", "sans-serif"],
+        sans: ["Inter", "var(--font-geist-sans)", "system-ui", "sans-serif"],
+        display: ["Satoshi", "Inter Tight", "system-ui", "sans-serif"],
         mono: ["JetBrains Mono", "var(--font-geist-mono)", "monospace"],
       },
       boxShadow: {
@@ -126,8 +133,8 @@ const config: Config = {
         "orbit-xl": "0 20px 60px rgba(0, 0, 0, 0.45)",
         "orbit-dock": "0 20px 80px rgba(0, 0, 0, 0.65)",
         // Glow shadows
-        "orbit-glow-cyan": "0 0 0 1px rgba(255, 255, 255, 0.06), 0 10px 40px rgba(34, 211, 238, 0.12)",
-        "orbit-glow-violet": "0 0 0 1px rgba(255, 255, 255, 0.06), 0 10px 40px rgba(167, 139, 250, 0.12)",
+        "orbit-glow-cyan": "0 0 0 1px rgba(255, 255, 255, 0.06), 0 10px 40px rgba(255, 90, 31, 0.12)",
+        "orbit-glow-violet": "0 0 0 1px rgba(255, 255, 255, 0.06), 0 10px 40px rgba(255, 195, 0, 0.12)",
         "orbit-glow-emerald": "0 0 0 1px rgba(255, 255, 255, 0.06), 0 10px 40px rgba(52, 211, 153, 0.12)",
       },
       keyframes: {
@@ -168,8 +175,8 @@ const config: Config = {
           to: { transform: "scale(1)", opacity: "1" },
         },
         "glow-pulse": {
-          "0%, 100%": { boxShadow: "0 0 8px rgba(34, 211, 238, 0.4)" },
-          "50%": { boxShadow: "0 0 20px rgba(34, 211, 238, 0.6)" },
+          "0%, 100%": { boxShadow: "0 0 8px rgba(255, 90, 31, 0.4)" },
+          "50%": { boxShadow: "0 0 20px rgba(255, 90, 31, 0.6)" },
         },
         shimmer: {
           "0%": { backgroundPosition: "-200% 0" },
@@ -191,9 +198,9 @@ const config: Config = {
       },
       backgroundImage: {
         // Orbit gradients as background utilities
-        "orbit-aurora": "linear-gradient(135deg, rgba(34, 211, 238, 0.20) 0%, rgb(15, 23, 42) 50%, rgba(167, 139, 250, 0.15) 100%)",
-        "orbit-dock": "linear-gradient(90deg, rgba(34, 211, 238, 0.15) 0%, rgba(30, 41, 59, 0.40) 50%, rgba(167, 139, 250, 0.15) 100%)",
-        "orbit-active": "linear-gradient(180deg, rgba(34, 211, 238, 0.15) 0%, rgba(167, 139, 250, 0.10) 100%)",
+        "orbit-aurora": "linear-gradient(135deg, rgba(255, 90, 31, 0.20) 0%, rgb(11, 11, 13) 50%, rgba(255, 195, 0, 0.15) 100%)",
+        "orbit-dock": "linear-gradient(90deg, rgba(255, 90, 31, 0.15) 0%, rgba(26, 26, 26, 0.40) 50%, rgba(255, 195, 0, 0.15) 100%)",
+        "orbit-active": "linear-gradient(180deg, rgba(255, 90, 31, 0.15) 0%, rgba(255, 195, 0, 0.10) 100%)",
         "orbit-divider": "linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.10) 50%, transparent 100%)",
         "orbit-shimmer": "linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.1) 50%, transparent 100%)",
       },

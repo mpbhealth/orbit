@@ -10,7 +10,7 @@ interface PageProps {
 }
 
 export const metadata = {
-  title: "Messages | MPB Orbit",
+  title: "Messages | ARYX Orbit",
   description: "Team communication and channels",
 };
 

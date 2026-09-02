@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 /**
- * MPB Orbit - Smoke Tests
+ * ARYX Orbit - Smoke Tests
  * 
  * These tests verify the basic functionality of the application.
  * They should be run against a development environment with the seed data loaded.
@@ -13,13 +13,16 @@ const TEST_EMAIL = process.env.TEST_EMAIL || "test@mpbhealth.com";
 const TEST_PASSWORD = process.env.TEST_PASSWORD || "testpass123";
 
 test.describe("Authentication", () => {
-  test("should show login page for unauthenticated users", async ({ page }) => {
+  test("should show public landing page at root", async ({ page }) => {
     await page.goto(BASE_URL);
-    
-    // Should redirect to login
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("heading", { name: /project management/i })).toBeVisible();
+    await expect(page.getByRole("link", { name: /sign in/i })).toBeVisible();
+  });
+
+  test("should show login page for unauthenticated app routes", async ({ page }) => {
+    await page.goto(`${BASE_URL}/home`);
     await expect(page).toHaveURL(/\/login/);
-    
-    // Should show login form
     await expect(page.getByRole("heading", { name: /welcome back/i })).toBeVisible();
     await expect(page.getByLabel(/email/i)).toBeVisible();
     await expect(page.getByLabel(/password/i)).toBeVisible();

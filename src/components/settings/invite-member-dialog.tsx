@@ -136,7 +136,7 @@ export function InviteMemberDialog({
             Invite Team Member
           </DialogTitle>
           <DialogDescription>
-            Add someone to your workspace. They must have an Orbit account.
+            Add someone to your workspace. They must have an ARYX Orbit account.
           </DialogDescription>
         </DialogHeader>
 
@@ -191,7 +191,7 @@ export function InviteMemberDialog({
           {/* Info box */}
           <div className="rounded-lg bg-muted/50 p-3 text-sm text-muted-foreground">
             <p>
-              <strong>Note:</strong> The person must already have an Orbit account
+              <strong>Note:</strong> The person must already have an ARYX Orbit account
               with this email. If they don&apos;t have an account yet, ask them to
               sign up first.
             </p>

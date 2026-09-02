@@ -5,7 +5,7 @@ import { MyWorkContent } from "./MyWorkContent";
 import { Loader2 } from "lucide-react";
 
 export const metadata = {
-  title: "My Work | MPB Orbit",
+  title: "My Work | ARYX Orbit",
   description: "View all your tasks, mentions, and focus items",
 };
 

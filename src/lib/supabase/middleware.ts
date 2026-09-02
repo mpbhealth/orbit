@@ -38,11 +38,11 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // Define public routes that don't require authentication
-  const publicRoutes = ["/login", "/signup", "/auth/callback", "/forms"];
-  const isPublicRoute = publicRoutes.some((route) =>
-    request.nextUrl.pathname.startsWith(route)
-  );
+  const pathname = request.nextUrl.pathname;
+  const publicPrefixes = ["/login", "/signup", "/auth/callback", "/forms"];
+  const isExactPublic = pathname === "/";
+  const isPublicRoute =
+    isExactPublic || publicPrefixes.some((route) => pathname.startsWith(route));
 
   // Define static files that should never be redirected (PWA, icons, etc.)
   const staticFilePatterns = [
@@ -52,6 +52,7 @@ export async function updateSession(request: NextRequest) {
     /^\/manifest\.json$/,
     /^\/favicon\.(ico|png)$/,
     /^\/icons\//,
+    /^\/brand\//,
   ];
   const isStaticFile = staticFilePatterns.some((pattern) =>
     pattern.test(request.nextUrl.pathname)
@@ -65,10 +66,10 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // Redirect authenticated users away from auth pages
-  if (user && isPublicRoute) {
+  // Authenticated users leave marketing and auth pages for the app
+  if (user && (isExactPublic || pathname.startsWith("/login") || pathname.startsWith("/signup"))) {
     const url = request.nextUrl.clone();
-    url.pathname = "/";
+    url.pathname = "/home";
     return NextResponse.redirect(url);
   }
 

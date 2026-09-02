@@ -32,7 +32,7 @@ export default function NotFound() {
         </p>
 
         <div className="flex items-center justify-center gap-3">
-          <Link href="/">
+          <Link href="/home">
             <Button className="gap-2">
               <Home className="h-4 w-4" />
               Go to Station

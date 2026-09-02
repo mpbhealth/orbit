@@ -9,7 +9,7 @@ interface PageProps {
 }
 
 export const metadata = {
-  title: "Automations | MPB Orbit",
+  title: "Automations | ARYX Orbit",
   description: "Automation rules and workflow builder",
 };
 

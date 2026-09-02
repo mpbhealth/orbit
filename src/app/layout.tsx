@@ -15,29 +15,28 @@ export const viewport: Viewport = {
   userScalable: false,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#06b6d4" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0f1a" },
+    { media: "(prefers-color-scheme: light)", color: "#FF5A1F" },
+    { media: "(prefers-color-scheme: dark)", color: "#0B0B0D" },
   ],
 };
 
 export const metadata: Metadata = {
-  title: "MPB Orbit - Internal Project Command",
-  description: "Secure internal project command system for MPB Health - boards, workflows, and realtime collaboration.",
+  title: "ARYX Orbit Project Management",
+  description: "Project management for operators — boards, workflows, and realtime collaboration from ARYX.",
   manifest: "/manifest.json",
   icons: {
     icon: [
-      { url: "/favicon.png", sizes: "32x32", type: "image/png" },
-      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      { url: "/brand/aryx-mark.png", sizes: "32x32", type: "image/png" },
+      { url: "/brand/aryx-logo.png", sizes: "192x192", type: "image/png" },
     ],
     apple: [
-      { url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+      { url: "/brand/aryx-logo.png", sizes: "180x180", type: "image/png" },
     ],
   },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "Orbit",
+    title: "ARYX Orbit",
   },
   formatDetection: {
     telephone: false,

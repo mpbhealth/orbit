@@ -2,8 +2,8 @@ import { AuthForm } from "@/components/auth/auth-form";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Mission Control Login - MPB Orbit",
-  description: "Access your MPB Orbit mission control dashboard",
+  title: "Sign in - ARYX Orbit",
+  description: "Access your ARYX Orbit project management workspace",
 };
 
 /**

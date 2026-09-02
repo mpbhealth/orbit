@@ -3,7 +3,7 @@ import { NotificationInbox } from "@/components/notifications/notification-inbox
 import { Header } from "@/components/layout/header";
 
 export const metadata: Metadata = {
-  title: "Notifications - MPB Orbit",
+  title: "Notifications - ARYX Orbit",
   description: "View your notifications",
 };
 

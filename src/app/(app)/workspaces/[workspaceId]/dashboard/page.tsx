@@ -9,7 +9,7 @@ interface PageProps {
 }
 
 export const metadata = {
-  title: "Dashboard | MPB Orbit",
+  title: "Dashboard | ARYX Orbit",
   description: "Workspace dashboard and analytics",
 };
 

@@ -9,7 +9,7 @@ interface PageProps {
 }
 
 export const metadata = {
-  title: "Calendar | MPB Orbit",
+  title: "Calendar | ARYX Orbit",
   description: "Timeline and calendar view",
 };
 

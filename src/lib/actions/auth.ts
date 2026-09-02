@@ -63,7 +63,7 @@ export async function login(formData: FormData): Promise<AuthResult> {
   }
 
   revalidatePath("/", "layout");
-  redirect("/");
+  redirect("/home");
 }
 
 /**
@@ -106,7 +106,7 @@ export async function signup(formData: FormData): Promise<AuthResult> {
   }
 
   revalidatePath("/", "layout");
-  redirect("/");
+  redirect("/home");
 }
 
 /**

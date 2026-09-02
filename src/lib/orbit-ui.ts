@@ -2,7 +2,7 @@
  * Orbit Command Center UI Kit
  * Premium glassmorphic design tokens and utility classes
  * 
- * Color Identity: Cyan Primary + Violet Secondary
+ * Color Identity: ARYX burnt orange + solar yellow
  */
 
 export const orbitUI = {
@@ -90,39 +90,36 @@ export const orbitUI = {
 
 // === COLOR TOKENS ===
 export const orbitColors = {
-  // Primary: Cyan
   primary: {
-    50: "#ecfeff",
-    100: "#cffafe",
-    200: "#a5f3fc",
-    300: "#67e8f9",
-    400: "#22d3ee",
-    500: "#06b6d4",
-    600: "#0891b2",
-    700: "#0e7490",
-    800: "#155e75",
-    900: "#164e63",
-    950: "#083344",
+    50: "#FFF4ED",
+    100: "#FFE6D5",
+    200: "#FECDAA",
+    300: "#FDB07F",
+    400: "#FC8D54",
+    500: "#FF7A00",
+    600: "#FF5A1F",
+    700: "#C7440F",
+    800: "#9E370B",
+    900: "#6B2305",
+    950: "#3E1304",
   },
-  // Secondary: Violet
   secondary: {
-    50: "#f5f3ff",
-    100: "#ede9fe",
-    200: "#ddd6fe",
-    300: "#c4b5fd",
-    400: "#a78bfa",
-    500: "#8b5cf6",
-    600: "#7c3aed",
-    700: "#6d28d9",
-    800: "#5b21b6",
-    900: "#4c1d95",
-    950: "#2e1065",
+    50: "#FFF8E1",
+    100: "#FFECB3",
+    200: "#FFE082",
+    300: "#FFD54F",
+    400: "#FFCA28",
+    500: "#FFC300",
+    600: "#FFB300",
+    700: "#FFA000",
+    800: "#FF8F00",
+    900: "#FF6F00",
+    950: "#E65100",
   },
-  // Status colors
   success: "#34d399",
   warning: "#fbbf24",
   danger: "#fb7185",
-  info: "#22d3ee",
+  info: "#FF7A00",
 } as const;
 
 // === SHADOW TOKENS ===
@@ -132,8 +129,8 @@ export const orbitShadows = {
   lg: "0 12px 40px rgba(0, 0, 0, 0.35)",
   xl: "0 20px 60px rgba(0, 0, 0, 0.45)",
   dock: "0 20px 80px rgba(0, 0, 0, 0.65)",
-  glowCyan: "0 0 0 1px rgba(255, 255, 255, 0.06), 0 10px 40px rgba(34, 211, 238, 0.12)",
-  glowViolet: "0 0 0 1px rgba(255, 255, 255, 0.06), 0 10px 40px rgba(167, 139, 250, 0.12)",
+  glowCyan: "0 0 0 1px rgba(255, 255, 255, 0.06), 0 10px 40px rgba(255, 90, 31, 0.12)",
+  glowViolet: "0 0 0 1px rgba(255, 255, 255, 0.06), 0 10px 40px rgba(255, 195, 0, 0.12)",
   glowEmerald: "0 0 0 1px rgba(255, 255, 255, 0.06), 0 10px 40px rgba(52, 211, 153, 0.12)",
 } as const;
 
@@ -151,22 +148,20 @@ export const orbitRadius = {
 // === CHART COLORS (for dashboards) ===
 export const orbitChartColors = {
   // Primary data series
-  primary: ["#22d3ee", "#67e8f9", "#a5f3fc", "#cffafe"],
-  // Secondary data series
-  secondary: ["#a78bfa", "#c4b5fd", "#ddd6fe", "#ede9fe"],
-  // Status-based
+  primary: ["#FF7A00", "#FF8D33", "#FFB366", "#FFD6B3"],
+  secondary: ["#FFC300", "#FFD54F", "#FFE082", "#FFECB3"],
   status: {
     done: "#34d399",
-    inProgress: "#22d3ee",
-    review: "#a78bfa",
+    inProgress: "#FF7A00",
+    review: "#FFC300",
     todo: "#64748b",
     blocked: "#fb7185",
     overdue: "#f87171",
   },
   // Gradient pairs for area charts
   gradients: {
-    cyan: { from: "rgba(34, 211, 238, 0.3)", to: "rgba(34, 211, 238, 0)" },
-    violet: { from: "rgba(167, 139, 250, 0.3)", to: "rgba(167, 139, 250, 0)" },
+    cyan: { from: "rgba(255, 90, 31, 0.3)", to: "rgba(255, 90, 31, 0)" },
+    violet: { from: "rgba(255, 195, 0, 0.3)", to: "rgba(255, 195, 0, 0)" },
     emerald: { from: "rgba(52, 211, 153, 0.3)", to: "rgba(52, 211, 153, 0)" },
   },
 } as const;
@@ -174,10 +169,10 @@ export const orbitChartColors = {
 // === NOTIFICATION SEVERITY ===
 export const orbitSeverity = {
   info: {
-    bg: "bg-cyan-400/10",
-    border: "border-cyan-400/20",
-    text: "text-cyan-400",
-    icon: "text-cyan-400",
+    bg: "bg-orange-400/10",
+    border: "border-orange-400/20",
+    text: "text-orange-400",
+    icon: "text-orange-400",
   },
   success: {
     bg: "bg-emerald-400/10",
