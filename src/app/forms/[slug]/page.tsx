@@ -3,10 +3,11 @@ import { getPublicFormBySlug } from "@/lib/db/forms";
 import { PublicFormClient } from "./public-form-client";
 
 interface PublicFormPageProps {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
 
-export default async function PublicFormPage({ params }: PublicFormPageProps) {
+export default async function PublicFormPage(props: PublicFormPageProps) {
+  const params = await props.params;
   const { slug } = params;
 
   const form = await getPublicFormBySlug(slug);

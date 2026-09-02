@@ -5,7 +5,7 @@ import { AutomationsContent } from "./AutomationsContent";
 import { Loader2 } from "lucide-react";
 
 interface PageProps {
-  params: { workspaceId: string };
+  params: Promise<{ workspaceId: string }>;
 }
 
 export const metadata = {
@@ -46,7 +46,8 @@ async function getAutomationsData(workspaceId: string) {
   };
 }
 
-export default async function AutomationsPage({ params }: PageProps) {
+export default async function AutomationsPage(props: PageProps) {
+  const params = await props.params;
   const user = await getUser();
 
   if (!user) {

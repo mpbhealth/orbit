@@ -6,10 +6,11 @@ import { WebhookManager } from "@/components/webhooks/webhook-manager";
 import { canManageWorkspace } from "@/lib/utils/permissions";
 
 interface WebhooksPageProps {
-  params: { workspaceId: string };
+  params: Promise<{ workspaceId: string }>;
 }
 
-export default async function WebhooksPage({ params }: WebhooksPageProps) {
+export default async function WebhooksPage(props: WebhooksPageProps) {
+  const params = await props.params;
   const { workspaceId } = params;
 
   const workspace = await getWorkspaceWithRole(workspaceId);

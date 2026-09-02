@@ -4,10 +4,11 @@ import { ChartSurface } from "@/components/boards/board-surfaces";
 import { getBoardPageData } from "@/lib/db/board-page";
 
 interface ChartPageProps {
-  params: { workspaceId: string; boardId: string };
+  params: Promise<{ workspaceId: string; boardId: string }>;
 }
 
-export default async function ChartPage({ params }: ChartPageProps) {
+export default async function ChartPage(props: ChartPageProps) {
+  const params = await props.params;
   const { workspaceId, boardId } = params;
   const { workspace, board, items, members, views } = await getBoardPageData(
     workspaceId,
@@ -30,6 +31,8 @@ export default async function ChartPage({ params }: ChartPageProps) {
       items={items}
       views={views}
       members={members}
+      groups={board.groups}
+      workspaceRole={workspace.role}
       showColumns={false}
     >
       <ChartSurface members={members} />

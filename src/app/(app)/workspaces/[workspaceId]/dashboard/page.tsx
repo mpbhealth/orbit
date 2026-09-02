@@ -5,7 +5,7 @@ import { DashboardContent } from "./DashboardContent";
 import { Loader2 } from "lucide-react";
 
 interface PageProps {
-  params: { workspaceId: string };
+  params: Promise<{ workspaceId: string }>;
 }
 
 export const metadata = {
@@ -99,7 +99,8 @@ async function getDashboardData(workspaceId: string, userId: string) {
   };
 }
 
-export default async function DashboardPage({ params }: PageProps) {
+export default async function DashboardPage(props: PageProps) {
+  const params = await props.params;
   const user = await getUser();
 
   if (!user) {

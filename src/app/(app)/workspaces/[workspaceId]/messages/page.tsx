@@ -5,8 +5,8 @@ import { MessagesContent } from "./MessagesContent";
 import { Loader2 } from "lucide-react";
 
 interface PageProps {
-  params: { workspaceId: string };
-  searchParams: { channel?: string };
+  params: Promise<{ workspaceId: string }>;
+  searchParams: Promise<{ channel?: string }>;
 }
 
 export const metadata = {
@@ -74,7 +74,9 @@ async function getMessagesData(workspaceId: string, userId: string) {
   };
 }
 
-export default async function MessagesPage({ params, searchParams }: PageProps) {
+export default async function MessagesPage(props: PageProps) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const user = await getUser();
 
   if (!user) {

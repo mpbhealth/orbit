@@ -4,10 +4,11 @@ import { KanbanSurface } from "@/components/boards/board-surfaces";
 import { getBoardPageData } from "@/lib/db/board-page";
 
 interface KanbanPageProps {
-  params: { workspaceId: string; boardId: string };
+  params: Promise<{ workspaceId: string; boardId: string }>;
 }
 
-export default async function KanbanPage({ params }: KanbanPageProps) {
+export default async function KanbanPage(props: KanbanPageProps) {
+  const params = await props.params;
   const { workspaceId, boardId } = params;
   const { workspace, board, items, members, views } = await getBoardPageData(
     workspaceId,
@@ -30,6 +31,8 @@ export default async function KanbanPage({ params }: KanbanPageProps) {
       items={items}
       views={views}
       members={members}
+      groups={board.groups}
+      workspaceRole={workspace.role}
       showColumns={false}
     >
       <KanbanSurface board={board} members={members} workspaceRole={workspace.role} />

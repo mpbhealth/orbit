@@ -1,10 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSubitems } from "@/lib/db/items";
 
-export async function GET(
-  request: NextRequest,
-  { params }: { params: { itemId: string } }
-) {
+export async function GET(request: NextRequest, props: { params: Promise<{ itemId: string }> }) {
+  const params = await props.params;
   const { itemId } = params;
 
   try {

@@ -11,10 +11,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { canEditItems } from "@/lib/utils/permissions";
 
 interface FormsPageProps {
-  params: { workspaceId: string; boardId: string };
+  params: Promise<{ workspaceId: string; boardId: string }>;
 }
 
-export default async function FormsPage({ params }: FormsPageProps) {
+export default async function FormsPage(props: FormsPageProps) {
+  const params = await props.params;
   const { workspaceId, boardId } = params;
 
   const [workspace, board, forms] = await Promise.all([

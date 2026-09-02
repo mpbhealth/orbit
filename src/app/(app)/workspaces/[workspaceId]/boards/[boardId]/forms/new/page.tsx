@@ -7,10 +7,11 @@ import { FormBuilder } from "@/components/forms/form-builder";
 import { canEditItems } from "@/lib/utils/permissions";
 
 interface NewFormPageProps {
-  params: { workspaceId: string; boardId: string };
+  params: Promise<{ workspaceId: string; boardId: string }>;
 }
 
-export default async function NewFormPage({ params }: NewFormPageProps) {
+export default async function NewFormPage(props: NewFormPageProps) {
+  const params = await props.params;
   const { workspaceId, boardId } = params;
 
   const [workspace, board, members] = await Promise.all([

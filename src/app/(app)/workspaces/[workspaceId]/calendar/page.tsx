@@ -5,7 +5,7 @@ import { CalendarContent } from "./CalendarContent";
 import { Loader2 } from "lucide-react";
 
 interface PageProps {
-  params: { workspaceId: string };
+  params: Promise<{ workspaceId: string }>;
 }
 
 export const metadata = {
@@ -96,7 +96,8 @@ async function getCalendarData(workspaceId: string) {
   };
 }
 
-export default async function CalendarPage({ params }: PageProps) {
+export default async function CalendarPage(props: PageProps) {
+  const params = await props.params;
   const user = await getUser();
 
   if (!user) {

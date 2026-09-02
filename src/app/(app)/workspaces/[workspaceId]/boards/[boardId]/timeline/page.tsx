@@ -4,10 +4,11 @@ import { TimelineSurface } from "@/components/boards/board-surfaces";
 import { getBoardPageData } from "@/lib/db/board-page";
 
 interface TimelinePageProps {
-  params: { workspaceId: string; boardId: string };
+  params: Promise<{ workspaceId: string; boardId: string }>;
 }
 
-export default async function TimelinePage({ params }: TimelinePageProps) {
+export default async function TimelinePage(props: TimelinePageProps) {
+  const params = await props.params;
   const { workspaceId, boardId } = params;
   const { workspace, board, items, members, views } = await getBoardPageData(
     workspaceId,
@@ -30,6 +31,8 @@ export default async function TimelinePage({ params }: TimelinePageProps) {
       items={items}
       views={views}
       members={members}
+      groups={board.groups}
+      workspaceRole={workspace.role}
       showColumns={false}
     >
       <TimelineSurface board={board} members={members} workspaceRole={workspace.role} />

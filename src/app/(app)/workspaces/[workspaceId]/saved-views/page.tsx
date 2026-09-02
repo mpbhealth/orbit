@@ -7,10 +7,6 @@ import { getWorkspaceWithRole } from "@/lib/db/workspaces";
 import { boardDisplayPath, parseViewConfig } from "@/lib/db/views";
 import { EmptyState } from "@/components/shared/empty-state";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
-
 interface SavedViewsPageProps {
   params: Promise<{ workspaceId: string }>;
 }

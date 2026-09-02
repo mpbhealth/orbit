@@ -59,3 +59,5 @@ orbit-a2vps-deploy.tar.gz
 dist.zip
 dist-a2vps.zip
 *.tar.gz
+# next-agents-md
+.next-docs/

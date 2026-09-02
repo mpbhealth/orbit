@@ -1,4 +1,8 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import withPWAInit from "@ducanh2912/next-pwa";
+
+const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 
 const withPWA = withPWAInit({
   dest: "public",
@@ -107,11 +111,12 @@ const withPWA = withPWAInit({
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  outputFileTracingRoot: projectRoot,
+  turbopack: {
+    root: projectRoot,
+  },
   typescript: {
     ignoreBuildErrors: true,
-  },
-  eslint: {
-    ignoreDuringBuilds: true,
   },
   images: {
     remotePatterns: [
@@ -129,4 +134,7 @@ const nextConfig = {
   },
 };
 
-export default withPWA(nextConfig);
+// @ducanh2912/next-pwa injects a webpack plugin. Next.js 16 uses Turbopack by
+// default and errors if a webpack config is present. Skip the wrapper under
+// Turbopack; production PWA generation uses `next build --webpack`.
+export default process.env.TURBOPACK ? nextConfig : withPWA(nextConfig);

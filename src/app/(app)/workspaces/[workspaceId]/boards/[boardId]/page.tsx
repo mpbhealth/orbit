@@ -4,10 +4,11 @@ import { TableSurface } from "@/components/boards/board-surfaces";
 import { getBoardPageData } from "@/lib/db/board-page";
 
 interface BoardPageProps {
-  params: { workspaceId: string; boardId: string };
+  params: Promise<{ workspaceId: string; boardId: string }>;
 }
 
-export default async function BoardPage({ params }: BoardPageProps) {
+export default async function BoardPage(props: BoardPageProps) {
+  const params = await props.params;
   const { workspaceId, boardId } = params;
   const { workspace, board, items, members, views } = await getBoardPageData(
     workspaceId,
@@ -29,6 +30,8 @@ export default async function BoardPage({ params }: BoardPageProps) {
       items={items}
       views={views}
       members={members}
+      groups={board.groups}
+      workspaceRole={workspace.role}
     >
       <TableSurface board={board} members={members} workspaceRole={workspace.role} />
     </BoardChrome>
