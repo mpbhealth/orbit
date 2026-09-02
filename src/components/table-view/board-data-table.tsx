@@ -14,6 +14,7 @@ import { AddColumnDialog } from "./add-column-dialog";
 import { BulkActionToolbar } from "./bulk-action-toolbar";
 import { ItemDrawer } from "@/components/items/item-drawer";
 import { createItem } from "@/lib/actions/items";
+import { toast } from "@/lib/hooks/use-toast";
 import { canEditItems } from "@/lib/utils/permissions";
 import { cn } from "@/lib/utils/cn";
 import { useIsMobile } from "@/providers/mobile-provider";
@@ -201,10 +202,22 @@ export function BoardDataTable({
     formData.append("groupId", groupId);
     formData.append("name", name);
 
-    await createItem(formData);
+    try {
+      const result = await createItem(formData);
+      if (!result.success) {
+        toast({
+          title: "Could not add item",
+          description: result.error,
+          variant: "destructive",
+        });
+        return;
+      }
 
-    setNewItemName((prev) => ({ ...prev, [groupId]: "" }));
-    setIsAddingItem((prev) => ({ ...prev, [groupId]: false }));
+      setNewItemName((prev) => ({ ...prev, [groupId]: "" }));
+      router.refresh();
+    } finally {
+      setIsAddingItem((prev) => ({ ...prev, [groupId]: false }));
+    }
   };
 
   const renderRow = (row: VirtualRow, style?: React.CSSProperties) => {

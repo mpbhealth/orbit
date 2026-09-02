@@ -64,6 +64,7 @@ export async function createItem(formData: FormData): Promise<ActionResult<{ id:
       group_id: groupId,
       name,
       position,
+      parent_id: null,
       created_by: user.id,
     })
     .select("id")

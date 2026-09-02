@@ -27,7 +27,10 @@ export async function getBoardItems(
 
   const { data: items, error: itemsError } = await query;
 
-  if (itemsError || !items) {
+  if (itemsError) {
+    throw new Error(`Failed to load board items: ${itemsError.message}`);
+  }
+  if (!items) {
     return [];
   }
 
@@ -129,7 +132,10 @@ export async function getBoardItemsPaginated(
 
   const { data: items, error } = await query;
 
-  if (error || !items) {
+  if (error) {
+    throw new Error(`Failed to load board items: ${error.message}`);
+  }
+  if (!items) {
     return { items: [], nextCursor: null };
   }
 
