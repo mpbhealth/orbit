@@ -57,7 +57,11 @@ export async function createWorkspace(formData: FormData): Promise<ActionResult<
     return { success: false, error: result.error.errors[0].message };
   }
 
-  const { data, error } = await supabase
+  // Tenant bootstrap: service role insert after getUser(). User-role INSERT
+  // can fail RLS when the action's REST client has no JWT, and RETURNING
+  // can fail before the owner-membership trigger is visible to SELECT.
+  const admin = await createAdminClient();
+  const { data, error } = await admin
     .from("workspaces")
     .insert({
       name: result.data.name,
@@ -71,7 +75,7 @@ export async function createWorkspace(formData: FormData): Promise<ActionResult<
     return { success: false, error: error.message };
   }
 
-  const { error: membershipError } = await supabase
+  const { error: membershipError } = await admin
     .from("workspace_memberships")
     .upsert({
       workspace_id: data.id,

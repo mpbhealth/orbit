@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, ExternalLink, Play } from "lucide-react";
+import { HelpBeacon } from "@/components/learn/HelpBeacon";
 import { LessonMedia } from "@/components/learn/LessonMedia";
 import { canAccessLesson } from "@/lib/learn/catalog";
 import { tryHrefForLesson } from "@/lib/learn/path-map";
@@ -50,6 +51,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
           )}
           <p className="text-xs text-muted-foreground mt-1">{lesson.minutes} min · v{lesson.version}</p>
         </div>
+        <HelpBeacon lessonId={lesson.id} />
       </div>
 
       {!locked && (

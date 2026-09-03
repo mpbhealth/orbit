@@ -14,6 +14,7 @@ export const LESSONS: Lesson[] = [
     demo: "welcome",
     tourId: "welcome.station-dock",
     tryPath: "/station",
+    videoUrl: "/media/learn/start-welcome.webm",
     steps: [
       { title: "Three home bases", body: "Station is your morning briefing. Boards hold the shared work. My Work is only what is assigned to you." },
       { title: "Command OS stays with you", body: "The dock at the bottom, ⌘K search, and / commands work on every page so you never hunt for a menu." },
@@ -31,8 +32,9 @@ export const LESSONS: Lesson[] = [
     requiredRole: "all",
     demo: "workspace",
     tryPath: "/home",
+    videoUrl: "/media/learn/start-workspace.webm",
     steps: [
-      { title: "Create a workspace", body: "Use the switcher in the sidebar. New workspaces open Station onboarding so you pick a role before you land on an empty board." },
+      { title: "Create a workspace", body: "From Home, create your first workspace. New workspaces open Station onboarding so you pick a role before you land on an empty board." },
       { title: "Pick a role", body: "Concierge, Sales, Accounting, IT, Leadership, or Custom seeds your Station layout and starter galaxies." },
       { title: "Invite the team", body: "Workspace Settings → Members. People must already have an Orbit account. They get their own Station on first visit." },
     ],
@@ -49,6 +51,7 @@ export const LESSONS: Lesson[] = [
     demo: "station",
     tourId: "welcome.station-dock",
     tryPath: "/station",
+    videoUrl: "/media/learn/station-overview.webm",
     steps: [
       { title: "Mission briefing", body: "Counts for overdue, due today, approvals, and mentions. Expand a card to see the list." },
       { title: "Three live columns", body: "Alerts, Queues, and My Work sit side by side so you triage without leaving Station. Queue items may still be sample data until integrations are live." },
@@ -103,6 +106,7 @@ export const LESSONS: Lesson[] = [
     demo: "boards",
     tourId: "boards.table",
     tryPath: "/boards",
+    videoUrl: "/media/learn/boards-table.webm",
     steps: [
       { title: "Rows are items", body: "Each row is a piece of work. Click the open icon on a name to open the drawer. Edit cells inline." },
       { title: "Filter and sort", body: "Use the toolbar to filter, sort, and hide columns. Save the setup as a view." },

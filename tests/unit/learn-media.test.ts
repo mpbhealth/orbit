@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { getLesson } from "@/lib/learn/catalog";
 import { resolveLessonMedia } from "@/lib/learn/media";
 
 describe("resolveLessonMedia", () => {
@@ -42,5 +43,30 @@ describe("resolveLessonMedia", () => {
       kind: "embed",
       src: "https://player.mux.com/abc",
     });
+  });
+
+  it("accepts same-origin /media video files and rejects traversal", () => {
+    expect(resolveLessonMedia("/media/learn/start-welcome.webm")).toEqual({
+      kind: "file",
+      src: "/media/learn/start-welcome.webm",
+    });
+    expect(resolveLessonMedia("/media/learn/clips/boards-table.mp4")).toEqual({
+      kind: "file",
+      src: "/media/learn/clips/boards-table.mp4",
+    });
+    expect(resolveLessonMedia("/media/../secret.mp4")).toBeNull();
+    expect(resolveLessonMedia("/learn/start-welcome.webm")).toBeNull();
+    expect(resolveLessonMedia("media/learn/start-welcome.webm")).toBeNull();
+  });
+
+  it("resolves hosted clips on first-run lessons", () => {
+    for (const id of ["start.welcome", "start.workspace", "station.overview", "boards.table"]) {
+      const lesson = getLesson(id);
+      expect(lesson?.videoUrl).toMatch(/^\/media\/learn\/[\w-]+\.webm$/);
+      expect(resolveLessonMedia(lesson?.videoUrl)).toEqual({
+        kind: "file",
+        src: lesson?.videoUrl,
+      });
+    }
   });
 });

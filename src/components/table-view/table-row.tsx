@@ -188,6 +188,7 @@ export function TableRow({
                 size="icon"
                 className="h-7 w-7 shrink-0"
                 aria-label="Open item"
+                data-testid="open-item"
                 onClick={(event) => {
                   event.stopPropagation();
                   onItemClick(item.id);

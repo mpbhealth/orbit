@@ -44,6 +44,7 @@ export async function createItem(formData: FormData): Promise<ActionResult<{ id:
   }
 
   const { user, supabase } = access;
+  const admin = await createAdminClient();
 
   // Get the highest position in the group
   const { data: lastItem } = await supabase
@@ -57,7 +58,7 @@ export async function createItem(formData: FormData): Promise<ActionResult<{ id:
 
   const position = (lastItem?.position ?? -1) + 1;
 
-  const { data, error } = await supabase
+  const { data, error } = await admin
     .from("board_items")
     .insert({
       board_id: boardId,

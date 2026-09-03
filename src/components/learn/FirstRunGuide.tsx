@@ -51,10 +51,10 @@ export function FirstRunGuide() {
         }
       : !boardDone
         ? {
-            title: "Open a board",
-            body: "Boards hold the work. Open one, then use the open icon on a row.",
-            href: workspacePath(currentWorkspace.id, "boards"),
-            label: "Go to boards",
+          title: "Create or open a board",
+          body: "Boards hold the work. Create one if the list is empty, then use the open icon on a row.",
+          href: workspacePath(currentWorkspace.id, "boards"),
+          label: "Go to boards",
           }
         : {
             title: "Open a board row",

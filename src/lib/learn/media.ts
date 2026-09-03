@@ -37,13 +37,19 @@ function isDirectFile(url: URL): boolean {
   return host.endsWith("blob.vercel-storage.com") || host.endsWith("vercel-storage.com");
 }
 
+const SAME_ORIGIN_VIDEO = /^\/media\/(?:[\w-]+\/)*[\w-]+\.(mp4|webm|ogg|m4v)$/i;
+
 /**
  * Resolve an optional catalog `videoUrl` into a safe player source.
- * Returns null when empty or not an http(s) URL. Does not invent media.
+ * Accepts same-origin `/media/*.webm|mp4` files or http(s) URLs.
  */
 export function resolveLessonMedia(videoUrl?: string | null): LessonMediaSource | null {
   const raw = videoUrl?.trim();
   if (!raw) return null;
+
+  if (SAME_ORIGIN_VIDEO.test(raw)) {
+    return { kind: "file", src: raw };
+  }
 
   let parsed: URL;
   try {

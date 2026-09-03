@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { BookOpen, Lock, Search } from "lucide-react";
 import { GettingStartedCard } from "@/components/learn/GettingStartedCard";
+import { HelpBeacon } from "@/components/learn/HelpBeacon";
 import { canAccessLesson, getLessonsByTrack, searchLessons } from "@/lib/learn/catalog";
 import { ROLE_LEARNING_PATHS } from "@/lib/learn/role-paths";
 import type { Lesson } from "@/lib/learn/types";
@@ -84,16 +85,19 @@ export function LearnCatalog() {
   return (
     <div className="orbit-page max-w-5xl space-y-8">
       <header className="space-y-3">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10">
-            <BookOpen className="h-5 w-5 text-primary" />
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10">
+              <BookOpen className="h-5 w-5 text-primary" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-semibold tracking-tight">Learning Center</h1>
+              <p className="text-sm text-muted-foreground">
+                Tutorials, page tours, and a checklist — progress saves to your account.
+              </p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Learning Center</h1>
-            <p className="text-sm text-muted-foreground">
-              Tutorials, page tours, and a checklist — progress saves to your account.
-            </p>
-          </div>
+          <HelpBeacon />
         </div>
         <div className="relative max-w-md">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />

@@ -1,6 +1,6 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { ActionResult } from "./workspaces";
@@ -81,6 +81,7 @@ export async function createBoard(formData: FormData): Promise<ActionResult<{ id
     return { success: false, error: access.error };
   }
   const { supabase, user } = access;
+  const admin = await createAdminClient();
 
   if (folderId) {
     const { data: folder } = await supabase
@@ -95,7 +96,7 @@ export async function createBoard(formData: FormData): Promise<ActionResult<{ id
     }
   }
 
-  const { data, error } = await supabase
+  const { data, error } = await admin
     .from("boards")
     .insert({
       name,

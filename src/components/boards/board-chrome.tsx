@@ -2,6 +2,7 @@
 
 import { Suspense } from "react";
 import { Header } from "@/components/layout/header";
+import { ChecklistOnVisit } from "@/components/learn/ChecklistOnVisit";
 import { BoardViewProvider } from "./board-view-context";
 import { BoardViewToolbar } from "./board-view-toolbar";
 import type { BoardDisplay } from "@/lib/views/config";
@@ -53,6 +54,7 @@ function BoardChromeInner({
 
   return (
     <div className="flex flex-col h-full">
+      <ChecklistOnVisit itemId="board" />
       <Header
         breadcrumbs={breadcrumbs}
         boardId={boardId}

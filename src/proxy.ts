@@ -16,7 +16,7 @@ export const config = {
      * - sw.js, workbox files (service worker)
      * - manifest.json (PWA manifest)
      */
-    "/((?!_next/static|_next/image|favicon\\.ico|favicon\\.png|icons/|sw\\.js|workbox-.*\\.js|swe-worker-.*\\.js|manifest\\.json|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|favicon\\.ico|favicon\\.png|icons/|brand/|media/|sw\\.js|workbox-.*\\.js|swe-worker-.*\\.js|manifest\\.json|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|webm|mp4|ogg|m4v)$).*)",
   ],
 };
 

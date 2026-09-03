@@ -60,6 +60,7 @@ export async function updateSession(request: NextRequest) {
     /^\/favicon\.(ico|png)$/,
     /^\/icons\//,
     /^\/brand\//,
+    /^\/media\//,
   ];
   const isStaticFile = staticFilePatterns.some((pattern) =>
     pattern.test(request.nextUrl.pathname)
