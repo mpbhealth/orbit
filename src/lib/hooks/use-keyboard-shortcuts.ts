@@ -96,28 +96,28 @@ export const COMMON_SHORTCUTS = [
     group: "Items",
   },
   {
-    key: "E",
-    description: "Edit selected item",
+    key: "U",
+    description: "Open Inbox panel",
     group: "Items",
   },
   {
-    key: "Delete",
-    description: "Delete selected item",
+    key: "Q",
+    description: "Open Queues panel",
     group: "Items",
   },
   {
-    key: "Enter",
-    description: "Open item drawer",
-    group: "Items",
-  },
-  {
-    key: "ArrowUp",
-    description: "Navigate up",
+    key: "I",
+    description: "Go to Mentions / notifications",
     group: "Navigation",
   },
   {
-    key: "ArrowDown",
-    description: "Navigate down",
+    key: "M",
+    description: "Go to Messages",
+    group: "Navigation",
+  },
+  {
+    key: "A",
+    description: "Go to Automations",
     group: "Navigation",
   },
   {
@@ -139,6 +139,11 @@ export const COMMON_SHORTCUTS = [
     key: "G then H",
     description: "Open Learning Center",
     group: "Navigation",
+  },
+  {
+    key: "⌘ K then Explain",
+    description: "Explain this page (catalog copy)",
+    group: "Help",
   },
   {
     key: "G then Q",

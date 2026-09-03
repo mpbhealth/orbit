@@ -138,6 +138,38 @@ export async function updateWorkspace(
 }
 
 /**
+ * Owner/admin: mark this workspace as a practice space.
+ */
+export async function setWorkspaceTrainingMode(
+  workspaceId: string,
+  enabled: boolean
+): Promise<ActionResult> {
+  const access = await requireWorkspaceMember(workspaceId, { minRole: "admin" });
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
+
+  const { error } = await access.supabase.rpc("set_workspace_training_mode", {
+    p_workspace_id: workspaceId,
+    p_enabled: enabled,
+  });
+
+  if (error) {
+    return { success: false, error: error.message };
+  }
+
+  await auditServerAction("workspace.update", access.user.id, {
+    workspace_id: workspaceId,
+    entity_type: "workspace",
+    entity_id: workspaceId,
+    metadata: { training_mode: enabled },
+  });
+
+  revalidatePath("/", "layout");
+  return { success: true };
+}
+
+/**
  * Delete a workspace (owner only)
  */
 export async function deleteWorkspace(workspaceId: string): Promise<ActionResult> {

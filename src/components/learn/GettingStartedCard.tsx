@@ -7,6 +7,7 @@ import { tryHrefForLesson } from "@/lib/learn/path-map";
 import { useHelp } from "@/providers/help-provider";
 import { useWorkspace } from "@/providers/workspace-provider";
 import { Button } from "@/components/ui/button";
+import { workspacePath } from "@/lib/nav";
 import { cn } from "@/lib/utils/cn";
 
 export function GettingStartedCard({
@@ -33,7 +34,7 @@ export function GettingStartedCard({
         </div>
         {!isTourComplete("welcome.station-dock") && currentWorkspace && (
           <Button size="sm" variant="outline" asChild>
-            <Link href={`/workspaces/${currentWorkspace.id}/station?tour=welcome.station-dock`}>
+            <Link href={`${workspacePath(currentWorkspace.id, "station")}?tour=welcome.station-dock`}>
               Start tour
             </Link>
           </Button>

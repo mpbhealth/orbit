@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { Plus, ExternalLink, Eye, Edit2, Trash2, ToggleLeft, ToggleRight } from "lucide-react";
+import { Plus, ExternalLink } from "lucide-react";
 import { getBoardWithDetails } from "@/lib/db/boards";
 import { getBoardForms } from "@/lib/db/forms";
 import { getWorkspaceWithRole } from "@/lib/db/workspaces";
@@ -8,7 +8,9 @@ import { Header } from "@/components/layout/header";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { FormListActions } from "@/components/forms/form-list-actions";
 import { canEditItems } from "@/lib/utils/permissions";
+import { boardFormNewPath, boardPath, publicFormPath, workspacePath } from "@/lib/nav";
 
 interface FormsPageProps {
   params: Promise<{ workspaceId: string; boardId: string }>;
@@ -34,8 +36,8 @@ export default async function FormsPage(props: FormsPageProps) {
     <div className="flex flex-col h-full">
       <Header
         breadcrumbs={[
-          { label: workspace.name, href: `/workspaces/${workspaceId}/boards` },
-          { label: board.name, href: `/workspaces/${workspaceId}/boards/${boardId}` },
+          { label: workspace.name, href: workspacePath(workspaceId, "boards") },
+          { label: board.name, href: boardPath(workspaceId, boardId) },
           { label: "Forms" },
         ]}
       />
@@ -51,7 +53,7 @@ export default async function FormsPage(props: FormsPageProps) {
               </p>
             </div>
             {canEdit && (
-              <Link href={`/workspaces/${workspaceId}/boards/${boardId}/forms/new`}>
+              <Link href={boardFormNewPath(workspaceId, boardId)}>
                 <Button>
                   <Plus className="h-4 w-4 mr-2" />
                   Create Form
@@ -73,18 +75,13 @@ export default async function FormsPage(props: FormsPageProps) {
                       </Badge>
                     </div>
                     {canEdit && (
-                      <div className="flex items-center gap-1">
-                        <Link href={`/forms/${form.slug}`} target="_blank">
-                          <Button variant="ghost" size="icon" className="h-8 w-8">
-                            <Eye className="h-4 w-4" />
-                          </Button>
-                        </Link>
-                        <Link href={`/workspaces/${workspaceId}/boards/${boardId}/forms/${form.id}/edit`}>
-                          <Button variant="ghost" size="icon" className="h-8 w-8">
-                            <Edit2 className="h-4 w-4" />
-                          </Button>
-                        </Link>
-                      </div>
+                      <FormListActions
+                        workspaceId={workspaceId}
+                        boardId={boardId}
+                        formId={form.id}
+                        slug={form.slug}
+                        isEnabled={form.is_enabled}
+                      />
                     )}
                   </div>
                 </CardHeader>
@@ -94,7 +91,7 @@ export default async function FormsPage(props: FormsPageProps) {
                     <span>•</span>
                     <span className="flex items-center gap-1">
                       <ExternalLink className="h-3 w-3" />
-                      /forms/{form.slug}
+                      {publicFormPath(form.slug)}
                     </span>
                   </div>
                   {form.description && (
@@ -113,7 +110,7 @@ export default async function FormsPage(props: FormsPageProps) {
                     No forms created yet.
                   </p>
                   {canEdit && (
-                    <Link href={`/workspaces/${workspaceId}/boards/${boardId}/forms/new`}>
+                    <Link href={boardFormNewPath(workspaceId, boardId)}>
                       <Button>
                         <Plus className="h-4 w-4 mr-2" />
                         Create Your First Form

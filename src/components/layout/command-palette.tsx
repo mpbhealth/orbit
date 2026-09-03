@@ -31,13 +31,19 @@ import {
   BookOpen,
   Keyboard,
   GraduationCap,
+  MessageSquareText,
+  Trash2,
+  LayoutTemplate,
+  User,
 } from "lucide-react";
 import { canAccessLesson, searchLessons } from "@/lib/learn/catalog";
+import { requestExplainPage } from "@/lib/learn/media";
 import { useHelpOptional } from "@/providers/help-provider";
 import { useSupabaseClient, useUser } from "@/providers/supabase-provider";
 import { useTheme } from "next-themes";
 import { useWorkspace } from "@/providers/workspace-provider";
 import { searchQuicklinks, type Quicklink } from "@/lib/actions/quicklinks";
+import { APP, lessonPath, workspacePath } from "@/lib/nav";
 
 interface SearchResult {
   id: string;
@@ -291,7 +297,7 @@ export function CommandPalette() {
             {lessonResults.map((lesson) => (
               <CommandItem
                 key={lesson.id}
-                onSelect={() => handleSelect(`/learn/${lesson.id}`)}
+                onSelect={() => handleSelect(lessonPath(lesson.id))}
                 className="gap-2"
               >
                 <BookOpen className="h-4 w-4 text-muted-foreground" />
@@ -366,7 +372,7 @@ export function CommandPalette() {
                 <>
                   <CommandItem
                     onSelect={() =>
-                      handleSelect(`/workspaces/${currentWorkspace.id}/station`)
+                      handleSelect(workspacePath(currentWorkspace.id, "station"))
                     }
                     className="gap-2"
                   >
@@ -376,7 +382,7 @@ export function CommandPalette() {
                   </CommandItem>
                   <CommandItem
                     onSelect={() =>
-                      handleSelect(`/workspaces/${currentWorkspace.id}/quicklinks`)
+                      handleSelect(workspacePath(currentWorkspace.id, "quicklinks"))
                     }
                     className="gap-2"
                   >
@@ -386,7 +392,7 @@ export function CommandPalette() {
                   </CommandItem>
                   <CommandItem
                     onSelect={() =>
-                      handleSelect(`/workspaces/${currentWorkspace.id}/boards`)
+                      handleSelect(workspacePath(currentWorkspace.id, "boards"))
                     }
                     className="gap-2"
                   >
@@ -396,7 +402,7 @@ export function CommandPalette() {
                   </CommandItem>
                   <CommandItem
                     onSelect={() =>
-                      handleSelect(`/workspaces/${currentWorkspace.id}/dashboard`)
+                      handleSelect(workspacePath(currentWorkspace.id, "dashboard"))
                     }
                     className="gap-2"
                   >
@@ -406,7 +412,7 @@ export function CommandPalette() {
                   </CommandItem>
                   <CommandItem
                     onSelect={() =>
-                      handleSelect(`/workspaces/${currentWorkspace.id}/automations`)
+                      handleSelect(workspacePath(currentWorkspace.id, "automations"))
                     }
                     className="gap-2"
                   >
@@ -416,7 +422,52 @@ export function CommandPalette() {
                   </CommandItem>
                   <CommandItem
                     onSelect={() =>
-                      handleSelect(`/workspaces/${currentWorkspace.id}/settings`)
+                      handleSelect(workspacePath(currentWorkspace.id, "calendar"))
+                    }
+                    className="gap-2"
+                  >
+                    <Clock className="h-4 w-4" />
+                    <span>Go to Calendar</span>
+                  </CommandItem>
+                  <CommandItem
+                    onSelect={() =>
+                      handleSelect(workspacePath(currentWorkspace.id, "messages"))
+                    }
+                    className="gap-2"
+                  >
+                    <MessageSquareText className="h-4 w-4" />
+                    <span>Go to Messages</span>
+                  </CommandItem>
+                  <CommandItem
+                    onSelect={() =>
+                      handleSelect(workspacePath(currentWorkspace.id, "recycle-bin"))
+                    }
+                    className="gap-2"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    <span>Go to Recycle Bin</span>
+                  </CommandItem>
+                  <CommandItem
+                    onSelect={() =>
+                      handleSelect(workspacePath(currentWorkspace.id, "templates"))
+                    }
+                    className="gap-2"
+                  >
+                    <LayoutTemplate className="h-4 w-4" />
+                    <span>Go to Templates</span>
+                  </CommandItem>
+                  <CommandItem
+                    onSelect={() =>
+                      handleSelect(workspacePath(currentWorkspace.id, "webhooks"))
+                    }
+                    className="gap-2"
+                  >
+                    <ExternalLink className="h-4 w-4" />
+                    <span>Go to Webhooks</span>
+                  </CommandItem>
+                  <CommandItem
+                    onSelect={() =>
+                      handleSelect(workspacePath(currentWorkspace.id, "settings"))
                     }
                     className="gap-2"
                   >
@@ -426,7 +477,14 @@ export function CommandPalette() {
                 </>
               )}
               <CommandItem
-                onSelect={() => handleSelect("/my-work")}
+                onSelect={() => handleSelect(APP.notifications)}
+                className="gap-2"
+              >
+                <Clock className="h-4 w-4" />
+                <span>Go to Notifications</span>
+              </CommandItem>
+              <CommandItem
+                onSelect={() => handleSelect(APP.myWork)}
                 className="gap-2"
               >
                 <Briefcase className="h-4 w-4" />
@@ -434,19 +492,36 @@ export function CommandPalette() {
                 <CommandShortcut>G W</CommandShortcut>
               </CommandItem>
               <CommandItem
-                onSelect={() => handleSelect("/learn")}
+                onSelect={() => handleSelect(APP.learn)}
                 className="gap-2"
               >
                 <BookOpen className="h-4 w-4" />
                 <span>Go to Learning Center</span>
                 <CommandShortcut>G H</CommandShortcut>
               </CommandItem>
+              <CommandItem
+                onSelect={() => handleSelect(APP.profile)}
+                className="gap-2"
+              >
+                <User className="h-4 w-4" />
+                <span>Go to Profile</span>
+              </CommandItem>
             </CommandGroup>
 
             <CommandSeparator />
             <CommandGroup heading="Help & Learning">
               <CommandItem
-                onSelect={() => handleSelect("/learn")}
+                onSelect={() => {
+                  setOpen(false);
+                  requestExplainPage();
+                }}
+                className="gap-2"
+              >
+                <MessageSquareText className="h-4 w-4" />
+                <span>Explain this page</span>
+              </CommandItem>
+              <CommandItem
+                onSelect={() => handleSelect(APP.learn)}
                 className="gap-2"
               >
                 <GraduationCap className="h-4 w-4" />
@@ -457,7 +532,7 @@ export function CommandPalette() {
                   onSelect={() => {
                     setOpen(false);
                     help?.startTour("welcome.station-dock");
-                    handleSelect(`/workspaces/${currentWorkspace.id}/station?tour=welcome.station-dock`);
+                    handleSelect(`${workspacePath(currentWorkspace.id, "station")}?tour=welcome.station-dock`);
                   }}
                   className="gap-2"
                 >
@@ -483,7 +558,7 @@ export function CommandPalette() {
               {currentWorkspace && (
                 <CommandItem
                   onSelect={() =>
-                    handleSelect(`/workspaces/${currentWorkspace.id}/quicklinks`)
+                    handleSelect(workspacePath(currentWorkspace.id, "quicklinks"))
                   }
                   className="gap-2"
                 >

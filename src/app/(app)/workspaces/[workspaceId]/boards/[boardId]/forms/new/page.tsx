@@ -5,6 +5,7 @@ import { getWorkspaceWithRole } from "@/lib/db/workspaces";
 import { Header } from "@/components/layout/header";
 import { FormBuilder } from "@/components/forms/form-builder";
 import { canEditItems } from "@/lib/utils/permissions";
+import { boardFormsPath, boardPath, workspacePath } from "@/lib/nav";
 
 interface NewFormPageProps {
   params: Promise<{ workspaceId: string; boardId: string }>;
@@ -31,9 +32,9 @@ export default async function NewFormPage(props: NewFormPageProps) {
       <div className="flex flex-col h-full">
         <Header
           breadcrumbs={[
-            { label: workspace.name, href: `/workspaces/${workspaceId}/boards` },
-            { label: board.name, href: `/workspaces/${workspaceId}/boards/${boardId}` },
-            { label: "Forms", href: `/workspaces/${workspaceId}/boards/${boardId}/forms` },
+            { label: workspace.name, href: workspacePath(workspaceId, "boards") },
+            { label: board.name, href: boardPath(workspaceId, boardId) },
+            { label: "Forms", href: boardFormsPath(workspaceId, boardId) },
             { label: "New" },
           ]}
         />
@@ -50,9 +51,9 @@ export default async function NewFormPage(props: NewFormPageProps) {
     <div className="flex flex-col h-full">
       <Header
         breadcrumbs={[
-          { label: workspace.name, href: `/workspaces/${workspaceId}/boards` },
-          { label: board.name, href: `/workspaces/${workspaceId}/boards/${boardId}` },
-          { label: "Forms", href: `/workspaces/${workspaceId}/boards/${boardId}/forms` },
+          { label: workspace.name, href: workspacePath(workspaceId, "boards") },
+          { label: board.name, href: boardPath(workspaceId, boardId) },
+          { label: "Forms", href: boardFormsPath(workspaceId, boardId) },
           { label: "New Form" },
         ]}
       />
@@ -61,6 +62,7 @@ export default async function NewFormPage(props: NewFormPageProps) {
         <div className="max-w-4xl mx-auto">
           <h2 className="text-lg font-semibold mb-6">Create Public Form</h2>
           <FormBuilder
+            workspaceId={workspaceId}
             boardId={boardId}
             columns={board.columns}
             groups={board.groups}

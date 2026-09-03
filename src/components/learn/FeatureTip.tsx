@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { getTip } from "@/lib/learn/tips";
 import { useHelpOptional } from "@/providers/help-provider";
@@ -21,8 +21,13 @@ export function FeatureTip({
   const help = useHelpOptional();
   const tip = getTip(tipId);
   const [open, setOpen] = useState(true);
+  const [mounted, setMounted] = useState(false);
 
-  if (!help || !tip || help.isTipDismissed(tipId) || !open) {
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted || !help || !tip || help.isTipDismissed(tipId) || !open) {
     return <>{children}</>;
   }
 

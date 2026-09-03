@@ -2,7 +2,39 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient, getUser } from "@/lib/supabase/server";
+import { requireWorkspaceMember } from "@/lib/auth/tenant";
+import {
+  isHelpEventName,
+  isHelpSubjectId,
+  summarizeHelpEvents,
+  type HelpAnalyticsRow,
+  type HelpAnalyticsSummary,
+  type HelpEventName,
+} from "@/lib/learn/analytics";
 import { EMPTY_HELP_STATE, type ChecklistState, type UserHelpState } from "@/lib/learn/types";
+
+async function incrementHelpEvent(
+  workspaceId: string | undefined,
+  eventName: HelpEventName,
+  subjectId: string
+) {
+  if (!workspaceId || !isHelpEventName(eventName) || !isHelpSubjectId(subjectId)) {
+    return;
+  }
+
+  const access = await requireWorkspaceMember(workspaceId);
+  if (!access.ok) return;
+
+  const { error } = await access.supabase.rpc("increment_help_event", {
+    p_workspace_id: workspaceId,
+    p_event_name: eventName,
+    p_subject_id: subjectId,
+  });
+
+  if (error) {
+    console.error("Error incrementing help event:", error);
+  }
+}
 
 function asHelpState(row: Record<string, unknown> | null, userId: string): UserHelpState {
   if (!row) {
@@ -70,14 +102,19 @@ export async function getHelpState(): Promise<UserHelpState | null> {
   return readOrCreateState();
 }
 
-export async function completeLesson(lessonId: string, version = 1): Promise<UserHelpState | null> {
+export async function completeLesson(
+  lessonId: string,
+  version = 1,
+  workspaceId?: string
+): Promise<UserHelpState | null> {
   const state = await readOrCreateState();
   const user = await getUser();
   if (!state || !user) return null;
 
-  const lessons = state.completed_lessons.includes(lessonId)
-    ? state.completed_lessons
-    : [...state.completed_lessons, lessonId];
+  const firstComplete = !state.completed_lessons.includes(lessonId);
+  const lessons = firstComplete
+    ? [...state.completed_lessons, lessonId]
+    : state.completed_lessons;
   const versions = { ...state.completed_lesson_versions, [lessonId]: version };
 
   const supabase = await createClient();
@@ -96,18 +133,24 @@ export async function completeLesson(lessonId: string, version = 1): Promise<Use
     return state;
   }
 
+  if (firstComplete) {
+    await incrementHelpEvent(workspaceId, "lesson_complete", lessonId);
+  }
+
   revalidatePath("/learn");
   return asHelpState(data as Record<string, unknown>, user.id);
 }
 
-export async function completeTour(tourId: string): Promise<UserHelpState | null> {
+export async function completeTour(
+  tourId: string,
+  options?: { skipped?: boolean; workspaceId?: string }
+): Promise<UserHelpState | null> {
   const state = await readOrCreateState();
   const user = await getUser();
   if (!state || !user) return null;
 
-  const tours = state.completed_tours.includes(tourId)
-    ? state.completed_tours
-    : [...state.completed_tours, tourId];
+  const firstComplete = !state.completed_tours.includes(tourId);
+  const tours = firstComplete ? [...state.completed_tours, tourId] : state.completed_tours;
   const checklist = { ...state.checklist };
   if (tourId === "welcome.station-dock") {
     checklist.tour = true;
@@ -126,8 +169,47 @@ export async function completeTour(tourId: string): Promise<UserHelpState | null
     return state;
   }
 
+  if (firstComplete) {
+    await incrementHelpEvent(
+      options?.workspaceId,
+      options?.skipped ? "tour_skip" : "tour_complete",
+      tourId
+    );
+  }
+
   revalidatePath("/learn");
   return asHelpState(data as Record<string, unknown>, user.id);
+}
+
+export async function getHelpAnalytics(
+  workspaceId: string,
+  days = 14
+): Promise<HelpAnalyticsSummary | null> {
+  const access = await requireWorkspaceMember(workspaceId, { minRole: "admin" });
+  if (!access.ok) return null;
+
+  const since = new Date();
+  since.setUTCDate(since.getUTCDate() - Math.max(1, days));
+  const sinceDay = since.toISOString().slice(0, 10);
+
+  const { data, error } = await access.supabase
+    .from("help_event_counts")
+    .select("day, event_name, subject_id, count")
+    .eq("workspace_id", workspaceId)
+    .gte("day", sinceDay)
+    .order("day", { ascending: false });
+
+  if (error) {
+    console.error("Error reading help analytics:", error);
+    return summarizeHelpEvents([], days);
+  }
+
+  const rows = (data ?? []).filter(
+    (row): row is HelpAnalyticsRow =>
+      isHelpEventName(row.event_name) && typeof row.count === "number"
+  );
+
+  return summarizeHelpEvents(rows, days);
 }
 
 export async function dismissTip(tipId: string): Promise<UserHelpState | null> {

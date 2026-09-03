@@ -42,7 +42,7 @@ export default function WorkspaceError({
             <RefreshCw className="h-4 w-4" />
             Retry
           </Button>
-          <Button variant="outline" onClick={() => router.push("/")} className="gap-2">
+          <Button variant="outline" onClick={() => router.push("/home")} className="gap-2">
             <ArrowLeft className="h-4 w-4" />
             Go Back
           </Button>

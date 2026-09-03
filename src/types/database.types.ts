@@ -75,24 +75,51 @@ export interface Database {
         };
         Relationships: [];
       };
+      help_event_counts: {
+        Row: {
+          workspace_id: string;
+          day: string;
+          event_name: "lesson_complete" | "tour_complete" | "tour_skip";
+          subject_id: string;
+          count: number;
+        };
+        Insert: {
+          workspace_id: string;
+          day?: string;
+          event_name: "lesson_complete" | "tour_complete" | "tour_skip";
+          subject_id: string;
+          count?: number;
+        };
+        Update: {
+          workspace_id?: string;
+          day?: string;
+          event_name?: "lesson_complete" | "tour_complete" | "tour_skip";
+          subject_id?: string;
+          count?: number;
+        };
+        Relationships: [];
+      };
       workspaces: {
         Row: {
           id: string;
           name: string;
           created_by: string;
           created_at: string;
+          training_mode: boolean;
         };
         Insert: {
           id?: string;
           name: string;
           created_by: string;
           created_at?: string;
+          training_mode?: boolean;
         };
         Update: {
           id?: string;
           name?: string;
           created_by?: string;
           created_at?: string;
+          training_mode?: boolean;
         };
         Relationships: [];
       };
@@ -1685,6 +1712,21 @@ export interface Database {
         Args: {
           ws_id: string;
           uid: string;
+        };
+        Returns: boolean;
+      };
+      increment_help_event: {
+        Args: {
+          p_workspace_id: string;
+          p_event_name: string;
+          p_subject_id: string;
+        };
+        Returns: undefined;
+      };
+      set_workspace_training_mode: {
+        Args: {
+          p_workspace_id: string;
+          p_enabled: boolean;
         };
         Returns: boolean;
       };

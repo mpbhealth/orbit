@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { LayoutTemplate, MoreVertical, Trash2, Pencil, Copy } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { LayoutTemplate, MoreVertical, Pencil, Trash2, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -12,9 +13,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
-import { deleteTemplateAction } from "@/lib/actions/templates";
+import { createTemplateAction, deleteTemplateAction } from "@/lib/actions/templates";
+import { toast } from "@/lib/hooks/use-toast";
 import { parseTemplateJson } from "@/lib/utils/templates";
 import { formatDate } from "@/lib/utils/dates";
+import { workspacePath } from "@/lib/nav";
 import type { BoardTemplate } from "@/types/database.types";
 
 interface TemplateCardProps {
@@ -30,9 +33,31 @@ export function TemplateCard({
   onUse,
   onDeleted,
 }: TemplateCardProps) {
+  const router = useRouter();
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isDuplicating, setIsDuplicating] = useState(false);
   
   const templateJson = parseTemplateJson(template.template_json);
+
+  const handleDuplicate = async () => {
+    setIsDuplicating(true);
+    const result = await createTemplateAction(
+      template.workspace_id,
+      `${template.name} copy`,
+      template.description ?? undefined,
+      templateJson
+    );
+    setIsDuplicating(false);
+    if (!result.success) {
+      toast({
+        title: "Could not duplicate template",
+        description: result.error,
+        variant: "destructive",
+      });
+      return;
+    }
+    onDeleted();
+  };
 
   const handleDelete = async () => {
     const confirmed = window.confirm(
@@ -75,11 +100,20 @@ export function TemplateCard({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() =>
+                    router.push(
+                      workspacePath(template.workspace_id, `templates/${template.id}/edit`)
+                    )
+                  }
+                >
                   <Pencil className="h-4 w-4 mr-2" />
                   Edit
                 </DropdownMenuItem>
-                <DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => void handleDuplicate()}
+                  disabled={isDuplicating}
+                >
                   <Copy className="h-4 w-4 mr-2" />
                   Duplicate
                 </DropdownMenuItem>

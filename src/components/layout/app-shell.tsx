@@ -1,6 +1,7 @@
 "use client";
 
 import { ReactNode } from "react";
+import { TrainingModeBanner } from "@/components/learn/TrainingModeBanner";
 import { cn } from "@/lib/utils/cn";
 
 interface AppShellProps {
@@ -15,12 +16,13 @@ export function AppShell({ children }: AppShellProps) {
   return (
     <div
       className={cn(
-        "flex h-screen overflow-hidden bg-background",
+        "flex h-screen flex-col overflow-hidden bg-background",
         // Safe area insets for notch devices
         "safe-area-inset"
       )}
     >
-      {children}
+      <TrainingModeBanner />
+      <div className="flex min-h-0 flex-1 overflow-hidden">{children}</div>
     </div>
   );
 }

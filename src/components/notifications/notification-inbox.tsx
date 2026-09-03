@@ -27,6 +27,7 @@ import { useParams } from "next/navigation";
 import type { Notification } from "@/types/database.types";
 import type { Broadcast, BroadcastPriority } from "@/types/station.types";
 import { formatDistanceToNow, differenceInHours } from "date-fns";
+import { boardPath, workspacePath } from "@/lib/nav";
 
 const priorityConfig: Record<
   BroadcastPriority,
@@ -181,7 +182,7 @@ export function NotificationInbox() {
   const getNotificationLink = (notification: Notification): string | null => {
     const payload = notification.payload as Record<string, unknown>;
     if (payload.boardId && payload.itemId) {
-      return `/workspaces/${notification.workspace_id}/boards/${payload.boardId}`;
+      return boardPath(notification.workspace_id, String(payload.boardId));
     }
     return null;
   };
@@ -417,7 +418,7 @@ export function NotificationInbox() {
                 </div>
                 {workspaceId && (
                   <div className="p-3 border-t">
-                    <Link href={`/workspaces/${workspaceId}/announcements`}>
+                    <Link href={workspacePath(String(workspaceId), "announcements")}>
                       <Button variant="ghost" className="w-full justify-between">
                         View all announcements
                         <ChevronRight className="h-4 w-4" />

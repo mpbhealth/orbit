@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Copy, Lock, MoreHorizontal, Settings, Trash2 } from "lucide-react";
+import { Copy, LayoutTemplate, Lock, MoreHorizontal, Settings, Trash2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,6 +19,8 @@ import { useToast } from "@/lib/hooks/use-toast";
 import { visibilityLabel } from "@/lib/boards/appearance";
 import { BoardGlyph } from "./board-appearance-fields";
 import { BoardSettingsDialog } from "./board-settings-dialog";
+import { SaveAsTemplateDialog } from "@/components/templates/save-as-template-dialog";
+import { boardPath } from "@/lib/nav";
 import type { Board, BoardFolder } from "@/types/database.types";
 
 interface BoardCardProps {
@@ -32,6 +34,7 @@ export function BoardCard({ board, workspaceId, folders, canManage }: BoardCardP
   const router = useRouter();
   const { toast } = useToast();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [templateOpen, setTemplateOpen] = useState(false);
   const [pending, setPending] = useState(false);
 
   const handleDelete = async () => {
@@ -56,13 +59,13 @@ export function BoardCard({ board, workspaceId, folders, canManage }: BoardCardP
       return;
     }
     toast({ title: "Board duplicated" });
-    router.push(`/workspaces/${workspaceId}/boards/${result.data.id}`);
+    router.push(boardPath(workspaceId, result.data.id));
   };
 
   return (
     <>
       <div className="relative">
-        <Link href={`/workspaces/${workspaceId}/boards/${board.id}`}>
+        <Link href={boardPath(workspaceId, board.id)}>
           <Card className="group cursor-pointer transition-all hover:shadow-md hover:border-primary/50">
             <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2 pr-12">
               <div className="flex items-center gap-3 min-w-0">
@@ -119,6 +122,10 @@ export function BoardCard({ board, workspaceId, folders, canManage }: BoardCardP
                   <Copy className="mr-2 h-4 w-4" />
                   Duplicate
                 </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setTemplateOpen(true)}>
+                  <LayoutTemplate className="mr-2 h-4 w-4" />
+                  Save as template
+                </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem className="text-destructive" onSelect={handleDelete}>
                   <Trash2 className="mr-2 h-4 w-4" />
@@ -135,6 +142,13 @@ export function BoardCard({ board, workspaceId, folders, canManage }: BoardCardP
         open={settingsOpen}
         onOpenChange={setSettingsOpen}
         onSaved={() => router.refresh()}
+      />
+      <SaveAsTemplateDialog
+        open={templateOpen}
+        onOpenChange={setTemplateOpen}
+        workspaceId={workspaceId}
+        boardId={board.id}
+        boardName={board.name}
       />
     </>
   );

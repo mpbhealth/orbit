@@ -34,6 +34,11 @@ export function PageTour() {
   const [step, setStep] = useState(0);
   const [rect, setRect] = useState<Rect | null>(null);
   const [returnFocus, setReturnFocus] = useState<HTMLElement | null>(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const current = tour?.steps[step];
 
@@ -65,7 +70,7 @@ export function PageTour() {
   const close = useCallback(
     async (completed: boolean) => {
       if (tour && help) {
-        await help.completeTour(tour.id);
+        await help.completeTour(tour.id, { skipped: !completed });
       } else {
         help?.clearStartTour();
       }
@@ -114,7 +119,7 @@ export function PageTour() {
     return { top, left };
   }, [rect]);
 
-  if (!help || !tour || !current) return null;
+  if (!mounted || !help || !tour || !current) return null;
 
   return (
     <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label={current.title}>

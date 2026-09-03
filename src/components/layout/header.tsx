@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils/cn";
 import { useMobile } from "@/providers/mobile-provider";
 import { FeatureTip } from "@/components/learn/FeatureTip";
 import { HelpBeacon } from "@/components/learn/HelpBeacon";
+import { APP } from "@/lib/nav";
 
 interface HeaderProps {
   title?: string;
@@ -93,7 +94,7 @@ export function Header({ title, breadcrumbs, boardId, workspaceId }: HeaderProps
 
         {/* Mobile logo (shown when no breadcrumbs) */}
         {isMobile && !breadcrumbs && !title && (
-          <Link href="/home" className="lg:hidden" aria-label="ARYX Orbit home">
+          <Link href={APP.home} className="lg:hidden" aria-label="ARYX Orbit home">
             <AryxLogo size="sm" />
           </Link>
         )}

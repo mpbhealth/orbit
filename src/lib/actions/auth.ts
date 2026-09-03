@@ -201,8 +201,26 @@ export async function updateProfile(formData: FormData): Promise<AuthResult> {
     };
   }
 
-  const fullName = formData.get("fullName") as string;
-  const avatarUrl = formData.get("avatarUrl") as string | null;
+  const parsed = z
+    .object({
+      fullName: z.string().min(2, "Name must be at least 2 characters").max(120),
+      avatarUrl: z
+        .string()
+        .url("Enter a valid image URL")
+        .optional()
+        .or(z.literal("")),
+    })
+    .safeParse({
+      fullName: formData.get("fullName"),
+      avatarUrl: formData.get("avatarUrl") ?? "",
+    });
+
+  if (!parsed.success) {
+    return { success: false, error: parsed.error.errors[0].message };
+  }
+
+  const fullName = parsed.data.fullName.trim();
+  const avatarUrl = parsed.data.avatarUrl?.trim() || null;
 
   const { error } = await supabase
     .from("profiles")
@@ -216,6 +234,20 @@ export async function updateProfile(formData: FormData): Promise<AuthResult> {
     return {
       success: false,
       error: error.message,
+    };
+  }
+
+  const { error: metaError } = await supabase.auth.updateUser({
+    data: {
+      full_name: fullName,
+      avatar_url: avatarUrl,
+    },
+  });
+
+  if (metaError) {
+    return {
+      success: false,
+      error: metaError.message,
     };
   }
 

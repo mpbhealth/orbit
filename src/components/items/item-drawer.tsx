@@ -17,6 +17,7 @@ import { AssigneePicker } from "./assignee-picker";
 import { SubitemList } from "./subitem-list";
 import { DependencyPicker } from "./dependency-picker";
 import { TimeTracker } from "./time-tracker";
+import { ChecklistOnVisit } from "@/components/learn/ChecklistOnVisit";
 import { updateItem } from "@/lib/actions/items";
 import { formatDate, isOverdue, isDueSoon } from "@/lib/utils/dates";
 import { cn } from "@/lib/utils/cn";
@@ -141,6 +142,7 @@ export function ItemDrawer({
       data-tour="item-drawer"
       className="fixed inset-y-0 right-0 w-full max-w-lg bg-background border-l shadow-xl z-50 flex flex-col animate-slide-in-right"
     >
+      <ChecklistOnVisit itemId="item" />
       {/* Header */}
       <div className="flex items-start justify-between p-4 border-b">
         <div className="flex-1 pr-4">

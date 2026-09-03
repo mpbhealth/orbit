@@ -23,7 +23,8 @@ export async function getUserWorkspaces(): Promise<WorkspaceWithRole[]> {
         id,
         name,
         created_by,
-        created_at
+        created_at,
+        training_mode
       )
     `)
     .eq("user_id", user.id)
@@ -113,7 +114,8 @@ export async function getWorkspaceWithRole(
         id,
         name,
         created_by,
-        created_at
+        created_at,
+        training_mode
       )
     `)
     .eq("workspace_id", workspaceId)

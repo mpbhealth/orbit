@@ -13,6 +13,9 @@ import { MissionBriefing } from "./MissionBriefing";
 import { LiveConsoleStrip } from "./LiveConsoleStrip";
 import { GalaxyQuicklinks } from "./GalaxyQuicklinks";
 import { StationZoneHeader } from "./StationZoneHeader";
+import { QueueWidget } from "./widgets/QueueWidget";
+import { TeamWorkloadWidget } from "./widgets/TeamWorkloadWidget";
+import { IntegrationSignalsWidget } from "./widgets/IntegrationSignalsWidget";
 import { 
   UserStation, 
   MissionBriefingData, 
@@ -33,6 +36,7 @@ import {
 
 interface StarshipStationProps {
   station: UserStation;
+  workspaceId: string;
   briefingData: MissionBriefingData | null;
   galaxies: QuicklinkGalaxy[];
   onRefreshBriefing?: () => void;
@@ -43,6 +47,7 @@ interface StarshipStationProps {
 
 export function StarshipStation({
   station,
+  workspaceId,
   briefingData,
   galaxies,
   onRefreshBriefing,
@@ -260,9 +265,9 @@ export function StarshipStation({
                     animate={{ opacity: 1, height: "auto" }}
                     exit={{ opacity: 0, height: 0 }}
                   >
-                    <LiveConsoleStrip 
-                      type="alerts" 
-                      stationId={station.id}
+                    <LiveConsoleStrip
+                      type="alerts"
+                      workspaceId={workspaceId}
                     />
                   </motion.div>
                 )}
@@ -290,10 +295,7 @@ export function StarshipStation({
                     animate={{ opacity: 1, height: "auto" }}
                     exit={{ opacity: 0, height: 0 }}
                   >
-                    <LiveConsoleStrip 
-                      type="queues" 
-                      stationId={station.id}
-                    />
+                    <QueueWidget workspaceId={workspaceId} />
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -321,14 +323,19 @@ export function StarshipStation({
                     animate={{ opacity: 1, height: "auto" }}
                     exit={{ opacity: 0, height: 0 }}
                   >
-                    <LiveConsoleStrip 
-                      type="myWork" 
-                      stationId={station.id}
+                    <LiveConsoleStrip
+                      type="myWork"
+                      workspaceId={workspaceId}
                     />
                   </motion.div>
                 )}
               </AnimatePresence>
             </motion.section>
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <TeamWorkloadWidget workspaceId={workspaceId} />
+            <IntegrationSignalsWidget workspaceId={workspaceId} />
           </div>
 
           {/* ZONE: Galaxy Quicklinks */}

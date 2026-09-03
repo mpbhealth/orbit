@@ -99,12 +99,11 @@ export function QueuesPanel({ workspaceId, onClose }: QueuesPanelProps) {
     return signals
       .filter(s => (s.value ?? 0) > 0)
       .map(signal => {
-        // Calculate mock SLA time (in real impl, would come from signal data)
-        const slaMinutes = signal.severity === "critical" 
-          ? Math.floor(Math.random() * 30) 
-          : signal.severity === "warning" 
-            ? Math.floor(Math.random() * 60) + 30
-            : undefined;
+        const dueDate =
+          typeof signal.payload?.due_date === "string" ? signal.payload.due_date : null;
+        const slaMinutes = dueDate
+          ? Math.round((new Date(dueDate).getTime() - Date.now()) / 60000)
+          : undefined;
 
         return {
           id: signal.id,
@@ -114,7 +113,7 @@ export function QueuesPanel({ workspaceId, onClose }: QueuesPanelProps) {
           value: signal.value ?? 0,
           severity: signal.severity || "info",
           slaMinutesRemaining: slaMinutes,
-          slaDeadline: slaMinutes ? new Date(Date.now() + slaMinutes * 60 * 1000) : undefined,
+          slaDeadline: dueDate ? new Date(dueDate) : undefined,
           href: signal.href || undefined,
           icon: getSignalIcon(signal.signal_key),
           color: getSeverityColor(signal.severity),

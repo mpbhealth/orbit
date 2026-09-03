@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { useWorkspace } from "@/providers/workspace-provider";
-import { useUser } from "@/providers/supabase-provider";
+import { useSupabaseClient, useUser } from "@/providers/supabase-provider";
 import { useIsMobile } from "@/providers/mobile-provider";
 import {
   Tooltip,
@@ -42,6 +42,7 @@ import { QuicklinksPanel } from "./QuicklinksPanel";
 import { QueuesPanel } from "./QueuesPanel";
 import { UniversalInbox } from "./UniversalInbox";
 import { FeatureTip } from "@/components/learn/FeatureTip";
+import { APP, workspacePath } from "@/lib/nav";
 
 export interface DockAction {
   id: string;
@@ -76,6 +77,7 @@ export function CommandDock() {
   const pathname = usePathname();
   const { currentWorkspace } = useWorkspace();
   const { user } = useUser();
+  const supabase = useSupabaseClient();
   const isMobile = useIsMobile();
   
   const [activePanel, setActivePanel] = useState<string | null>(null);
@@ -147,25 +149,55 @@ export function CommandDock() {
         return;
       }
 
+      if (e.key === "u" && !isInputElement(e.target as Element)) {
+        e.preventDefault();
+        handleDockAction("universal-inbox");
+        return;
+      }
+
+      if (e.key === "q" && !isInputElement(e.target as Element)) {
+        e.preventDefault();
+        handleDockAction("queues");
+        return;
+      }
+
+      if (e.key === "m" && !isInputElement(e.target as Element)) {
+        e.preventDefault();
+        handleDockAction("message");
+        return;
+      }
+
+      if (e.key === "i" && !isInputElement(e.target as Element)) {
+        e.preventDefault();
+        handleDockAction("inbox");
+        return;
+      }
+
+      if (e.key === "a" && !isInputElement(e.target as Element)) {
+        e.preventDefault();
+        handleDockAction("automations");
+        return;
+      }
+
       // G shortcuts (go to)
       if (e.key === "g" && !isInputElement(e.target as Element)) {
         e.preventDefault();
         const handleSecondKey = (e2: KeyboardEvent) => {
           document.removeEventListener("keydown", handleSecondKey);
           if (e2.key === "s" && currentWorkspace) {
-            router.push(`/workspaces/${currentWorkspace.id}/station`);
+            router.push(workspacePath(currentWorkspace.id, "station"));
           } else if (e2.key === "q" && currentWorkspace) {
-            router.push(`/workspaces/${currentWorkspace.id}/quicklinks`);
+            router.push(workspacePath(currentWorkspace.id, "quicklinks"));
           } else if (e2.key === "b" && currentWorkspace) {
-            router.push(`/workspaces/${currentWorkspace.id}/boards`);
+            router.push(workspacePath(currentWorkspace.id, "boards"));
           } else if (e2.key === "w") {
-            router.push("/my-work");
+            router.push(APP.myWork);
           } else if (e2.key === "h") {
-            router.push("/learn");
+            router.push(APP.learn);
           } else if (e2.key === "d" && currentWorkspace) {
-            router.push(`/workspaces/${currentWorkspace.id}/dashboard`);
+            router.push(workspacePath(currentWorkspace.id, "dashboard"));
           } else if (e2.key === "a" && currentWorkspace) {
-            router.push(`/workspaces/${currentWorkspace.id}/automations`);
+            router.push(workspacePath(currentWorkspace.id, "automations"));
           }
         };
         document.addEventListener("keydown", handleSecondKey, { once: true });
@@ -202,7 +234,7 @@ export function CommandDock() {
     switch (actionId) {
       case "station":
         if (currentWorkspace) {
-          router.push(`/workspaces/${currentWorkspace.id}/station`);
+          router.push(workspacePath(currentWorkspace.id, "station"));
         }
         break;
       case "quick-add":
@@ -219,24 +251,27 @@ export function CommandDock() {
         break;
       case "message":
         if (currentWorkspace) {
-          router.push(`/workspaces/${currentWorkspace.id}/messages`);
+          router.push(workspacePath(currentWorkspace.id, "messages"));
         }
         break;
       case "inbox":
-        router.push("/notifications");
+        router.push(APP.notifications);
         break;
       case "my-work":
-        router.push("/my-work");
+        router.push(APP.myWork);
         break;
       case "boards":
         if (currentWorkspace) {
-          router.push(`/workspaces/${currentWorkspace.id}/boards`);
+          router.push(workspacePath(currentWorkspace.id, "boards"));
         }
         break;
       case "automations":
         if (currentWorkspace) {
-          router.push(`/workspaces/${currentWorkspace.id}/automations`);
+          router.push(workspacePath(currentWorkspace.id, "automations"));
         }
+        break;
+      case "timer":
+        setActivePanel(activePanel === "focus" ? null : "focus");
         break;
       case "ai-copilot":
         setActivePanel(activePanel === "ai-copilot" ? null : "ai-copilot");
@@ -248,15 +283,20 @@ export function CommandDock() {
         setActivePanel(activePanel === "focus" ? null : "focus");
         break;
       case "learn":
-        router.push("/learn");
+        router.push(APP.learn);
         break;
     }
   }, [activePanel, currentWorkspace, router]);
 
-  // Update mention count from notifications (mock for now)
   useEffect(() => {
-    setMentionCount(3);
-  }, []);
+    if (!user) return;
+    void supabase
+      .from("notifications")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .is("read_at", null)
+      .then(({ count }) => setMentionCount(count ?? 0));
+  }, [user, supabase]);
 
   // Add badge to inbox action
   useEffect(() => {

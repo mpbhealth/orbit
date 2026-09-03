@@ -1,117 +1,98 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Plug, CheckCircle, AlertTriangle, XCircle, RefreshCw } from "lucide-react";
+import { AlertTriangle, CheckCircle, Loader2, Plug, RefreshCw, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
+import { getIntegrations, type OrbitIntegration } from "@/lib/actions/orbit-connect";
 
 interface IntegrationSignalsWidgetProps {
   workspaceId: string;
   config?: Record<string, unknown>;
 }
 
-/**
- * Integration Signals Widget - Placeholder for MPB system health monitoring
- * Will be connected to real integration status when connectors are implemented
- */
-export function IntegrationSignalsWidget({ }: IntegrationSignalsWidgetProps) {
-  // Placeholder integration status
-  const integrations = [
-    { id: "orbit", name: "Orbit Core", status: "connected" as const },
-    { id: "supabase", name: "Supabase", status: "connected" as const },
-    { id: "mpb_systems", name: "MPB Systems", status: "pending" as const },
-  ];
+export function IntegrationSignalsWidget({ workspaceId }: IntegrationSignalsWidgetProps) {
+  const [integrations, setIntegrations] = useState<OrbitIntegration[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case "connected":
-        return CheckCircle;
-      case "warning":
-        return AlertTriangle;
-      case "error":
-        return XCircle;
-      default:
-        return RefreshCw;
-    }
-  };
+  useEffect(() => {
+    let cancelled = false;
+    void getIntegrations(workspaceId).then((data) => {
+      if (!cancelled) {
+        setIntegrations(data);
+        setIsLoading(false);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [workspaceId]);
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "connected":
-        return "text-emerald-400 bg-emerald-500/10";
-      case "warning":
-        return "text-amber-400 bg-amber-500/10";
-      case "error":
-        return "text-rose-400 bg-rose-500/10";
-      default:
-        return "text-slate-400 bg-slate-500/10";
-    }
-  };
-
-  const getStatusLabel = (status: string) => {
-    switch (status) {
-      case "connected":
-        return "Connected";
-      case "warning":
-        return "Warning";
-      case "error":
-        return "Error";
-      default:
-        return "Pending";
-    }
-  };
+  if (isLoading) {
+    return (
+      <div className="orbit-panel flex min-h-[200px] items-center justify-center p-6">
+        <Loader2 className="h-5 w-5 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
-    <div className="h-full flex flex-col">
-      {/* Header */}
-      <div className="flex items-center gap-2 mb-4">
-        <div className="w-8 h-8 rounded-lg bg-violet-500/10 flex items-center justify-center">
-          <Plug className="w-4 h-4 text-violet-400" />
+    <div className="orbit-panel p-4">
+      <div className="mb-4 flex items-center gap-2">
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-500/10">
+          <Plug className="h-4 w-4 text-violet-400" />
         </div>
         <div>
-          <h4 className="text-sm font-medium text-white">System Status</h4>
-          <p className="text-xs text-slate-500">Integration health</p>
+          <h4 className="text-sm font-medium">Integrations</h4>
+          <p className="text-xs text-muted-foreground">Last sync status</p>
         </div>
       </div>
 
-      {/* Integration List */}
-      <div className="space-y-2 flex-1">
-        {integrations.map((integration, index) => {
-          const Icon = getStatusIcon(integration.status);
-          const colorClass = getStatusColor(integration.status);
-
-          return (
-            <motion.div
-              key={integration.id}
-              initial={{ opacity: 0, x: -10 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: index * 0.1 }}
-              className={cn(
-                "flex items-center justify-between p-3 rounded-xl",
-                "bg-white/[0.02] border border-white/5"
-              )}
-            >
-              <div className="flex items-center gap-3">
-                <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center", colorClass)}>
-                  <Icon className="w-4 h-4" />
+      {integrations.length === 0 ? (
+        <p className="py-6 text-center text-sm text-muted-foreground">
+          No live integration signals. Connect an integration to see health here.
+        </p>
+      ) : (
+        <div className="space-y-2">
+          {integrations.map((integration, index) => {
+            const status = !integration.is_enabled
+              ? "disabled"
+              : integration.last_sync_status ?? "pending";
+            const Icon =
+              status === "success" ? CheckCircle : status === "error" ? XCircle : status === "disabled" ? AlertTriangle : RefreshCw;
+            const color =
+              status === "success"
+                ? "text-emerald-400 bg-emerald-500/10"
+                : status === "error"
+                  ? "text-rose-400 bg-rose-500/10"
+                  : "text-slate-400 bg-slate-500/10";
+            return (
+              <motion.div
+                key={integration.id}
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: index * 0.05 }}
+                className="flex items-center justify-between rounded-xl border border-border bg-muted/40 p-3"
+              >
+                <div className="flex items-center gap-3">
+                  <div className={cn("flex h-8 w-8 items-center justify-center rounded-lg", color)}>
+                    <Icon className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <p className="text-sm">{integration.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {integration.is_enabled ? "Enabled" : "Disabled"}
+                    </p>
+                  </div>
                 </div>
-                <span className="text-sm text-slate-200">{integration.name}</span>
-              </div>
-              <span className={cn("text-xs px-2 py-1 rounded-full", colorClass)}>
-                {getStatusLabel(integration.status)}
-              </span>
-            </motion.div>
-          );
-        })}
-      </div>
-
-      {/* Footer note */}
-      <p className="text-xs text-slate-500 text-center mt-4">
-        MPB system connectors coming soon
-      </p>
+                <span className={cn("rounded-full px-2 py-1 text-xs", color)}>
+                  {status}
+                </span>
+              </motion.div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
-
-
-
-

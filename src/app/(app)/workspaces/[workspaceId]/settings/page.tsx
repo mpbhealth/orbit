@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { getHelpAnalytics } from "@/lib/actions/help";
 import { getWorkspaceWithRole, getWorkspaceMemberships } from "@/lib/db/workspaces";
 import { Header } from "@/components/layout/header";
 import { SettingsClient } from "./settings-client";
@@ -21,6 +22,7 @@ export default async function SettingsPage(props: SettingsPageProps) {
 
   const memberships = await getWorkspaceMemberships(workspaceId);
   const canManage = canManageWorkspace(workspace.role);
+  const analytics = canManage ? await getHelpAnalytics(workspaceId) : null;
 
   return (
     <div className="flex flex-col h-full">
@@ -37,6 +39,7 @@ export default async function SettingsPage(props: SettingsPageProps) {
           workspace={workspace}
           memberships={memberships}
           canManage={canManage}
+          analytics={analytics}
         />
       </div>
     </div>

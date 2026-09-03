@@ -27,6 +27,7 @@ import {
 import { useSupabaseClient, useUser } from "@/providers/supabase-provider";
 import { useToast } from "@/lib/hooks/use-toast";
 import { generateSlug } from "@/lib/utils/slug";
+import { boardFormsPath, publicFormPath } from "@/lib/nav";
 import type { PublicForm, BoardColumn, BoardGroup, Profile } from "@/types/database.types";
 
 interface FormField {
@@ -40,6 +41,7 @@ interface FormField {
 }
 
 interface FormBuilderProps {
+  workspaceId?: string;
   boardId: string;
   columns: BoardColumn[];
   groups: BoardGroup[];
@@ -48,6 +50,7 @@ interface FormBuilderProps {
 }
 
 export function FormBuilder({
+  workspaceId,
   boardId,
   columns,
   groups,
@@ -152,6 +155,7 @@ export function FormBuilder({
         if (error) throw error;
 
         toast({ title: "Form updated successfully" });
+        router.refresh();
       } else {
         // Create new form
         const { error } = await supabase.from("public_forms").insert({
@@ -171,7 +175,11 @@ export function FormBuilder({
         if (error) throw error;
 
         toast({ title: "Form created successfully" });
-        router.back();
+        if (workspaceId) {
+          router.push(boardFormsPath(workspaceId, boardId));
+        } else {
+          router.back();
+        }
       }
     } catch (error: any) {
       toast({
@@ -185,7 +193,7 @@ export function FormBuilder({
   };
 
   const publicUrl = formData.slug
-    ? `${typeof window !== "undefined" ? window.location.origin : ""}/forms/${formData.slug}`
+    ? `${typeof window !== "undefined" ? window.location.origin : ""}${publicFormPath(formData.slug)}`
     : null;
 
   return (

@@ -1,92 +1,85 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Users, BarChart2 } from "lucide-react";
+import { Loader2, Users } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { getWorkspaceWorkload, type StationWorkloadRow } from "@/lib/actions/station";
 
 interface TeamWorkloadWidgetProps {
   workspaceId: string;
   config?: Record<string, unknown>;
 }
 
-/**
- * Team Workload Widget - Placeholder for team capacity visualization
- * Will be connected to real team data when available
- */
-export function TeamWorkloadWidget({ }: TeamWorkloadWidgetProps) {
-  // Placeholder team data
-  const teamMembers = [
-    { id: "1", name: "Team Member", tasks: 0, capacity: 10 },
-  ];
+export function TeamWorkloadWidget({ workspaceId }: TeamWorkloadWidgetProps) {
+  const [rows, setRows] = useState<StationWorkloadRow[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    void getWorkspaceWorkload(workspaceId).then((data) => {
+      if (!cancelled) {
+        setRows(data);
+        setIsLoading(false);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [workspaceId]);
+
+  if (isLoading) {
+    return (
+      <div className="orbit-panel flex min-h-[200px] items-center justify-center p-6">
+        <Loader2 className="h-5 w-5 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  const assigned = rows.filter((row) => row.itemCount > 0);
+  const maxItems = Math.max(...rows.map((row) => row.itemCount), 1);
 
   return (
-    <div className="h-full flex flex-col">
-      <div className="flex-1 flex flex-col items-center justify-center text-center py-8">
-        <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-rose-500/10 to-pink-500/10 flex items-center justify-center mb-4">
-          <Users className="w-8 h-8 text-rose-400" />
-        </div>
-        <p className="text-slate-300 font-medium mb-1">Team Workload</p>
-        <p className="text-sm text-slate-500 max-w-[200px]">
-          Visualize team capacity and task distribution across your workspace
-        </p>
-        <button
-          disabled
-          className={cn(
-            "mt-4 flex items-center gap-2 px-4 py-2 rounded-xl",
-            "bg-white/5 text-slate-500 border border-white/10",
-            "cursor-not-allowed opacity-50 text-sm"
-          )}
-        >
-          Coming Soon
-        </button>
+    <div className="orbit-panel p-4">
+      <div className="mb-4 flex items-center gap-2">
+        <Users className="h-4 w-4 text-rose-400" />
+        <h3 className="text-sm font-semibold">Team workload</h3>
       </div>
+      {assigned.length === 0 ? (
+        <p className="py-6 text-center text-sm text-muted-foreground">
+          No assigned work yet. Counts come from board item assignees.
+        </p>
+      ) : (
+        <div className="space-y-3">
+          {rows.map((row, index) => (
+            <div key={row.id} className="space-y-1">
+              <div className="flex items-center justify-between gap-2 text-sm">
+                <div className="flex min-w-0 items-center gap-2">
+                  <Avatar className="h-6 w-6">
+                    <AvatarImage src={row.avatarUrl || undefined} />
+                    <AvatarFallback className="text-[10px]">{row.name.slice(0, 2)}</AvatarFallback>
+                  </Avatar>
+                  <span className="truncate">{row.name}</span>
+                </div>
+                <span className={cn("text-xs", row.overdueCount > 0 ? "text-rose-400" : "text-muted-foreground")}>
+                  {row.itemCount} items
+                  {row.estimatedMinutes > 0 ? ` · ${row.estimatedMinutes}m` : ""}
+                  {row.overdueCount > 0 ? ` · ${row.overdueCount} overdue` : ""}
+                </span>
+              </div>
+              <div className="h-2 overflow-hidden rounded-full bg-muted">
+                <motion.div
+                  initial={{ width: 0 }}
+                  animate={{ width: `${Math.min((row.itemCount / maxItems) * 100, 100)}%` }}
+                  transition={{ delay: index * 0.05, duration: 0.4 }}
+                  className={cn("h-full rounded-full", row.overdueCount > 0 ? "bg-rose-500" : "bg-cyan-500")}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
-
-interface WorkloadBarProps {
-  name: string;
-  tasks: number;
-  capacity: number;
-  index: number;
-}
-
-function WorkloadBar({ name, tasks, capacity, index }: WorkloadBarProps) {
-  const percentage = Math.min((tasks / capacity) * 100, 100);
-  const isOverloaded = tasks > capacity;
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, x: -10 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ delay: index * 0.1 }}
-      className="space-y-1"
-    >
-      <div className="flex items-center justify-between text-sm">
-        <span className="text-slate-300">{name}</span>
-        <span className={cn(isOverloaded ? "text-rose-400" : "text-slate-500")}>
-          {tasks}/{capacity}
-        </span>
-      </div>
-      <div className="h-2 rounded-full bg-white/5 overflow-hidden">
-        <motion.div
-          initial={{ width: 0 }}
-          animate={{ width: `${percentage}%` }}
-          transition={{ delay: index * 0.1 + 0.2, duration: 0.5 }}
-          className={cn(
-            "h-full rounded-full",
-            isOverloaded
-              ? "bg-rose-500"
-              : percentage > 80
-              ? "bg-amber-500"
-              : "bg-cyan-500"
-          )}
-        />
-      </div>
-    </motion.div>
-  );
-}
-
-
-
-

@@ -34,6 +34,7 @@ import { ThemeToggle } from "./theme-toggle";
 import { UserMenu } from "./user-menu";
 import { useCurrentWorkspace } from "@/providers/workspace-provider";
 import { useMobile } from "@/providers/mobile-provider";
+import { APP, workspacePath } from "@/lib/nav";
 
 interface NavItem {
   href: string;
@@ -50,11 +51,11 @@ export function Sidebar() {
   const { isMobile, isSidebarOpen, setSidebarOpen } = useMobile();
 
   const workspaceId = workspace?.id;
-  const basePath = workspaceId ? `/workspaces/${workspaceId}` : "";
+  const ws = (page: string) => (workspaceId ? workspacePath(workspaceId, page) : "");
 
   const mainNavItems: NavItem[] = [
     {
-      href: `${basePath}/station`,
+      href: ws("station"),
       label: "Station",
       icon: Rocket,
       requiresWorkspace: true,
@@ -62,27 +63,27 @@ export function Sidebar() {
       tourId: "nav-station",
     },
     {
-      href: "/my-work",
+      href: APP.myWork,
       label: "My Work",
       icon: User,
       requiresWorkspace: false,
       tourId: "nav-my-work",
     },
     {
-      href: `${basePath}/boards`,
+      href: ws("boards"),
       label: "Boards",
       icon: LayoutGrid,
       requiresWorkspace: true,
       tourId: "nav-boards",
     },
     {
-      href: `${basePath}/recycle-bin`,
+      href: ws("recycle-bin"),
       label: "Recycle Bin",
       icon: Trash2,
       requiresWorkspace: true,
     },
     {
-      href: "/notifications",
+      href: APP.notifications,
       label: "Notifications",
       icon: Bell,
       requiresWorkspace: false,
@@ -91,49 +92,49 @@ export function Sidebar() {
 
   const phase2Items: NavItem[] = [
     {
-      href: `${basePath}/announcements`,
+      href: ws("announcements"),
       label: "Announcements",
       icon: Megaphone,
       requiresWorkspace: true,
     },
     {
-      href: `${basePath}/messages`,
+      href: ws("messages"),
       label: "Messages",
       icon: MessageSquare,
       requiresWorkspace: true,
     },
     {
-      href: `${basePath}/quicklinks`,
+      href: ws("quicklinks"),
       label: "Quicklinks",
       icon: LinkIcon,
       requiresWorkspace: true,
     },
     {
-      href: `${basePath}/dashboard`,
+      href: ws("dashboard"),
       label: "Dashboard",
       icon: LayoutDashboard,
       requiresWorkspace: true,
     },
     {
-      href: `${basePath}/saved-views`,
+      href: ws("saved-views"),
       label: "Saved Views",
       icon: Eye,
       requiresWorkspace: true,
     },
     {
-      href: `${basePath}/automations`,
+      href: ws("automations"),
       label: "Automations",
       icon: Zap,
       requiresWorkspace: true,
     },
     {
-      href: `${basePath}/calendar`,
+      href: ws("calendar"),
       label: "Calendar",
       icon: Calendar,
       requiresWorkspace: true,
     },
     {
-      href: `${basePath}/templates`,
+      href: ws("templates"),
       label: "Templates",
       icon: FileStack,
       requiresWorkspace: true,
@@ -142,19 +143,19 @@ export function Sidebar() {
 
   const adminItems: NavItem[] = [
     {
-      href: `${basePath}/admin/broadcasts`,
+      href: ws("admin/broadcasts"),
       label: "Broadcasts",
       icon: Megaphone,
       requiresWorkspace: true,
     },
     {
-      href: `${basePath}/admin/tools`,
+      href: ws("admin/tools"),
       label: "Tools Registry",
       icon: Wrench,
       requiresWorkspace: true,
     },
     {
-      href: `${basePath}/admin/integrations`,
+      href: ws("admin/integrations"),
       label: "Integrations",
       icon: Plug,
       requiresWorkspace: true,
@@ -172,7 +173,7 @@ export function Sidebar() {
     <>
       {/* Logo */}
       <div className="flex h-16 items-center justify-between gap-2 px-4 border-b">
-        <Link href="/home" className="min-w-0" aria-label="ARYX Orbit home">
+        <Link href={APP.home} className="min-w-0" aria-label="ARYX Orbit home">
           <AryxLogo size="sm" />
         </Link>
         {/* Close button on mobile */}
@@ -269,7 +270,7 @@ export function Sidebar() {
             ))}
             <NavLink
               item={{
-                href: `${basePath}/webhooks`,
+                href: ws("webhooks"),
                 label: "Webhooks",
                 icon: Plug,
                 requiresWorkspace: true,
@@ -280,7 +281,7 @@ export function Sidebar() {
             />
             <NavLink
               item={{
-                href: `${basePath}/settings`,
+                href: ws("settings"),
                 label: "Settings",
                 icon: Settings,
                 requiresWorkspace: true,
@@ -297,7 +298,7 @@ export function Sidebar() {
       <div className="border-t p-3 space-y-3">
         <NavLink
           item={{
-            href: "/learn",
+            href: APP.learn,
             label: "Learn",
             icon: BookOpen,
           }}

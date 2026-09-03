@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, ExternalLink, Play } from "lucide-react";
-import { FeatureDemo } from "@/components/learn/FeatureDemo";
+import { LessonMedia } from "@/components/learn/LessonMedia";
 import { canAccessLesson } from "@/lib/learn/catalog";
 import { tryHrefForLesson } from "@/lib/learn/path-map";
 import type { Lesson } from "@/lib/learn/types";
@@ -52,18 +52,8 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
         </div>
       </div>
 
-      {!locked && lesson.videoUrl ? (
-        <div className="overflow-hidden rounded-2xl border border-border bg-card aspect-video">
-          <iframe
-            src={lesson.videoUrl}
-            title={lesson.title}
-            className="h-full w-full"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowFullScreen
-          />
-        </div>
-      ) : (
-        !locked && <FeatureDemo demo={lesson.demo} />
+      {!locked && (
+        <LessonMedia title={lesson.title} videoUrl={lesson.videoUrl} demo={lesson.demo} />
       )}
 
       {!locked && <ol className="space-y-4">

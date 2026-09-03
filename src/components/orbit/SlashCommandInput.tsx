@@ -19,6 +19,7 @@ import {
 import { cn } from "@/lib/utils/cn";
 import { useRouter } from "next/navigation";
 import { useWorkspace } from "@/providers/workspace-provider";
+import { APP, workspacePath } from "@/lib/nav";
 
 interface SlashCommandInputProps {
   onClose: () => void;
@@ -57,7 +58,7 @@ export function SlashCommandInput({ onClose, onCommand }: SlashCommandInputProps
       label: "Go to Board", 
       description: "Navigate to a board", 
       icon: LayoutGrid,
-      action: () => currentWorkspace && router.push(`/workspaces/${currentWorkspace.id}/boards`),
+      action: () => currentWorkspace && router.push(workspacePath(currentWorkspace.id, "boards")),
     },
     { 
       id: "calendar", 
@@ -65,7 +66,7 @@ export function SlashCommandInput({ onClose, onCommand }: SlashCommandInputProps
       label: "Calendar View", 
       description: "Open calendar view", 
       icon: Calendar,
-      action: () => currentWorkspace && router.push(`/workspaces/${currentWorkspace.id}/calendar`),
+      action: () => currentWorkspace && router.push(workspacePath(currentWorkspace.id, "calendar")),
     },
     { 
       id: "mywork", 
@@ -73,7 +74,7 @@ export function SlashCommandInput({ onClose, onCommand }: SlashCommandInputProps
       label: "My Work", 
       description: "View all your tasks", 
       icon: User,
-      action: () => router.push("/my-work"),
+      action: () => router.push(APP.myWork),
     },
     { 
       id: "settings", 
@@ -81,7 +82,7 @@ export function SlashCommandInput({ onClose, onCommand }: SlashCommandInputProps
       label: "Settings", 
       description: "Open workspace settings", 
       icon: Settings,
-      action: () => currentWorkspace && router.push(`/workspaces/${currentWorkspace.id}/settings`),
+      action: () => currentWorkspace && router.push(workspacePath(currentWorkspace.id, "settings")),
     },
   ];
 

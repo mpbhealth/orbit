@@ -8,6 +8,7 @@ import {
   updateChecklist as updateChecklistAction,
 } from "@/lib/actions/help";
 import { EMPTY_HELP_STATE, type UserHelpState } from "@/lib/learn/types";
+import { useWorkspace } from "@/providers/workspace-provider";
 
 interface HelpContextValue {
   state: UserHelpState;
@@ -15,7 +16,7 @@ interface HelpContextValue {
   startTour: (tourId: string) => void;
   clearStartTour: () => void;
   completeLesson: (lessonId: string, version?: number) => Promise<void>;
-  completeTour: (tourId: string) => Promise<void>;
+  completeTour: (tourId: string, options?: { skipped?: boolean }) => Promise<void>;
   dismissTip: (tipId: string) => Promise<void>;
   updateChecklist: (itemId: string, done: boolean) => Promise<void>;
   isLessonComplete: (lessonId: string) => boolean;
@@ -33,6 +34,7 @@ export function HelpProvider({
   initialState: UserHelpState | null;
   children: React.ReactNode;
 }) {
+  const { currentWorkspace } = useWorkspace();
   const [state, setState] = useState<UserHelpState>(initialState ?? EMPTY_HELP_STATE);
   const [startTourId, setStartTourId] = useState<string | null>(null);
 
@@ -47,10 +49,15 @@ export function HelpProvider({
       startTour: (tourId) => setStartTourId(tourId),
       clearStartTour: () => setStartTourId(null),
       completeLesson: async (lessonId, version = 1) => {
-        apply(await completeLessonAction(lessonId, version));
+        apply(await completeLessonAction(lessonId, version, currentWorkspace?.id));
       },
-      completeTour: async (tourId) => {
-        apply(await completeTourAction(tourId));
+      completeTour: async (tourId, options) => {
+        apply(
+          await completeTourAction(tourId, {
+            skipped: options?.skipped,
+            workspaceId: currentWorkspace?.id,
+          })
+        );
         setStartTourId(null);
       },
       dismissTip: async (tipId) => {
@@ -67,7 +74,7 @@ export function HelpProvider({
       isTourComplete: (tourId) => state.completed_tours.includes(tourId),
       isTipDismissed: (tipId) => state.dismissed_tips.includes(tipId),
     }),
-    [apply, startTourId, state]
+    [apply, currentWorkspace?.id, startTourId, state]
   );
 
   return <HelpContext.Provider value={value}>{children}</HelpContext.Provider>;

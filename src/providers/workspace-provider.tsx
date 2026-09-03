@@ -53,7 +53,8 @@ export function WorkspaceProvider({ children, initialWorkspaceId }: WorkspacePro
             id,
             name,
             created_by,
-            created_at
+            created_at,
+            training_mode
           )
         `
         )

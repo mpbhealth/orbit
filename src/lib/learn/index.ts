@@ -5,3 +5,5 @@ export * from "./tips";
 export * from "./checklist";
 export * from "./role-paths";
 export * from "./path-map";
+export * from "./media";
+export * from "./analytics";

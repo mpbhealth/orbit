@@ -88,8 +88,9 @@ export function QuicklinksClient({
   
   const [newLinkLabel, setNewLinkLabel] = useState("");
   const [newLinkUrl, setNewLinkUrl] = useState("");
-  const [newLinkEmoji, setNewLinkEmoji] = useState("🔗");
+  const [newLinkEmoji, setNewLinkEmoji] = useState("⭐");
   const [newLinkColor, setNewLinkColor] = useState("cyan");
+  const [linkFormError, setLinkFormError] = useState<string | null>(null);
 
   const selectedGalaxy = galaxies.find((g) => g.id === selectedGalaxyId);
 
@@ -153,8 +154,12 @@ export function QuicklinksClient({
   );
 
   const handleCreateLink = useCallback(() => {
-    if (!selectedGalaxyId || !newLinkLabel.trim() || !newLinkUrl.trim()) return;
+    if (!selectedGalaxyId || !newLinkLabel.trim() || !newLinkUrl.trim()) {
+      setLinkFormError("Choose a galaxy and enter a label and URL.");
+      return;
+    }
 
+    setLinkFormError(null);
     startTransition(async () => {
       const result = await createQuicklink(selectedGalaxyId, workspaceId, {
         label: newLinkLabel,
@@ -174,7 +179,11 @@ export function QuicklinksClient({
         setShowNewLinkDialog(false);
         setNewLinkLabel("");
         setNewLinkUrl("");
+        setLinkFormError(null);
+        return;
       }
+
+      setLinkFormError(result.error || "Could not add this link. Try again.");
     });
   }, [selectedGalaxyId, workspaceId, newLinkLabel, newLinkUrl, newLinkEmoji, newLinkColor]);
 
@@ -305,10 +314,9 @@ export function QuicklinksClient({
                 Galaxies
               </p>
               {galaxies.map((galaxy) => (
-                <motion.button
+                <motion.div
                   key={galaxy.id}
                   layout
-                  onClick={() => setSelectedGalaxyId(galaxy.id)}
                   className={cn(
                     "w-full flex items-center gap-3 p-3 rounded-xl text-left",
                     "transition-all group",
@@ -317,22 +325,28 @@ export function QuicklinksClient({
                       : "hover:bg-white/[0.02] border border-transparent"
                   )}
                 >
-                  <span className="text-lg">{galaxy.icon || "🌌"}</span>
-                  <div className="flex-1 min-w-0">
-                    <p className={cn(
-                      "text-sm font-medium truncate",
-                      selectedGalaxyId === galaxy.id ? "text-white" : "text-slate-300"
-                    )}>
-                      {galaxy.name}
-                    </p>
-                    <p className="text-xs text-slate-500">
-                      {galaxy.links.length} {galaxy.links.length === 1 ? "link" : "links"}
-                    </p>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedGalaxyId(galaxy.id)}
+                    className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                  >
+                    <span className="text-lg">{galaxy.icon || "🌌"}</span>
+                    <div className="flex-1 min-w-0">
+                      <p className={cn(
+                        "text-sm font-medium truncate",
+                        selectedGalaxyId === galaxy.id ? "text-white" : "text-slate-300"
+                      )}>
+                        {galaxy.name}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {galaxy.links.length} {galaxy.links.length === 1 ? "link" : "links"}
+                      </p>
+                    </div>
+                  </button>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <button
-                        onClick={(e) => e.stopPropagation()}
+                        type="button"
                         className="p-1 rounded-lg opacity-0 group-hover:opacity-100 hover:bg-white/10 transition-all"
                       >
                         <MoreHorizontal className="w-4 h-4 text-slate-400" />
@@ -353,7 +367,7 @@ export function QuicklinksClient({
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
-                </motion.button>
+                </motion.div>
               ))}
 
               {galaxies.length === 0 && (
@@ -379,8 +393,9 @@ export function QuicklinksClient({
                     onClick={() => {
                       setNewLinkLabel("");
                       setNewLinkUrl("");
-                      setNewLinkEmoji("🔗");
+                      setNewLinkEmoji("⭐");
                       setNewLinkColor("cyan");
+                      setLinkFormError(null);
                       setShowNewLinkDialog(true);
                     }}
                     className={cn(
@@ -606,6 +621,12 @@ export function QuicklinksClient({
                 onChange={(e) => setNewLinkLabel(e.target.value)}
                 placeholder="My Website"
                 className="orbit-input"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleCreateLink();
+                  }
+                }}
               />
             </div>
             <div className="space-y-2">
@@ -616,13 +637,25 @@ export function QuicklinksClient({
                 placeholder="https://..."
                 type="url"
                 className="orbit-input"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleCreateLink();
+                  }
+                }}
               />
             </div>
+            {linkFormError && (
+              <p className="rounded-lg bg-rose-500/10 px-3 py-2 text-sm text-rose-400">
+                {linkFormError}
+              </p>
+            )}
             <div className="space-y-2">
               <Label>Icon</Label>
               <div className="flex flex-wrap gap-2">
                 {EMOJI_OPTIONS.map((emoji) => (
                   <button
+                    type="button"
                     key={emoji}
                     onClick={() => setNewLinkEmoji(emoji)}
                     className={cn(
@@ -641,12 +674,14 @@ export function QuicklinksClient({
           </div>
           <DialogFooter>
             <button
+              type="button"
               onClick={() => setShowNewLinkDialog(false)}
               className="px-4 py-2 rounded-xl text-slate-400 hover:text-white transition-colors"
             >
               Cancel
             </button>
             <button
+              type="button"
               onClick={handleCreateLink}
               disabled={!newLinkLabel.trim() || !newLinkUrl.trim() || isPending}
               className={cn(
@@ -656,7 +691,7 @@ export function QuicklinksClient({
                 "disabled:opacity-50 disabled:cursor-not-allowed"
               )}
             >
-              Add Link
+              {isPending ? "Adding…" : "Add Link"}
             </button>
           </DialogFooter>
         </DialogContent>

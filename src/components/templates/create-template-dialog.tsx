@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -15,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { createTemplateAction } from "@/lib/actions/templates";
 import type { TemplateJson } from "@/lib/utils/templates";
+import { workspacePath } from "@/lib/nav";
 
 interface CreateTemplateDialogProps {
   open: boolean;
@@ -69,6 +71,7 @@ export function CreateTemplateDialog({
   workspaceId,
   onCreated,
 }: CreateTemplateDialogProps) {
+  const router = useRouter();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -97,6 +100,9 @@ export function CreateTemplateDialog({
     onOpenChange(false);
     onCreated();
     setIsLoading(false);
+    if (result.data) {
+      router.push(workspacePath(workspaceId, `templates/${result.data.id}/edit`));
+    }
   };
 
   return (
@@ -106,8 +112,7 @@ export function CreateTemplateDialog({
           <DialogHeader>
             <DialogTitle>Create Template</DialogTitle>
             <DialogDescription>
-              Create a new board template with default groups and columns. 
-              You can customize it after creation.
+              Create a board template with default groups and columns, then customize it in the editor.
             </DialogDescription>
           </DialogHeader>
 

@@ -3,6 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { markOnboardingComplete } from "@/lib/actions/help";
+import { requireWorkspaceMember } from "@/lib/auth/tenant";
+import { getWorkspaceMembers } from "@/lib/db/items";
+import { getSignals } from "@/lib/actions/orbit-connect";
+import { workloadFromItems } from "@/lib/views/apply";
+import { APP, boardPath } from "@/lib/nav";
+import type { ItemWithCells } from "@/types/app.types";
+import type { Json } from "@/types/database.types";
 import { 
   UserStation, 
   QuicklinkGalaxy, 
@@ -951,4 +958,345 @@ export async function getRoleTemplates(): Promise<RoleTemplate[]> {
   }
 
   return data as unknown as RoleTemplate[];
+}
+
+// ============================================================================
+// STATION CONSOLE (queues, workload, alerts, my work)
+// ============================================================================
+
+export type StationWorkloadRow = {
+  id: string;
+  name: string;
+  avatarUrl: string | null;
+  itemCount: number;
+  estimatedMinutes: number;
+  overdueCount: number;
+};
+
+export type StationQueueKind = "unassigned" | "overdue" | "pending" | "signal";
+
+export type StationQueueRow = {
+  id: string;
+  kind: StationQueueKind;
+  title: string;
+  subtitle: string;
+  href: string;
+  timestamp?: string;
+  dueDate?: string | null;
+  claimable: boolean;
+  itemId?: string;
+  priority?: "high" | "medium" | "low";
+};
+
+export type StationQueues = {
+  unassigned: StationQueueRow[];
+  overdue: StationQueueRow[];
+  pending: StationQueueRow[];
+  signals: StationQueueRow[];
+};
+
+export type StationAlertRow = {
+  id: string;
+  type: string;
+  title: string;
+  subtitle?: string;
+  timestamp: string;
+  href: string;
+  unread: boolean;
+};
+
+export type StationWorkRow = {
+  id: string;
+  title: string;
+  subtitle: string;
+  dueDate: string | null;
+  href: string;
+  status?: string;
+};
+
+type StationItemRow = {
+  id: string;
+  name: string;
+  assignee_id: string | null;
+  due_date: string | null;
+  estimated_minutes: number | null;
+  created_at: string;
+  board_id: string;
+  group_id: string;
+  position: number;
+  start_date: string | null;
+  parent_id: string | null;
+  created_by: string;
+  updated_at: string;
+  deleted_at: string | null;
+  version: number;
+  boards: { id: string; name: string; workspace_id: string } | { id: string; name: string; workspace_id: string }[] | null;
+  item_cells?: Array<{
+    value: Json;
+    board_columns: { key: string; type: string } | { key: string; type: string }[] | null;
+  }>;
+};
+
+function firstRelation<T>(value: T | T[] | null | undefined): T | null {
+  if (!value) return null;
+  return Array.isArray(value) ? value[0] ?? null : value;
+}
+
+function asWorkloadItem(row: StationItemRow): ItemWithCells {
+  return {
+    id: row.id,
+    board_id: row.board_id,
+    group_id: row.group_id,
+    name: row.name,
+    position: row.position,
+    assignee_id: row.assignee_id,
+    due_date: row.due_date,
+    start_date: row.start_date,
+    parent_id: row.parent_id,
+    estimated_minutes: row.estimated_minutes,
+    created_by: row.created_by,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+    deleted_at: row.deleted_at,
+    version: row.version,
+    cells: {},
+  };
+}
+
+function isPendingStatus(value: unknown): boolean {
+  if (!value || typeof value !== "object") return false;
+  const record = value as Record<string, unknown>;
+  const haystack = `${record.optionId ?? ""} ${record.id ?? ""} ${record.label ?? ""} ${record.value ?? ""}`.toLowerCase();
+  if (["done", "complete", "completed", "closed"].some((token) => haystack.includes(token))) {
+    return false;
+  }
+  return ["pending", "todo", "to do", "to_do", "in_progress", "in progress", "waiting"].some(
+    (token) => haystack.includes(token)
+  );
+}
+
+function itemHasPendingStatus(row: StationItemRow): boolean {
+  return (row.item_cells ?? []).some((cell) => {
+    const column = firstRelation(cell.board_columns);
+    if (column?.type !== "status" && column?.key !== "status") return false;
+    return isPendingStatus(cell.value);
+  });
+}
+
+function queuePriority(dueDate: string | null): "high" | "medium" | "low" {
+  if (!dueDate) return "low";
+  const today = new Date().toISOString().slice(0, 10);
+  if (dueDate < today) return "high";
+  if (dueDate === today) return "medium";
+  return "low";
+}
+
+function notificationTitle(type: string, payload: Record<string, unknown>): string {
+  const itemName = String(payload.itemName ?? payload.item_name ?? "an item");
+  switch (type) {
+    case "mention":
+      return `${payload.mentionedByName ?? "Someone"} mentioned you`;
+    case "assignment":
+      return `${payload.assignedByName ?? "Someone"} assigned you`;
+    case "status_change":
+      return `"${itemName}" changed status`;
+    case "due_soon":
+      return `"${itemName}" is due soon`;
+    case "comment":
+      return `${payload.commentByName ?? "Someone"} commented`;
+    default:
+      return String(payload.message ?? itemName);
+  }
+}
+
+async function loadWorkspaceItems(workspaceId: string): Promise<StationItemRow[]> {
+  const access = await requireWorkspaceMember(workspaceId);
+  if (!access.ok) return [];
+
+  const { data, error } = await access.supabase
+    .from("board_items")
+    .select(`
+      id,
+      name,
+      assignee_id,
+      due_date,
+      estimated_minutes,
+      created_at,
+      updated_at,
+      board_id,
+      group_id,
+      position,
+      start_date,
+      parent_id,
+      created_by,
+      deleted_at,
+      version,
+      boards!inner (
+        id,
+        name,
+        workspace_id
+      ),
+      item_cells (
+        value,
+        board_columns!inner (
+          key,
+          type
+        )
+      )
+    `)
+    .eq("boards.workspace_id", workspaceId)
+    .is("deleted_at", null)
+    .limit(300);
+
+  if (error) {
+    console.error("Error loading station items:", error);
+    return [];
+  }
+
+  return (data ?? []) as unknown as StationItemRow[];
+}
+
+export async function getWorkspaceWorkload(workspaceId: string): Promise<StationWorkloadRow[]> {
+  const access = await requireWorkspaceMember(workspaceId);
+  if (!access.ok) return [];
+
+  const [members, items] = await Promise.all([
+    getWorkspaceMembers(workspaceId),
+    loadWorkspaceItems(workspaceId),
+  ]);
+
+  return workloadFromItems(items.map(asWorkloadItem), members);
+}
+
+export async function getStationQueues(workspaceId: string): Promise<StationQueues> {
+  const access = await requireWorkspaceMember(workspaceId);
+  if (!access.ok) {
+    return { unassigned: [], overdue: [], pending: [], signals: [] };
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+  const [items, signals] = await Promise.all([
+    loadWorkspaceItems(workspaceId),
+    getSignals(workspaceId),
+  ]);
+
+  const unassigned: StationQueueRow[] = [];
+  const overdue: StationQueueRow[] = [];
+  const pending: StationQueueRow[] = [];
+
+  for (const item of items) {
+    const board = firstRelation(item.boards);
+    if (!board) continue;
+    const href = boardPath(workspaceId, board.id);
+    const base: Omit<StationQueueRow, "id" | "kind"> = {
+      title: item.name,
+      subtitle: board.name,
+      href,
+      timestamp: item.created_at,
+      dueDate: item.due_date,
+      claimable: true,
+      itemId: item.id,
+      priority: queuePriority(item.due_date),
+    };
+
+    if (!item.assignee_id) {
+      unassigned.push({ ...base, id: `unassigned-${item.id}`, kind: "unassigned" });
+    }
+    if (item.due_date && item.due_date < today) {
+      overdue.push({ ...base, id: `overdue-${item.id}`, kind: "overdue" });
+    }
+    if (itemHasPendingStatus(item)) {
+      pending.push({ ...base, id: `pending-${item.id}`, kind: "pending" });
+    }
+  }
+
+  const signalRows: StationQueueRow[] = signals.map((signal) => ({
+    id: signal.id,
+    kind: "signal",
+    title: signal.label || signal.signal_key.replace(/_/g, " "),
+    subtitle: signal.integration_key,
+    href: signal.href || APP.notifications,
+    timestamp: signal.refreshed_at,
+    claimable: false,
+    priority: signal.severity === "critical" ? "high" : signal.severity === "warning" ? "medium" : "low",
+  }));
+
+  return {
+    unassigned: unassigned.slice(0, 25),
+    overdue: overdue.slice(0, 25),
+    pending: pending.slice(0, 25),
+    signals: signalRows.slice(0, 25),
+  };
+}
+
+export async function getStationAlerts(workspaceId: string): Promise<StationAlertRow[]> {
+  const access = await requireWorkspaceMember(workspaceId);
+  if (!access.ok) return [];
+
+  const { data, error } = await access.supabase
+    .from("notifications")
+    .select("*")
+    .eq("user_id", access.user.id)
+    .eq("workspace_id", workspaceId)
+    .order("created_at", { ascending: false })
+    .limit(20);
+
+  if (error) {
+    console.error("Error loading station alerts:", error);
+    return [];
+  }
+
+  return (data ?? []).map((notification) => {
+    const payload = (notification.payload ?? {}) as Record<string, unknown>;
+    const boardId = payload.boardId ?? payload.board_id;
+    return {
+      id: notification.id,
+      type: notification.type,
+      title: notificationTitle(notification.type, payload),
+      subtitle: String(payload.itemName ?? payload.item_name ?? payload.boardName ?? ""),
+      timestamp: notification.created_at,
+      href: boardId ? boardPath(workspaceId, String(boardId)) : APP.notifications,
+      unread: !notification.read_at,
+    };
+  });
+}
+
+export async function getStationMyWork(workspaceId: string): Promise<StationWorkRow[]> {
+  const access = await requireWorkspaceMember(workspaceId);
+  if (!access.ok) return [];
+
+  const { data, error } = await access.supabase
+    .from("board_items")
+    .select(`
+      id,
+      name,
+      due_date,
+      board_id,
+      boards!inner (
+        id,
+        name,
+        workspace_id
+      )
+    `)
+    .eq("assignee_id", access.user.id)
+    .eq("boards.workspace_id", workspaceId)
+    .is("deleted_at", null)
+    .order("due_date", { ascending: true, nullsFirst: false })
+    .limit(20);
+
+  if (error) {
+    console.error("Error loading station my work:", error);
+    return [];
+  }
+
+  return (data ?? []).map((item) => {
+    const board = firstRelation(item.boards as StationItemRow["boards"]);
+    return {
+      id: item.id,
+      title: item.name,
+      subtitle: board?.name ?? "Board",
+      dueDate: item.due_date,
+      href: boardPath(workspaceId, item.board_id),
+    };
+  });
 }

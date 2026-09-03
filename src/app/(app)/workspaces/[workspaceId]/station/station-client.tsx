@@ -110,6 +110,7 @@ export function StationClient({
       {/* Main Station */}
       <StarshipStation
         station={currentStation}
+        workspaceId={workspaceId}
         briefingData={briefingData}
         galaxies={galaxies}
         onRefreshBriefing={handleRefreshBriefing}

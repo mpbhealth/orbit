@@ -4,8 +4,10 @@ import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import type { BoardTemplate, Json } from "@/types/database.types";
 import type { ActionResult } from "./workspaces";
-import type { TemplateJson } from "@/lib/utils/templates";
+import { buildTemplateUpdate, type TemplateJson } from "@/lib/utils/templates";
 import { requireWorkspaceMember } from "@/lib/auth/tenant";
+import { getTemplate, updateTemplate } from "@/lib/db/templates";
+import { workspacePath } from "@/lib/nav";
 
 // Re-export types for convenience
 export type { TemplateGroup, TemplateColumn, TemplateSampleItem, TemplateJson } from "@/lib/utils/templates";
@@ -59,15 +61,13 @@ export async function createTemplateFromBoardAction(
   description?: string,
   includeSampleItems: boolean = false
 ): Promise<ActionResult<BoardTemplate>> {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { success: false, error: "Not authenticated" };
+  const access = await requireWorkspaceMember(workspaceId);
+  if (!access.ok) {
+    return { success: false, error: access.error };
   }
+
+  const supabase = access.supabase;
+  const user = access.user;
 
   // Fetch board groups and columns
   const [{ data: groups }, { data: columns }, { data: items }] = await Promise.all([
@@ -157,8 +157,47 @@ export async function createTemplateFromBoardAction(
     return { success: false, error: error.message };
   }
 
+  revalidatePath(workspacePath(workspaceId, "templates"), "page");
   revalidatePath("/", "layout");
   return { success: true, data };
+}
+
+/**
+ * Update an existing template's name, description, and JSON blob.
+ */
+export async function updateTemplateAction(
+  workspaceId: string,
+  templateId: string,
+  updates: {
+    name: string;
+    description?: string;
+    json: TemplateJson;
+  }
+): Promise<ActionResult<BoardTemplate>> {
+  const access = await requireWorkspaceMember(workspaceId);
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
+
+  const existing = await getTemplate(templateId);
+  if (!existing || existing.workspace_id !== workspaceId) {
+    return { success: false, error: "Template not found" };
+  }
+
+  const payload = buildTemplateUpdate(updates);
+  if (!payload.name) {
+    return { success: false, error: "Template name is required" };
+  }
+
+  const result = await updateTemplate(templateId, payload);
+  if (!result.success) {
+    return { success: false, error: result.error };
+  }
+
+  const updated = await getTemplate(templateId);
+  revalidatePath(workspacePath(workspaceId, "templates"), "page");
+  revalidatePath(workspacePath(workspaceId, `templates/${templateId}/edit`), "page");
+  return { success: true, data: updated ?? existing };
 }
 
 /**

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Settings, Users, Pencil, Trash2, UserPlus } from "lucide-react";
+import { GraduationCap, Settings, Users, Pencil, Trash2, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -11,9 +11,13 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
-import { updateWorkspace, deleteWorkspace } from "@/lib/actions/workspaces";
+import { HelpAnalyticsCard } from "@/components/learn/HelpAnalyticsCard";
+import { updateWorkspace, deleteWorkspace, setWorkspaceTrainingMode } from "@/lib/actions/workspaces";
+import type { HelpAnalyticsSummary } from "@/lib/learn/analytics";
 import { formatDate } from "@/lib/utils/dates";
 import { InviteMemberDialog } from "@/components/settings/invite-member-dialog";
+import { Switch } from "@/components/ui/switch";
+import { useWorkspace } from "@/providers/workspace-provider";
 import type { Workspace, WorkspaceMembership } from "@/types/database.types";
 
 interface MembershipWithUser extends WorkspaceMembership {
@@ -30,18 +34,23 @@ interface SettingsClientProps {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   memberships: any[];
   canManage: boolean;
+  analytics?: HelpAnalyticsSummary | null;
 }
 
 export function SettingsClient({
   workspace,
   memberships,
   canManage,
+  analytics,
 }: SettingsClientProps) {
   const router = useRouter();
+  const { refreshWorkspaces } = useWorkspace();
   const [name, setName] = useState(workspace.name);
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [trainingMode, setTrainingMode] = useState(workspace.training_mode);
+  const [isTrainingSaving, setIsTrainingSaving] = useState(false);
 
   const handleSave = async () => {
     if (!name.trim() || name === workspace.name) {
@@ -63,6 +72,19 @@ export function SettingsClient({
     setIsSaving(false);
   };
 
+  const handleTrainingMode = async (enabled: boolean) => {
+    setTrainingMode(enabled);
+    setIsTrainingSaving(true);
+    const result = await setWorkspaceTrainingMode(workspace.id, enabled);
+    if (!result.success) {
+      setTrainingMode(workspace.training_mode);
+    } else {
+      await refreshWorkspaces();
+      router.refresh();
+    }
+    setIsTrainingSaving(false);
+  };
+
   const handleDelete = async () => {
     const confirmed = window.confirm(
       `Are you sure you want to delete "${workspace.name}"? This action cannot be undone and will delete all boards, items, and data in this workspace.`
@@ -81,7 +103,7 @@ export function SettingsClient({
 
     setIsDeleting(true);
     await deleteWorkspace(workspace.id);
-    router.push("/");
+    router.push("/home");
   };
 
   const getRoleBadgeVariant = (role: WorkspaceMembership["role"]) => {
@@ -183,6 +205,38 @@ export function SettingsClient({
               </div>
             </CardContent>
           </Card>
+
+          {canManage && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <GraduationCap className="h-5 w-5" />
+                  Training mode
+                </CardTitle>
+                <CardDescription>
+                  Mark this workspace as a practice space. Members see a banner.
+                  Existing tours are not forced to replay.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="flex items-center justify-between gap-4">
+                <div>
+                  <Label htmlFor="training-mode">Practice workspace</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Use this for demos and onboarding, not live operations.
+                  </p>
+                </div>
+                <Switch
+                  id="training-mode"
+                  checked={trainingMode}
+                  disabled={isTrainingSaving}
+                  onCheckedChange={handleTrainingMode}
+                  aria-label="Toggle training mode"
+                />
+              </CardContent>
+            </Card>
+          )}
+
+          {canManage && analytics && <HelpAnalyticsCard analytics={analytics} />}
         </TabsContent>
 
         <TabsContent value="members" className="space-y-6 mt-6">

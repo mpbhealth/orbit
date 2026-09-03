@@ -1,6 +1,7 @@
 "use client";
 
-import { LogOut, User, Settings } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { LogOut, Settings, User } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,9 +13,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useUser } from "@/providers/supabase-provider";
+import { useWorkspace } from "@/providers/workspace-provider";
 import { logout } from "@/lib/actions/auth";
+import { APP, workspacePath } from "@/lib/nav";
 
 export function UserMenu() {
+  const router = useRouter();
+  const { currentWorkspace } = useWorkspace();
   const { user, isLoading } = useUser();
 
   const initials = user?.email
@@ -61,13 +66,21 @@ export function UserMenu() {
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem>
+        <DropdownMenuItem onClick={() => router.push(APP.profile)}>
           <User className="mr-2 h-4 w-4" />
           Profile
         </DropdownMenuItem>
-        <DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={() =>
+            router.push(
+              currentWorkspace
+                ? workspacePath(currentWorkspace.id, "settings")
+                : APP.home
+            )
+          }
+        >
           <Settings className="mr-2 h-4 w-4" />
-          Settings
+          Workspace settings
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={handleLogout} className="text-destructive">

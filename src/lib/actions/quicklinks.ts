@@ -46,6 +46,34 @@ export interface GalaxyWithLinks extends QuicklinkGalaxy {
   links: Quicklink[];
 }
 
+/** Live `quicklinks` columns differ from an older draft (`emoji`/`open_in`/`visit_count`). */
+function asQuicklink(row: Record<string, unknown>): Quicklink {
+  const icon = (row.icon as string | null) ?? (row.emoji as string | null) ?? null;
+  const favicon =
+    (row.favicon_url as string | null) ?? (row.icon_url as string | null) ?? null;
+  const clicks = Number(row.click_count ?? row.visit_count ?? 0);
+
+  return {
+    id: String(row.id),
+    galaxy_id: String(row.galaxy_id),
+    label: String(row.label),
+    url: String(row.url),
+    emoji: icon,
+    icon_url: favicon,
+    color: (row.color as string | null) ?? null,
+    position: Number(row.position ?? 0),
+    is_pinned: Boolean(row.is_pinned),
+    open_in: "new_tab",
+    signal_key: (row.badge_source as string | null) ?? (row.signal_key as string | null) ?? null,
+    visit_count: Number.isFinite(clicks) ? clicks : 0,
+    last_visited_at:
+      (row.last_clicked_at as string | null) ?? (row.last_visited_at as string | null) ?? null,
+    created_by: String(row.created_by ?? ""),
+    created_at: String(row.created_at ?? ""),
+    updated_at: String(row.updated_at ?? ""),
+  };
+}
+
 // ============================================================================
 // GALAXY ACTIONS
 // ============================================================================
@@ -87,7 +115,9 @@ export async function getGalaxiesWithLinks(workspaceId: string): Promise<GalaxyW
   // Combine galaxies with their links
   return galaxies.map(galaxy => ({
     ...galaxy,
-    links: (links || []).filter(link => link.galaxy_id === galaxy.id)
+    links: (links || [])
+      .filter((link) => link.galaxy_id === galaxy.id)
+      .map((link) => asQuicklink(link as Record<string, unknown>)),
   })) as unknown as GalaxyWithLinks[];
 }
 
@@ -198,24 +228,21 @@ export async function createQuicklink(
     color?: string;
   }
 ): Promise<{ success: boolean; quicklink?: Quicklink; error?: string }> {
-  const user = await getUser();
-  if (!user) return { success: false, error: "Unauthorized" };
+  const access = await requireWorkspaceMember(workspaceId);
+  if (!access.ok) return { success: false, error: access.error };
+  const { user, supabase } = access;
 
-  const supabase = await createClient();
-
-  // Get max position
   const { data: maxPosData } = await supabase
     .from("quicklinks")
     .select("position")
     .eq("galaxy_id", galaxyId)
     .order("position", { ascending: false })
     .limit(1)
-    .single();
+    .maybeSingle();
 
   const position = (maxPosData?.position || 0) + 1;
 
-  // Ensure URL has protocol
-  let url = data.url;
+  let url = data.url.trim();
   if (!url.startsWith("http://") && !url.startsWith("https://")) {
     url = `https://${url}`;
   }
@@ -224,15 +251,13 @@ export async function createQuicklink(
     .from("quicklinks")
     .insert({
       galaxy_id: galaxyId,
-      label: data.label,
+      label: data.label.trim(),
       url,
-      emoji: data.emoji || "🔗",
+      icon: data.emoji || "🔗",
       color: data.color || "cyan",
       position,
       is_pinned: false,
-      open_in: "new_tab",
-      visit_count: 0,
-      created_by: user.id
+      created_by: user.id,
     })
     .select()
     .single();
@@ -243,7 +268,7 @@ export async function createQuicklink(
   }
 
   revalidatePath(`/workspaces/${workspaceId}/quicklinks`);
-  return { success: true, quicklink: quicklink as unknown as Quicklink };
+  return { success: true, quicklink: asQuicklink(quicklink as Record<string, unknown>) };
 }
 
 export async function updateQuicklink(
@@ -255,14 +280,26 @@ export async function updateQuicklink(
 
   const supabase = await createClient();
 
-  // Ensure URL has protocol if provided
-  if (updates.url && !updates.url.startsWith("http://") && !updates.url.startsWith("https://")) {
-    updates.url = `https://${updates.url}`;
+  const payload: {
+    label?: string;
+    url?: string;
+    icon?: string;
+    color?: string;
+  } = {};
+
+  if (updates.label !== undefined) payload.label = updates.label;
+  if (updates.emoji != null) payload.icon = updates.emoji;
+  if (updates.color != null) payload.color = updates.color;
+  if (updates.url !== undefined) {
+    payload.url =
+      updates.url.startsWith("http://") || updates.url.startsWith("https://")
+        ? updates.url
+        : `https://${updates.url}`;
   }
 
   const { error } = await supabase
     .from("quicklinks")
-    .update(updates)
+    .update(payload)
     .eq("id", linkId);
 
   if (error) {
@@ -362,7 +399,7 @@ export async function getPinnedQuicklinks(workspaceId: string): Promise<Quicklin
     return [];
   }
 
-  return links as unknown as Quicklink[];
+  return (links || []).map((link) => asQuicklink(link as Record<string, unknown>));
 }
 
 export async function searchQuicklinks(workspaceId: string, query: string): Promise<Quicklink[]> {
@@ -389,7 +426,7 @@ export async function searchQuicklinks(workspaceId: string, query: string): Prom
     .select("*")
     .in("galaxy_id", galaxyIds)
     .ilike("label", `%${query}%`)
-    .order("visit_count", { ascending: false })
+    .order("click_count", { ascending: false })
     .limit(10);
 
   if (error) {
@@ -397,5 +434,5 @@ export async function searchQuicklinks(workspaceId: string, query: string): Prom
     return [];
   }
 
-  return links as unknown as Quicklink[];
+  return (links || []).map((link) => asQuicklink(link as Record<string, unknown>));
 }

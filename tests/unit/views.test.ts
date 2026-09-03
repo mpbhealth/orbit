@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { applyViewToItems, statusCountsFromItems, visibleColumnsForView } from "@/lib/views/apply";
+import { applyViewToItems, statusCountsFromItems, visibleColumnsForView, workloadFromItems } from "@/lib/views/apply";
 import { emptyViewConfig, parseViewConfig } from "@/lib/db/views";
 import type { ItemWithCells } from "@/types/app.types";
-import type { BoardColumn } from "@/types/database.types";
+import type { BoardColumn, Profile } from "@/types/database.types";
 
 const columns = [
   {
@@ -192,6 +192,50 @@ describe("statusCountsFromItems", () => {
         expect.objectContaining({ status: "Done", count: 1 }),
       ])
     );
+  });
+});
+
+describe("workloadFromItems", () => {
+  it("counts assigned items, estimates, and overdue work per member", () => {
+    const members = [
+      {
+        id: "user-1",
+        full_name: "Ada",
+        avatar_url: null,
+        is_super_admin: false,
+        created_at: "2026-01-01T00:00:00Z",
+      },
+      {
+        id: "user-2",
+        full_name: "Ben",
+        avatar_url: null,
+        is_super_admin: false,
+        created_at: "2026-01-01T00:00:00Z",
+      },
+    ] as Profile[];
+
+    const assigned = [
+      { ...item("a", {}), assignee_id: "user-1", estimated_minutes: 30, due_date: "2020-01-01" },
+      { ...item("b", {}), assignee_id: "user-1", estimated_minutes: 15, due_date: null },
+      { ...item("c", {}), assignee_id: "user-2", estimated_minutes: 10, due_date: null },
+    ];
+
+    expect(workloadFromItems(assigned, members)).toEqual([
+      expect.objectContaining({
+        id: "user-1",
+        name: "Ada",
+        itemCount: 2,
+        estimatedMinutes: 45,
+        overdueCount: 1,
+      }),
+      expect.objectContaining({
+        id: "user-2",
+        name: "Ben",
+        itemCount: 1,
+        estimatedMinutes: 10,
+        overdueCount: 0,
+      }),
+    ]);
   });
 });
 

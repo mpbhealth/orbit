@@ -1,3 +1,4 @@
+import { resolveTryPath } from "@/lib/nav";
 import { LESSONS } from "./catalog";
 
 const PATH_LESSONS: { test: RegExp; lessonId: string }[] = [
@@ -36,10 +37,5 @@ export function lessonIdForPath(pathname: string): string {
 export function tryHrefForLesson(lessonId: string, workspaceId?: string | null): string | null {
   const lesson = LESSONS.find((item) => item.id === lessonId);
   if (!lesson?.tryPath) return null;
-  if (lesson.tryPath.startsWith("/my-work") || lesson.tryPath.startsWith("/notifications") || lesson.tryPath.startsWith("/home") || lesson.tryPath.startsWith("/learn")) {
-    return lesson.tryPath;
-  }
-  if (!workspaceId) return null;
-  if (lesson.tryPath === "/station") return `/workspaces/${workspaceId}/station`;
-  return `/workspaces/${workspaceId}${lesson.tryPath}`;
+  return resolveTryPath(lesson.tryPath, workspaceId);
 }

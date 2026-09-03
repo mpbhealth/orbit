@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { TemplateGallery } from "@/components/templates/template-gallery";
 import type { BoardTemplate } from "@/types/database.types";
+import { boardPath } from "@/lib/nav";
 
 interface TemplateGalleryClientProps {
   initialTemplates: BoardTemplate[];
@@ -24,7 +25,7 @@ export function TemplateGalleryClient({
   };
 
   const handleTemplateUsed = (boardId: string) => {
-    router.push(`/workspaces/${workspaceId}/boards/${boardId}`);
+    router.push(boardPath(workspaceId, boardId));
   };
 
   return (

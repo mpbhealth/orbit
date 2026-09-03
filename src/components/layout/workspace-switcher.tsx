@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useWorkspace } from "@/providers/workspace-provider";
 import { getRoleBadgeColor, getRoleDisplayName } from "@/lib/utils/permissions";
+import { workspacePath } from "@/lib/nav";
 import { CreateWorkspaceDialog } from "./create-workspace-dialog";
 
 export function WorkspaceSwitcher() {
@@ -26,7 +27,7 @@ export function WorkspaceSwitcher() {
     const workspace = workspaces.find((w) => w.id === workspaceId);
     if (workspace) {
       setCurrentWorkspace(workspace);
-      router.push(`/workspaces/${workspace.id}/boards`);
+      router.push(workspacePath(workspace.id, "station"));
     }
     setOpen(false);
   };

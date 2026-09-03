@@ -49,7 +49,10 @@ function LessonRow({
 
   if (locked) {
     return (
-      <div className="flex items-start justify-between gap-3 rounded-xl border border-border bg-card/70 px-4 py-3 opacity-80">
+      <div
+        data-testid="admin-lesson-locked"
+        className="flex items-start justify-between gap-3 rounded-xl border border-border bg-card/70 px-4 py-3 opacity-80"
+      >
         {body}
       </div>
     );
