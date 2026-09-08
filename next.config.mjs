@@ -9,100 +9,66 @@ const withPWA = withPWAInit({
   register: true,
   skipWaiting: true,
   disable: process.env.NODE_ENV === "development",
-  cacheOnFrontEndNav: true,
-  aggressiveFrontEndNavCaching: true,
+  // Do not prefetch/cache App Router navigations. That produced unused
+  // <link rel="preload"> warnings and Workbox no-response on /import.
+  cacheOnFrontEndNav: false,
+  aggressiveFrontEndNavCaching: false,
+  cacheStartUrl: false,
   reloadOnOnline: true,
   workboxOptions: {
     disableDevLogs: true,
+    navigationPreload: false,
     runtimeCaching: [
       {
-        // API routes - Network first, fallback to cache
-        urlPattern: /^https?.*\/api\/.*/i,
-        handler: "NetworkFirst",
-        options: {
-          cacheName: "orbit-api-cache",
-          expiration: {
-            maxEntries: 64,
-            maxAgeSeconds: 24 * 60 * 60, // 24 hours
-          },
-          networkTimeoutSeconds: 10,
-          cacheableResponse: {
-            statuses: [0, 200],
-          },
-        },
+        urlPattern: /\/_next\/|(\?|&)_rsc=|_rsc&|_rsc$/i,
+        handler: "NetworkOnly",
       },
       {
-        // Static assets - Stale while revalidate
+        urlPattern: /^https?:\/\/[^/]+\/(api|workspaces|home|login|signup|my-work|notifications|learn|profile|auth)\b/i,
+        handler: "NetworkOnly",
+      },
+      {
         urlPattern: /^https?.*\.(js|css|woff2?|ttf|otf|eot)$/i,
         handler: "StaleWhileRevalidate",
         options: {
-          cacheName: "orbit-static-cache",
+          cacheName: "orbit-static-cache-v2",
           expiration: {
             maxEntries: 128,
-            maxAgeSeconds: 7 * 24 * 60 * 60, // 7 days
+            maxAgeSeconds: 7 * 24 * 60 * 60,
           },
         },
       },
       {
-        // Images - Cache first
         urlPattern: /^https?.*\.(png|jpg|jpeg|gif|svg|webp|ico)$/i,
         handler: "CacheFirst",
         options: {
-          cacheName: "orbit-image-cache",
+          cacheName: "orbit-image-cache-v2",
           expiration: {
             maxEntries: 256,
-            maxAgeSeconds: 30 * 24 * 60 * 60, // 30 days
+            maxAgeSeconds: 30 * 24 * 60 * 60,
           },
         },
       },
       {
-        // Google Fonts - Cache first
         urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
         handler: "CacheFirst",
         options: {
           cacheName: "orbit-google-fonts-cache",
           expiration: {
             maxEntries: 16,
-            maxAgeSeconds: 365 * 24 * 60 * 60, // 1 year
+            maxAgeSeconds: 365 * 24 * 60 * 60,
           },
         },
       },
       {
-        // Font files - Cache first
         urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
         handler: "CacheFirst",
         options: {
           cacheName: "orbit-gstatic-fonts-cache",
           expiration: {
             maxEntries: 16,
-            maxAgeSeconds: 365 * 24 * 60 * 60, // 1 year
+            maxAgeSeconds: 365 * 24 * 60 * 60,
           },
-        },
-      },
-      {
-        // Supabase storage - Network first with cache fallback
-        urlPattern: /^https:\/\/.*\.supabase\.co\/storage\/.*/i,
-        handler: "NetworkFirst",
-        options: {
-          cacheName: "orbit-supabase-storage-cache",
-          expiration: {
-            maxEntries: 128,
-            maxAgeSeconds: 24 * 60 * 60, // 24 hours
-          },
-          networkTimeoutSeconds: 10,
-        },
-      },
-      {
-        // Default - Network first for pages
-        urlPattern: /^https?.*$/i,
-        handler: "NetworkFirst",
-        options: {
-          cacheName: "orbit-pages-cache",
-          expiration: {
-            maxEntries: 64,
-            maxAgeSeconds: 24 * 60 * 60, // 24 hours
-          },
-          networkTimeoutSeconds: 10,
         },
       },
     ],

@@ -7,6 +7,7 @@ import {
   dismissTip as dismissTipAction,
   updateChecklist as updateChecklistAction,
 } from "@/lib/actions/help";
+import { firstMountedTip } from "@/lib/learn/tips";
 import { EMPTY_HELP_STATE, type UserHelpState } from "@/lib/learn/types";
 import { useWorkspace } from "@/providers/workspace-provider";
 
@@ -23,6 +24,9 @@ interface HelpContextValue {
   isLessonUpdated: (lessonId: string, version: number) => boolean;
   isTourComplete: (tourId: string) => boolean;
   isTipDismissed: (tipId: string) => boolean;
+  isTipActive: (tipId: string) => boolean;
+  registerTip: (tipId: string) => void;
+  unregisterTip: (tipId: string) => void;
 }
 
 const HelpContext = createContext<HelpContextValue | undefined>(undefined);
@@ -37,9 +41,32 @@ export function HelpProvider({
   const { currentWorkspace } = useWorkspace();
   const [state, setState] = useState<UserHelpState>(initialState ?? EMPTY_HELP_STATE);
   const [startTourId, setStartTourId] = useState<string | null>(null);
+  const [mountedTips, setMountedTips] = useState<string[]>([]);
 
   const apply = useCallback((next: UserHelpState | null) => {
     if (next) setState(next);
+  }, []);
+
+  const registerTip = useCallback((tipId: string) => {
+    setMountedTips((prev) => (prev.includes(tipId) ? prev : [...prev, tipId]));
+  }, []);
+
+  const unregisterTip = useCallback((tipId: string) => {
+    setMountedTips((prev) => prev.filter((id) => id !== tipId));
+  }, []);
+
+  const dismissTip = useCallback(async (tipId: string) => {
+    setState((prev) =>
+      prev.dismissed_tips.includes(tipId)
+        ? prev
+        : { ...prev, dismissed_tips: [...prev.dismissed_tips, tipId] }
+    );
+    const next = await dismissTipAction(tipId);
+    if (!next) return;
+    setState((prev) => ({
+      ...next,
+      dismissed_tips: Array.from(new Set([...prev.dismissed_tips, ...next.dismissed_tips, tipId])),
+    }));
   }, []);
 
   const value = useMemo<HelpContextValue>(
@@ -60,9 +87,9 @@ export function HelpProvider({
         );
         setStartTourId(null);
       },
-      dismissTip: async (tipId) => {
-        apply(await dismissTipAction(tipId));
-      },
+      dismissTip,
+      registerTip,
+      unregisterTip,
       updateChecklist: async (itemId, done) => {
         apply(await updateChecklistAction(itemId, done));
       },
@@ -73,8 +100,9 @@ export function HelpProvider({
       },
       isTourComplete: (tourId) => state.completed_tours.includes(tourId),
       isTipDismissed: (tipId) => state.dismissed_tips.includes(tipId),
+      isTipActive: (tipId) => firstMountedTip(mountedTips, state.dismissed_tips) === tipId,
     }),
-    [apply, currentWorkspace?.id, startTourId, state]
+    [apply, currentWorkspace?.id, dismissTip, mountedTips, registerTip, startTourId, state, unregisterTip]
   );
 
   return <HelpContext.Provider value={value}>{children}</HelpContext.Provider>;

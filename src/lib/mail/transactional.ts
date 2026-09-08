@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/server";
+import { resolveAppSecret } from "@/lib/workspace/app-secrets";
 
 export type TransactionalTemplate =
   | "digest"
@@ -53,9 +54,9 @@ function prefColumn(template: TransactionalTemplate): keyof {
 export async function sendTransactionalEmail(
   input: TransactionalSendInput
 ): Promise<TransactionalSendResult> {
-  const apiKey = process.env.RESEND_API_KEY;
+  const apiKey = await resolveAppSecret(input.workspaceId, "resend_api_key");
   if (!apiKey) {
-    return { sent: false, reason: "RESEND_API_KEY is not configured" };
+    return { sent: false, reason: "Orbit email is not set up" };
   }
 
   const admin = await createAdminClient();
@@ -95,7 +96,9 @@ export async function sendTransactionalEmail(
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      from: process.env.DIGEST_FROM_EMAIL || "ARYX Orbit <orbit@aryx.pro>",
+      from:
+        (await resolveAppSecret(input.workspaceId, "digest_from_email")) ||
+        "ARYX Orbit <orbit@aryx.pro>",
       to: input.to,
       subject: input.subject,
       text: input.text,

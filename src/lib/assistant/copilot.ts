@@ -28,10 +28,14 @@ function systemPrompt(action: CopilotAction): string {
   }
 }
 
-export async function runLegacyCopilot(action: CopilotAction, prompt: string): Promise<string> {
-  const provider = getAssistantModel();
+export async function runLegacyCopilot(
+  action: CopilotAction,
+  prompt: string,
+  workspaceId?: string
+): Promise<string> {
+  const provider = await getAssistantModel(workspaceId);
   if (!provider) {
-    return `Assistant is not configured. Add OPENAI_API_KEY (preferred) or GOOGLE_GEMINI_API_KEY.\n\nRequest: ${prompt.slice(0, 120)}`;
+    return `Assistant is not set up yet. A workspace admin can add it under Settings → Inbox.\n\nRequest: ${prompt.slice(0, 120)}`;
   }
 
   const result = await generateText({

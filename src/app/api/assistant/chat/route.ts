@@ -34,10 +34,10 @@ export async function POST(request: Request) {
   const limited = rateLimit(request as unknown as Request, RATE_LIMIT_CONFIGS.ai, access.user.id);
   if (limited) return limited;
 
-  const provider = getAssistantModel();
+  const provider = await getAssistantModel(workspaceId);
   if (!provider) {
     return Response.json(
-      { error: "Add OPENAI_API_KEY (preferred) or GOOGLE_GEMINI_API_KEY" },
+      { error: "Assistant is not set up. Open Settings → Inbox to add a key." },
       { status: 503 }
     );
   }

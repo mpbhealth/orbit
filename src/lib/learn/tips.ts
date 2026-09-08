@@ -36,3 +36,11 @@ export const TIPS: FeatureTipDef[] = [
 export function getTip(id: string): FeatureTipDef | undefined {
   return TIPS.find((tip) => tip.id === id);
 }
+
+export function firstMountedTip(mountedIds: string[], dismissed: string[]): string | null {
+  return (
+    TIPS.map((tip) => tip.id).find(
+      (id) => mountedIds.includes(id) && !dismissed.includes(id)
+    ) ?? null
+  );
+}

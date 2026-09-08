@@ -4,11 +4,19 @@ import { itemInWorkspace, requireWorkspaceMember } from "@/lib/auth/tenant";
 import { gmailConfigured, graphConfigured } from "@/lib/mail/accounts";
 import { sendMailboxMessage } from "@/lib/mail/send";
 import { syncGraphInbox } from "@/lib/mail/sync";
+import { isOAuthReady } from "@/lib/workspace/app-secrets";
 import type { ActionResult } from "./workspaces";
 
 export async function listMailAccounts(workspaceId: string) {
   const access = await requireWorkspaceMember(workspaceId);
-  if (!access.ok) return { accounts: [], graphReady: graphConfigured(), gmailReady: gmailConfigured() };
+  if (!access.ok) {
+    return { accounts: [], graphReady: graphConfigured(), gmailReady: gmailConfigured() };
+  }
+
+  const [graphReady, gmailReady] = await Promise.all([
+    isOAuthReady(workspaceId, "graph"),
+    isOAuthReady(workspaceId, "gmail"),
+  ]);
 
   const { data } = await access.supabase
     .from("mail_accounts")
@@ -19,9 +27,27 @@ export async function listMailAccounts(workspaceId: string) {
 
   return {
     accounts: data || [],
-    graphReady: graphConfigured(),
-    gmailReady: gmailConfigured(),
+    graphReady,
+    gmailReady,
   };
+}
+
+export async function disconnectMailbox(
+  workspaceId: string,
+  accountId: string
+): Promise<ActionResult> {
+  const access = await requireWorkspaceMember(workspaceId);
+  if (!access.ok) return { success: false, error: access.error };
+
+  const { error } = await access.supabase
+    .from("mail_accounts")
+    .delete()
+    .eq("id", accountId)
+    .eq("workspace_id", workspaceId)
+    .eq("user_id", access.user.id);
+
+  if (error) return { success: false, error: error.message };
+  return { success: true };
 }
 
 export async function listMailMessages(workspaceId: string, accountId?: string) {

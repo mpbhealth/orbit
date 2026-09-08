@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -382,6 +383,7 @@ interface NavLinkProps {
 
 function NavLink({ item, isActive, disabled, onClick }: NavLinkProps) {
   const Icon = item.icon;
+  const [prefetch, setPrefetch] = useState(false);
 
   if (disabled) {
     return (
@@ -405,7 +407,14 @@ function NavLink({ item, isActive, disabled, onClick }: NavLinkProps) {
   }
 
   return (
-    <Link href={item.href} onClick={onClick} data-tour={item.tourId}>
+    <Link
+      href={item.href}
+      prefetch={prefetch ? null : false}
+      onMouseEnter={() => setPrefetch(true)}
+      onFocus={() => setPrefetch(true)}
+      onClick={onClick}
+      data-tour={item.tourId}
+    >
       <Button
         variant={isActive ? "secondary" : "ghost"}
         className={cn(

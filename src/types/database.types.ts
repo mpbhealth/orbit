@@ -1848,6 +1848,54 @@ export interface Database {
         };
         Relationships: [];
       };
+      workspace_app_secrets: {
+        Row: {
+          workspace_id: string;
+          kind:
+            | "openai_api_key"
+            | "gemini_api_key"
+            | "resend_api_key"
+            | "digest_from_email"
+            | "graph_client_id"
+            | "graph_client_secret"
+            | "gmail_client_id"
+            | "gmail_client_secret";
+          ciphertext: string;
+          updated_by: string;
+          updated_at: string;
+        };
+        Insert: {
+          workspace_id: string;
+          kind:
+            | "openai_api_key"
+            | "gemini_api_key"
+            | "resend_api_key"
+            | "digest_from_email"
+            | "graph_client_id"
+            | "graph_client_secret"
+            | "gmail_client_id"
+            | "gmail_client_secret";
+          ciphertext: string;
+          updated_by: string;
+          updated_at?: string;
+        };
+        Update: {
+          workspace_id?: string;
+          kind?:
+            | "openai_api_key"
+            | "gemini_api_key"
+            | "resend_api_key"
+            | "digest_from_email"
+            | "graph_client_id"
+            | "graph_client_secret"
+            | "gmail_client_id"
+            | "gmail_client_secret";
+          ciphertext?: string;
+          updated_by?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       user_notification_prefs: {
         Row: {
           user_id: string;

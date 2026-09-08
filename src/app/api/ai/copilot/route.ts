@@ -82,7 +82,7 @@ export async function POST(request: NextRequest) {
       runData = result.data;
     }
 
-    const result = await runLegacyCopilot(action, prompt);
+    const result = await runLegacyCopilot(action, prompt, workspaceId);
 
     // Update the AI run with results
     if (runData) {

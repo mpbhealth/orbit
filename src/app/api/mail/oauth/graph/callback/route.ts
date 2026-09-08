@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "OAuth user mismatch" }, { status: 403 });
   }
 
-  const tokens = await exchangeGraphCode(code);
+  const tokens = await exchangeGraphCode(code, state.workspaceId);
   const me = await graphMe(tokens.access_token);
   const email = me.mail || me.userPrincipalName;
   if (!email) return NextResponse.json({ error: "Graph profile has no email" }, { status: 400 });
@@ -44,5 +44,7 @@ export async function GET(request: NextRequest) {
   await syncGraphInbox(accountId, state.workspaceId).catch(() => undefined);
   await ensureGraphSubscription(accountId).catch(() => undefined);
 
-  return NextResponse.redirect(new URL(workspacePath(state.workspaceId, "mail"), request.url));
+  return NextResponse.redirect(
+    new URL(`${workspacePath(state.workspaceId, "settings")}?tab=inbox&connected=outlook`, request.url)
+  );
 }

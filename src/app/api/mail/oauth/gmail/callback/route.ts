@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "OAuth user mismatch" }, { status: 403 });
   }
 
-  const tokens = await exchangeGmailCode(code);
+  const tokens = await exchangeGmailCode(code, state.workspaceId);
   const email = emailFromIdToken(tokens.id_token) || access.user.email;
   if (!email) return NextResponse.json({ error: "Gmail profile has no email" }, { status: 400 });
 
@@ -39,5 +39,7 @@ export async function GET(request: NextRequest) {
     tokenExpiresAt: new Date(Date.now() + tokens.expires_in * 1000),
   });
 
-  return NextResponse.redirect(new URL(workspacePath(state.workspaceId, "mail"), request.url));
+  return NextResponse.redirect(
+    new URL(`${workspacePath(state.workspaceId, "settings")}?tab=inbox&connected=gmail`, request.url)
+  );
 }

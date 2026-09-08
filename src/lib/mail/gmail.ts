@@ -1,3 +1,4 @@
+import { getOAuthApp } from "@/lib/workspace/app-secrets";
 import { appUrl } from "./crypto";
 import { getAccountTokens, saveAccountTokens } from "./accounts";
 
@@ -7,9 +8,9 @@ const TOKEN = "https://oauth2.googleapis.com/token";
 /** Send-only until CASA + Google verification unlocks gmail.readonly. */
 export const GMAIL_SCOPES = ["https://www.googleapis.com/auth/gmail.send", "email"];
 
-export function gmailAuthorizeUrl(state: string): string {
+export function gmailAuthorizeUrl(state: string, clientId: string): string {
   const params = new URLSearchParams({
-    client_id: process.env.GOOGLE_MAIL_CLIENT_ID || "",
+    client_id: clientId,
     redirect_uri: `${appUrl()}/api/mail/oauth/gmail/callback`,
     response_type: "code",
     scope: GMAIL_SCOPES.join(" "),
@@ -20,10 +21,12 @@ export function gmailAuthorizeUrl(state: string): string {
   return `${AUTH}?${params.toString()}`;
 }
 
-export async function exchangeGmailCode(code: string) {
+export async function exchangeGmailCode(code: string, workspaceId: string) {
+  const app = await getOAuthApp(workspaceId, "gmail");
+  if (!app) throw new Error("Gmail is not set up for this workspace");
   const body = new URLSearchParams({
-    client_id: process.env.GOOGLE_MAIL_CLIENT_ID || "",
-    client_secret: process.env.GOOGLE_MAIL_CLIENT_SECRET || "",
+    client_id: app.clientId,
+    client_secret: app.clientSecret,
     code,
     redirect_uri: `${appUrl()}/api/mail/oauth/gmail/callback`,
     grant_type: "authorization_code",
@@ -67,9 +70,11 @@ async function gmailAccessToken(accountId: string): Promise<string> {
     if (!packed.accessToken) throw new Error("Gmail token missing");
     return packed.accessToken;
   }
+  const app = await getOAuthApp(packed.account.workspace_id, "gmail");
+  if (!app) throw new Error("Gmail is not set up for this workspace");
   const body = new URLSearchParams({
-    client_id: process.env.GOOGLE_MAIL_CLIENT_ID || "",
-    client_secret: process.env.GOOGLE_MAIL_CLIENT_SECRET || "",
+    client_id: app.clientId,
+    client_secret: app.clientSecret,
     refresh_token: packed.refreshToken,
     grant_type: "refresh_token",
   });

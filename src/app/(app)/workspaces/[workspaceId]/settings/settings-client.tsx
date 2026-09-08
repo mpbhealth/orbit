@@ -12,6 +12,8 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import { HelpAnalyticsCard } from "@/components/learn/HelpAnalyticsCard";
+import { InboxSettings } from "@/components/settings/inbox-settings";
+import type { InboxSetup } from "@/lib/actions/inbox";
 import { updateWorkspace, deleteWorkspace, setWorkspaceTrainingMode } from "@/lib/actions/workspaces";
 import type { HelpAnalyticsSummary } from "@/lib/learn/analytics";
 import { formatDate } from "@/lib/utils/dates";
@@ -35,6 +37,11 @@ interface SettingsClientProps {
   memberships: any[];
   canManage: boolean;
   analytics?: HelpAnalyticsSummary | null;
+  inbox?: InboxSetup | null;
+  mailAccounts?: { id: string; provider: "graph" | "gmail"; email: string; status: string }[];
+  initialTab?: string;
+  connected?: string;
+  setupHint?: string;
 }
 
 export function SettingsClient({
@@ -42,6 +49,11 @@ export function SettingsClient({
   memberships,
   canManage,
   analytics,
+  inbox,
+  mailAccounts = [],
+  initialTab = "general",
+  connected,
+  setupHint,
 }: SettingsClientProps) {
   const router = useRouter();
   const { refreshWorkspaces } = useWorkspace();
@@ -126,9 +138,10 @@ export function SettingsClient({
         </p>
       </div>
 
-      <Tabs defaultValue="general">
+      <Tabs defaultValue={initialTab}>
         <TabsList>
           <TabsTrigger value="general">General</TabsTrigger>
+          <TabsTrigger value="inbox">Inbox</TabsTrigger>
           <TabsTrigger value="members">Members</TabsTrigger>
           {canManage && <TabsTrigger value="danger">Danger Zone</TabsTrigger>}
         </TabsList>
@@ -237,6 +250,21 @@ export function SettingsClient({
           )}
 
           {canManage && analytics && <HelpAnalyticsCard analytics={analytics} />}
+        </TabsContent>
+
+        <TabsContent value="inbox" className="space-y-6 mt-6">
+          {inbox ? (
+            <InboxSettings
+              workspaceId={workspace.id}
+              canManage={canManage}
+              setup={inbox}
+              accounts={mailAccounts}
+              connected={connected}
+              setupHint={setupHint}
+            />
+          ) : (
+            <p className="text-sm text-muted-foreground">Inbox settings are unavailable.</p>
+          )}
         </TabsContent>
 
         <TabsContent value="members" className="space-y-6 mt-6">

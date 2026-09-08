@@ -1,3 +1,4 @@
+import { getOAuthApp } from "@/lib/workspace/app-secrets";
 import { appUrl } from "./crypto";
 import { getAccountTokens, saveAccountTokens } from "./accounts";
 
@@ -7,9 +8,9 @@ const GRAPH = "https://graph.microsoft.com/v1.0";
 
 export const GRAPH_SCOPES = ["offline_access", "User.Read", "Mail.Read", "Mail.Send"];
 
-export function graphAuthorizeUrl(state: string): string {
+export function graphAuthorizeUrl(state: string, clientId: string): string {
   const params = new URLSearchParams({
-    client_id: process.env.MICROSOFT_GRAPH_CLIENT_ID || "",
+    client_id: clientId,
     response_type: "code",
     redirect_uri: `${appUrl()}/api/mail/oauth/graph/callback`,
     response_mode: "query",
@@ -19,10 +20,12 @@ export function graphAuthorizeUrl(state: string): string {
   return `${AUTH}?${params.toString()}`;
 }
 
-export async function exchangeGraphCode(code: string) {
+export async function exchangeGraphCode(code: string, workspaceId: string) {
+  const app = await getOAuthApp(workspaceId, "graph");
+  if (!app) throw new Error("Outlook is not set up for this workspace");
   const body = new URLSearchParams({
-    client_id: process.env.MICROSOFT_GRAPH_CLIENT_ID || "",
-    client_secret: process.env.MICROSOFT_GRAPH_CLIENT_SECRET || "",
+    client_id: app.clientId,
+    client_secret: app.clientSecret,
     code,
     redirect_uri: `${appUrl()}/api/mail/oauth/graph/callback`,
     grant_type: "authorization_code",
@@ -64,9 +67,11 @@ async function graphAccessToken(accountId: string): Promise<string> {
     if (!packed.accessToken) throw new Error("Mailbox token missing");
     return packed.accessToken;
   }
+  const app = await getOAuthApp(packed.account.workspace_id, "graph");
+  if (!app) throw new Error("Outlook is not set up for this workspace");
   const body = new URLSearchParams({
-    client_id: process.env.MICROSOFT_GRAPH_CLIENT_ID || "",
-    client_secret: process.env.MICROSOFT_GRAPH_CLIENT_SECRET || "",
+    client_id: app.clientId,
+    client_secret: app.clientSecret,
     refresh_token: packed.refreshToken,
     grant_type: "refresh_token",
     scope: GRAPH_SCOPES.join(" "),

@@ -1,12 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Mail, RefreshCw, Send } from "lucide-react";
+import Link from "next/link";
+import { Mail, RefreshCw, Send, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ItemPicker } from "@/components/mail/item-picker";
 import { RichEditor } from "@/components/composer/rich-editor";
 import { htmlToPlainText } from "@/lib/composer/sanitize";
 import {
+  disconnectMailbox,
   linkMailToItem,
   sendConnectedMail,
   syncMailbox,
@@ -50,8 +53,9 @@ export function MailContent({
   const [subject, setSubject] = useState("");
   const [html, setHtml] = useState("");
   const [text, setText] = useState("");
-  const [itemId, setItemId] = useState("");
+  const [item, setItem] = useState<{ id: string; label: string } | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(messages[0]?.id ?? null);
+  const inboxHref = `/workspaces/${workspaceId}/settings?tab=inbox`;
 
   const send = async () => {
     const result = await sendConnectedMail({
@@ -69,18 +73,22 @@ export function MailContent({
 
   return (
     <div className="flex h-full flex-col gap-4 p-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">Mail</h1>
           <p className="text-sm text-muted-foreground">
-            Outlook inbox first. Gmail is send-only until Google verification + CASA.
+            Your connected Outlook inbox. Gmail can send until Google verification is done.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link href={inboxHref}>
+              <Settings className="mr-2 h-4 w-4" />
+              Inbox settings
+            </Link>
+          </Button>
           <Button asChild variant={graphReady ? "default" : "secondary"} disabled={!graphReady}>
-            <a href={`/api/mail/oauth/graph/start?workspaceId=${workspaceId}`}>
-              Connect Outlook
-            </a>
+            <a href={`/api/mail/oauth/graph/start?workspaceId=${workspaceId}`}>Connect Outlook</a>
           </Button>
           <Button asChild variant="outline" disabled={!gmailReady}>
             <a href={`/api/mail/oauth/gmail/start?workspaceId=${workspaceId}`}>
@@ -92,8 +100,11 @@ export function MailContent({
 
       {!graphReady && !gmailReady ? (
         <p className="rounded-lg border bg-muted/40 px-3 py-2 text-sm">
-          Add MICROSOFT_GRAPH_CLIENT_ID / SECRET to connect Outlook. Gmail send needs
-          GOOGLE_MAIL_CLIENT_ID / SECRET. Tokens stay server-only.
+          Outlook and Gmail are not turned on yet.{" "}
+          <Link href={inboxHref} className="underline">
+            Open Inbox settings
+          </Link>{" "}
+          to add the apps, then connect your mailbox.
         </p>
       ) : null}
 
@@ -102,33 +113,52 @@ export function MailContent({
           <div className="rounded-lg border p-3">
             <p className="mb-2 text-xs font-medium uppercase text-muted-foreground">Accounts</p>
             {accounts.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No mailbox connected.</p>
+              <p className="text-sm text-muted-foreground">
+                No mailbox connected. Use Connect Outlook above, or finish setup in settings.
+              </p>
             ) : (
               accounts.map((account) => (
                 <div key={account.id} className="mb-2 text-sm">
                   <div className="font-medium">{account.email}</div>
                   <div className="text-xs text-muted-foreground">
-                    {account.provider} · {account.status}
+                    {account.provider === "graph" ? "Outlook" : "Gmail"} · {account.status}
                   </div>
-                  {account.provider === "graph" ? (
+                  <div className="mt-1 flex gap-1">
+                    {account.provider === "graph" ? (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-7 px-2"
+                        onClick={async () => {
+                          const result = await syncMailbox(workspaceId, account.id);
+                          toast({
+                            title: result.success ? "Synced" : "Sync failed",
+                            description: result.success
+                              ? `${result.data?.count ?? 0} messages`
+                              : result.error,
+                          });
+                        }}
+                      >
+                        <RefreshCw className="mr-1 h-3 w-3" />
+                        Sync inbox
+                      </Button>
+                    ) : null}
                     <Button
                       size="sm"
                       variant="ghost"
-                      className="mt-1 h-7 px-2"
+                      className="h-7 px-2"
                       onClick={async () => {
-                        const result = await syncMailbox(workspaceId, account.id);
+                        const result = await disconnectMailbox(workspaceId, account.id);
                         toast({
-                          title: result.success ? "Synced" : "Sync failed",
-                          description: result.success
-                            ? `${result.data?.count ?? 0} messages`
-                            : result.error,
+                          title: result.success ? "Disconnected" : "Could not disconnect",
+                          description: result.error,
+                          variant: result.success ? "default" : "destructive",
                         });
                       }}
                     >
-                      <RefreshCw className="mr-1 h-3 w-3" />
-                      Sync inbox
+                      Disconnect
                     </Button>
-                  ) : null}
+                  </div>
                 </div>
               ))
             )}
@@ -171,7 +201,7 @@ export function MailContent({
               <Input placeholder="To" value={to} onChange={(e) => setTo(e.target.value)} />
               <Input placeholder="Subject" value={subject} onChange={(e) => setSubject(e.target.value)} />
               <RichEditor
-                placeholder="Write as you — this uses the connected mailbox, not Resend."
+                placeholder="Write as you — this uses the connected mailbox, not Orbit notices."
                 onChange={(nextHtml, nextText) => {
                   setHtml(nextHtml);
                   setText(nextText);
@@ -188,24 +218,20 @@ export function MailContent({
               Link selected message to an item
             </div>
             <div className="flex gap-2">
-              <Input
-                placeholder="Item UUID"
-                value={itemId}
-                onChange={(e) => setItemId(e.target.value)}
-              />
+              <ItemPicker workspaceId={workspaceId} value={item} onChange={setItem} />
               <Button
                 variant="outline"
-                disabled={!selectedId || !itemId}
+                disabled={!selectedId || !item}
                 onClick={async () => {
-                  if (!selectedId) return;
+                  if (!selectedId || !item) return;
                   const result = await linkMailToItem({
                     workspaceId,
                     mailMessageId: selectedId,
-                    itemId,
+                    itemId: item.id,
                   });
                   toast({
                     title: result.success ? "Linked" : "Link failed",
-                    description: result.success ? "Item drawer can show this thread." : result.error,
+                    description: result.success ? item.label : result.error,
                   });
                 }}
               >

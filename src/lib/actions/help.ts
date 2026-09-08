@@ -220,6 +220,7 @@ export async function dismissTip(tipId: string): Promise<UserHelpState | null> {
   const tips = state.dismissed_tips.includes(tipId)
     ? state.dismissed_tips
     : [...state.dismissed_tips, tipId];
+  const nextState = { ...state, dismissed_tips: tips };
 
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -231,7 +232,7 @@ export async function dismissTip(tipId: string): Promise<UserHelpState | null> {
 
   if (error) {
     console.error("Error dismissing tip:", error);
-    return state;
+    return nextState;
   }
 
   return asHelpState(data as Record<string, unknown>, user.id);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Loader2, Mic, MicOff, Send, Sparkles, Volume2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -109,6 +110,14 @@ export function AssistantChat({ variant, onClose }: AssistantChatProps) {
         <div className="flex items-center gap-2 text-sm font-medium">
           <Sparkles className="h-4 w-4 text-violet-500" />
           Assistant
+          {workspaceId ? (
+            <Link
+              href={`/workspaces/${workspaceId}/settings?tab=inbox`}
+              className="text-xs font-normal text-muted-foreground underline-offset-2 hover:underline"
+            >
+              Inbox settings
+            </Link>
+          ) : null}
         </div>
         <div className="flex items-center gap-1">
           <Button
@@ -133,6 +142,16 @@ export function AssistantChat({ variant, onClose }: AssistantChatProps) {
             <p className="text-sm text-muted-foreground">
               Find work, explain this page, create items, or draft a message. Sending mail or
               channel messages needs a confirm.
+              {workspaceId ? (
+                <>
+                  {" "}
+                  Keys live in{" "}
+                  <Link href={`/workspaces/${workspaceId}/settings?tab=inbox`} className="underline">
+                    Settings → Inbox
+                  </Link>
+                  .
+                </>
+              ) : null}
             </p>
             <div className="flex flex-wrap gap-1.5">
               {PRESETS.map((preset) => (

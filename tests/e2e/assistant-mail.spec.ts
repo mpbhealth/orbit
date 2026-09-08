@@ -36,6 +36,9 @@ test.describe("Assistant and Mail", () => {
 
     await page.goto(`/workspaces/${workspaceId}/mail`);
     await expect(page.getByRole("heading", { name: "Mail" })).toBeVisible();
-    await expect(page.getByText("Outlook inbox first")).toBeVisible();
+    await expect(page.getByText("Inbox settings")).toBeVisible();
+    await page.getByRole("link", { name: "Inbox settings" }).click();
+    await expect(page.getByRole("heading", { name: "Workspace Settings" })).toBeVisible();
+    await expect(page.getByText("Your mailbox")).toBeVisible();
   });
 });
