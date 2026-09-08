@@ -49,6 +49,26 @@ describe("Monday type mapper", () => {
       expect.arrayContaining([expect.objectContaining({ label: "Working on it" })])
     );
   });
+
+  it("reads Monday status labels when they are objects, not strings", () => {
+    const column = buildMondayColumn({
+      externalId: "status",
+      name: "Status",
+      mondayType: "color",
+      samples: [
+        { name: "Working on it", color: "#fdab3d" },
+        { label: "Done" },
+        "Stuck",
+      ],
+    });
+    expect(column.config.options).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ label: "Working on it" }),
+        expect.objectContaining({ label: "Done" }),
+        expect.objectContaining({ label: "Stuck" }),
+      ])
+    );
+  });
 });
 
 describe("Monday dump parser", () => {

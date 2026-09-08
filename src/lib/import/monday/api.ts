@@ -1,4 +1,11 @@
-import { buildMondayColumn, extractDependencyIds, parseDurationMinutes, parseMondayCellValue, slugify } from "./map";
+import {
+  buildMondayColumn,
+  extractDependencyIds,
+  mondayLabelTexts,
+  parseDurationMinutes,
+  parseMondayCellValue,
+  slugify,
+} from "./map";
 import type {
   MondayBoard,
   MondayCell,
@@ -120,15 +127,17 @@ const ITEMS_QUERY = `
 function settingsOptions(settingsStr?: string): string[] {
   if (!settingsStr) return [];
   try {
-    const parsed = JSON.parse(settingsStr) as {
-      labels?: Record<string, string>;
-      labels_positions_v2?: Record<string, unknown>;
-    };
-    if (parsed.labels) return Object.values(parsed.labels);
+    const parsed = JSON.parse(settingsStr) as { labels?: unknown };
+    const labels = parsed.labels;
+    const values = Array.isArray(labels)
+      ? labels
+      : labels && typeof labels === "object"
+        ? Object.values(labels)
+        : [];
+    return mondayLabelTexts(values);
   } catch {
     return [];
   }
-  return [];
 }
 
 function filesFromItem(item: MondayApiItem, fileColumns: MondayColumn[]): MondayFile[] {
@@ -141,8 +150,11 @@ function filesFromItem(item: MondayApiItem, fileColumns: MondayColumn[]): Monday
   const fromCells: MondayFile[] = [];
   for (const column of fileColumns) {
     const cell = item.column_values?.find((value) => value.id === column.externalId);
-    if (!cell?.text) continue;
-    for (const part of cell.text.split(/[,;]/).map((value) => value.trim()).filter(Boolean)) {
+    if (cell?.text == null || cell.text === "") continue;
+    for (const part of String(cell.text)
+      .split(/[,;]/)
+      .map((value) => value.trim())
+      .filter(Boolean)) {
       fromCells.push({
         name: part,
         url: /^https?:\/\//i.test(part) ? part : undefined,

@@ -74,8 +74,32 @@ const RECEIVER_LABELS: Record<MondayColumnKind, MondayReceiver> = {
   time_tracking: { kind: "time", label: "Time tracker + estimate", orbitType: "time_tracking" },
 };
 
-export function slugify(value: string, fallback = "col"): string {
-  const slug = value
+export function mondayLabelText(value: unknown): string | null {
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    return trimmed || null;
+  }
+  if (typeof value === "number" || typeof value === "boolean") {
+    return String(value);
+  }
+  if (value && typeof value === "object") {
+    const row = value as Record<string, unknown>;
+    for (const key of ["name", "label", "text", "title"]) {
+      if (typeof row[key] === "string" && row[key].trim()) {
+        return row[key].trim();
+      }
+    }
+  }
+  return null;
+}
+
+export function mondayLabelTexts(samples: unknown[] | undefined): string[] {
+  if (!samples) return [];
+  return samples.map(mondayLabelText).filter((value): value is string => Boolean(value));
+}
+
+export function slugify(value: unknown, fallback = "col"): string {
+  const slug = String(value ?? "")
     .toLowerCase()
     .trim()
     .replace(/[^a-z0-9]+/g, "-")
@@ -91,7 +115,7 @@ export function normalizeMondayType(raw: string): string {
     .replace(/[()]/g, "");
 }
 
-export function mapMondayType(rawType: string, header = "", samples: string[] = []): MondayColumnKind {
+export function mapMondayType(rawType: string, header = "", samples: unknown[] = []): MondayColumnKind {
   const fromType = TYPE_ALIASES[normalizeMondayType(rawType)];
   if (fromType) return fromType as MondayColumnKind;
 
@@ -118,7 +142,7 @@ export function mapMondayType(rawType: string, header = "", samples: string[] = 
   if (/location|country|address/.test(name)) return "location";
   if (/formula|auto number/.test(name)) return "formula";
 
-  const useful = samples.map((sample) => sample.trim()).filter(Boolean).slice(0, 12);
+  const useful = mondayLabelTexts(samples).slice(0, 12);
   if (useful.length > 0 && useful.every((sample) => Boolean(parseFlexibleDate(sample)))) {
     return "date";
   }
@@ -152,7 +176,7 @@ export function buildMondayColumn(input: {
   externalId: string;
   name: string;
   mondayType?: string;
-  samples?: string[];
+  samples?: unknown[];
 }): MondayColumn {
   const orbitType = mapMondayType(input.mondayType || input.name, input.name, input.samples ?? []);
   const config =
@@ -177,12 +201,12 @@ export function buildMondayColumn(input: {
   };
 }
 
-export function uniqueOptions(samples: string[]): ColumnOption[] {
+export function uniqueOptions(samples: unknown[]): ColumnOption[] {
   const seen = new Set<string>();
   const options: ColumnOption[] = [];
   const palette = ["#6b7280", "#3b82f6", "#8b5cf6", "#f59e0b", "#10b981", "#ef4444", "#ec4899"];
 
-  for (const sample of samples) {
+  for (const sample of mondayLabelTexts(samples)) {
     for (const part of sample.split(/[,;]/).map((value) => value.trim()).filter(Boolean)) {
       const key = part.toLowerCase();
       if (seen.has(key)) continue;
@@ -200,8 +224,8 @@ export function uniqueOptions(samples: string[]): ColumnOption[] {
   return options.length > 0 ? options : (defaultConfigForType("status").options as ColumnOption[]);
 }
 
-export function parseDurationMinutes(raw: string): number | null {
-  const text = raw.trim().toLowerCase();
+export function parseDurationMinutes(raw: unknown): number | null {
+  const text = String(raw ?? "").trim().toLowerCase();
   if (!text) return null;
   if (/^\d+$/.test(text)) return Number(text);
   const hours = text.match(/(\d+(?:\.\d+)?)\s*h/);
@@ -219,10 +243,10 @@ export function parseDurationMinutes(raw: string): number | null {
 
 export function parseMondayCellValue(
   column: MondayColumn,
-  raw: string,
+  raw: unknown,
   members: Profile[] = []
 ): Json {
-  const text = raw.trim();
+  const text = String(raw ?? "").trim();
   if (!text) return {};
 
   if (column.orbitType === "dependency" || column.orbitType === "time_tracking") {
@@ -282,8 +306,8 @@ export function parseMondayCellValue(
   return { value: text };
 }
 
-export function extractDependencyIds(raw: string): string[] {
-  return raw
+export function extractDependencyIds(raw: unknown): string[] {
+  return String(raw ?? "")
     .split(/[,;]/)
     .map((part) => part.trim())
     .filter(Boolean);
