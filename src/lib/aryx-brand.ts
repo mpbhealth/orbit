@@ -26,7 +26,7 @@ export const ARYX_BRAND = {
     cta: "linear-gradient(135deg, #FF5A1F 0%, #FF7A00 52%, #FFC300 100%)",
   },
   fonts: {
-    display: "Satoshi, 'Inter Tight', system-ui, sans-serif",
+    display: "'Inter Tight', system-ui, sans-serif",
     body: "Inter, system-ui, sans-serif",
     mono: "'JetBrains Mono', ui-monospace, monospace",
   },

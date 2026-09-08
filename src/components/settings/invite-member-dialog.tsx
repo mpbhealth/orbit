@@ -90,8 +90,8 @@ export function InviteMemberDialog({
 
       if (result.success) {
         toast({
-          title: "Member invited",
-          description: `${email} has been added to the workspace as ${role}.`,
+          title: "Invite sent",
+          description: `${email} will get access as ${role} after they accept at ARYX Accounts.`,
         });
         setEmail("");
         setRole("member");
@@ -136,7 +136,8 @@ export function InviteMemberDialog({
             Invite Team Member
           </DialogTitle>
           <DialogDescription>
-            Add someone to your workspace. They must have an ARYX Orbit account.
+            We email them a pending invite. They sign in or create an account at ARYX
+            Accounts, then their workspace access becomes active.
           </DialogDescription>
         </DialogHeader>
 
@@ -191,9 +192,8 @@ export function InviteMemberDialog({
           {/* Info box */}
           <div className="rounded-lg bg-muted/50 p-3 text-sm text-muted-foreground">
             <p>
-              <strong>Note:</strong> The person must already have an ARYX Orbit account
-              with this email. If they don&apos;t have an account yet, ask them to
-              sign up first.
+              They do not need an Orbit login first. The invite goes through ARYX
+              Accounts. Map this workspace to an EnrollFlow-linked org before sending.
             </p>
           </div>
 

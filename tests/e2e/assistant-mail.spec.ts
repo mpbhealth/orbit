@@ -36,6 +36,10 @@ test.describe("Assistant and Mail", () => {
 
     await page.goto(`/workspaces/${workspaceId}/mail`);
     await expect(page.getByRole("heading", { name: "Mail" })).toBeVisible();
+    await expect(page.getByText("Share, invite, or assign")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Share" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Invite" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Assign" })).toBeVisible();
     await expect(page.getByText("Inbox settings")).toBeVisible();
     await page.getByRole("link", { name: "Inbox settings" }).click();
     await expect(page.getByRole("heading", { name: "Workspace Settings" })).toBeVisible();

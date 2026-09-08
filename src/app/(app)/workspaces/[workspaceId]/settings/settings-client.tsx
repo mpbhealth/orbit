@@ -2,39 +2,50 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { GraduationCap, Settings, Users, Pencil, Trash2, UserPlus } from "lucide-react";
+import { GraduationCap, Settings, Users, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import { HelpAnalyticsCard } from "@/components/learn/HelpAnalyticsCard";
 import { InboxSettings } from "@/components/settings/inbox-settings";
 import type { InboxSetup } from "@/lib/actions/inbox";
-import { updateWorkspace, deleteWorkspace, setWorkspaceTrainingMode } from "@/lib/actions/workspaces";
+import {
+  updateWorkspace,
+  deleteWorkspace,
+  setWorkspaceTrainingMode,
+  setWorkspaceAccountsOrg,
+  resendWorkspaceInvitation,
+  revokeWorkspaceInvitation,
+} from "@/lib/actions/workspaces";
+import type { SyncedAccountsOrg } from "@/lib/accounts/orgs";
 import type { HelpAnalyticsSummary } from "@/lib/learn/analytics";
 import { formatDate } from "@/lib/utils/dates";
 import { InviteMemberDialog } from "@/components/settings/invite-member-dialog";
+import { MemberAccessRow } from "@/components/settings/member-access-row";
 import { Switch } from "@/components/ui/switch";
 import { useWorkspace } from "@/providers/workspace-provider";
 import type { Workspace, WorkspaceMembership } from "@/types/database.types";
-
-interface MembershipWithUser extends WorkspaceMembership {
-  user?: {
-    id: string;
-    full_name: string | null;
-    avatar_url: string | null;
-    created_at: string;
-  } | null;
-}
+import type { WorkspaceInvitationRow, WorkspaceMemberRow } from "@/lib/db/workspaces";
+import type { WorkspaceRole } from "@/lib/utils/permissions";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useToast } from "@/lib/hooks/use-toast";
 
 interface SettingsClientProps {
   workspace: Workspace & { role: WorkspaceMembership["role"] };
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  memberships: any[];
+  memberships: WorkspaceMemberRow[];
+  invitations?: WorkspaceInvitationRow[];
+  accountsOrgs?: SyncedAccountsOrg[];
+  currentUserId?: string | null;
   canManage: boolean;
   analytics?: HelpAnalyticsSummary | null;
   inbox?: InboxSetup | null;
@@ -47,6 +58,9 @@ interface SettingsClientProps {
 export function SettingsClient({
   workspace,
   memberships,
+  invitations = [],
+  accountsOrgs = [],
+  currentUserId = null,
   canManage,
   analytics,
   inbox,
@@ -57,6 +71,8 @@ export function SettingsClient({
 }: SettingsClientProps) {
   const router = useRouter();
   const { refreshWorkspaces } = useWorkspace();
+  const { toast } = useToast();
+  const ownerCount = memberships.filter((row) => row.role === "owner").length;
   const [name, setName] = useState(workspace.name);
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -216,6 +232,50 @@ export function SettingsClient({
                   {workspace.role}
                 </Badge>
               </div>
+
+              {canManage && (
+                <div className="grid gap-2">
+                  <Label htmlFor="accounts-org">ARYX Accounts organization</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Identity comes from EnrollFlow organizations, synced into Accounts.
+                    Map this workspace before inviting people.
+                  </p>
+                  {accountsOrgs.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                      No EnrollFlow-linked Accounts orgs are available. Set
+                      ACCOUNTS_SUPABASE_URL and ACCOUNTS_SERVICE_ROLE_KEY, then sync Accounts.
+                    </p>
+                  ) : (
+                    <Select
+                      value={workspace.accounts_org_id || undefined}
+                      onValueChange={async (value) => {
+                        const result = await setWorkspaceAccountsOrg(workspace.id, value || null);
+                        if (!result.success) {
+                          toast({
+                            title: "Could not map organization",
+                            description: result.error,
+                            variant: "destructive",
+                          });
+                          return;
+                        }
+                        toast({ title: "Organization mapped" });
+                        router.refresh();
+                      }}
+                    >
+                      <SelectTrigger id="accounts-org" className="max-w-md">
+                        <SelectValue placeholder="Select an EnrollFlow org" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {accountsOrgs.map((org) => (
+                          <SelectItem key={org.accounts_org_id} value={org.accounts_org_id}>
+                            {org.name} ({org.slug})
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                </div>
+              )}
             </CardContent>
           </Card>
 
@@ -277,7 +337,10 @@ export function SettingsClient({
                     Workspace Members
                   </CardTitle>
                   <CardDescription>
-                    {memberships.length} member{memberships.length !== 1 ? "s" : ""} in this workspace
+                    {memberships.length} member{memberships.length !== 1 ? "s" : ""}
+                    {invitations.length > 0
+                      ? ` · ${invitations.length} pending invite${invitations.length !== 1 ? "s" : ""}`
+                      : ""}
                   </CardDescription>
                 </div>
                 {canManage && (
@@ -288,44 +351,86 @@ export function SettingsClient({
                 )}
               </div>
             </CardHeader>
-            <CardContent>
-              <div className="space-y-3">
-                {memberships.map((membership) => (
-                  <div
-                    key={membership.user_id}
-                    className="flex items-center justify-between py-3 px-4 border rounded-lg"
-                  >
-                    <div className="flex items-center gap-3">
-                      <Avatar>
-                        <AvatarFallback>
-                          {(membership.user?.full_name || "U").slice(0, 2).toUpperCase()}
-                        </AvatarFallback>
-                      </Avatar>
+            <CardContent className="space-y-4">
+              {canManage && !workspace.accounts_org_id ? (
+                <p className="text-sm text-muted-foreground">
+                  Map an Accounts organization on the General tab before inviting people.
+                </p>
+              ) : null}
+              {memberships.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No active members yet.</p>
+              ) : (
+                <div className="space-y-3">
+                  {memberships.map((membership) => (
+                    <MemberAccessRow
+                      key={membership.user_id}
+                      workspaceId={workspace.id}
+                      membership={membership}
+                      actorRole={workspace.role as WorkspaceRole}
+                      actorUserId={currentUserId}
+                      ownerCount={ownerCount}
+                    />
+                  ))}
+                </div>
+              )}
+              {invitations.length > 0 ? (
+                <div className="space-y-3">
+                  <p className="text-sm font-medium">Pending invites</p>
+                  {invitations.map((invitation) => (
+                    <div
+                      key={invitation.id}
+                      className="flex flex-col gap-3 py-3 px-4 border rounded-lg sm:flex-row sm:items-center sm:justify-between"
+                    >
                       <div>
-                        <p className="font-medium">
-                          {membership.user?.full_name || "Unknown user"}
-                        </p>
+                        <p className="font-medium">{invitation.email}</p>
                         <p className="text-xs text-muted-foreground">
-                          Joined {formatDate(membership.created_at)}
+                          {invitation.role} · expires {formatDate(invitation.expires_at)}
                         </p>
                       </div>
+                      {canManage ? (
+                        <div className="flex items-center gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={async () => {
+                              const result = await resendWorkspaceInvitation(
+                                workspace.id,
+                                invitation.id
+                              );
+                              toast({
+                                title: result.success ? "Invite resent" : "Could not resend",
+                                description: result.error,
+                                variant: result.success ? "default" : "destructive",
+                              });
+                              if (result.success) router.refresh();
+                            }}
+                          >
+                            Resend
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={async () => {
+                              const result = await revokeWorkspaceInvitation(
+                                workspace.id,
+                                invitation.id
+                              );
+                              toast({
+                                title: result.success ? "Invite revoked" : "Could not revoke",
+                                description: result.error,
+                                variant: result.success ? "default" : "destructive",
+                              });
+                              if (result.success) router.refresh();
+                            }}
+                          >
+                            Revoke
+                          </Button>
+                        </div>
+                      ) : null}
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Badge
-                        variant={getRoleBadgeVariant(membership.role)}
-                        className="capitalize"
-                      >
-                        {membership.role}
-                      </Badge>
-                      <Badge
-                        variant={membership.status === "active" ? "default" : "secondary"}
-                      >
-                        {membership.status}
-                      </Badge>
-                    </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              ) : null}
             </CardContent>
           </Card>
         </TabsContent>

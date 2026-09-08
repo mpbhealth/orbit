@@ -6,15 +6,17 @@ const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 
 const withPWA = withPWAInit({
   dest: "public",
-  register: true,
+  // Workbox intercepts App Router navigations and throws no-response on
+  // /mail and other workspace routes. Stop generating and registering it.
+  register: false,
   skipWaiting: true,
-  disable: process.env.NODE_ENV === "development",
-  // Do not prefetch/cache App Router navigations. That produced unused
-  // <link rel="preload"> warnings and Workbox no-response on /import.
+  disable: true,
   cacheOnFrontEndNav: false,
   aggressiveFrontEndNavCaching: false,
   cacheStartUrl: false,
-  reloadOnOnline: true,
+  reloadOnOnline: false,
+  extendDefaultRuntimeCaching: false,
+  fallbacks: {},
   workboxOptions: {
     disableDevLogs: true,
     navigationPreload: false,
@@ -70,6 +72,10 @@ const withPWA = withPWAInit({
             maxAgeSeconds: 365 * 24 * 60 * 60,
           },
         },
+      },
+      {
+        urlPattern: /^https?.*/i,
+        handler: "NetworkOnly",
       },
     ],
   },

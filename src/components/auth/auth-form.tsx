@@ -237,9 +237,13 @@ function PasswordInput({
 export function AuthForm({ mode }: AuthFormProps) {
   const [error, setError] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
+  const [accountsHref, setAccountsHref] = useState("https://accounts.aryx.pro/login?app=orbit");
 
   useEffect(() => {
     setMounted(true);
+    const base = process.env.NEXT_PUBLIC_ACCOUNTS_URL || "https://accounts.aryx.pro";
+    const returnTo = `${window.location.origin}/auth/sso`;
+    setAccountsHref(`${base}/login?app=orbit&return_to=${encodeURIComponent(returnTo)}`);
   }, []);
 
   const handleSubmit = async (formData: FormData) => {
@@ -293,10 +297,20 @@ export function AuthForm({ mode }: AuthFormProps) {
             </h2>
             <p className="mt-2 text-sm text-slate-400">
               {mode === "login"
-                ? "Sign in to your ARYX Orbit workspace"
-                : "Create your account to run boards, station, and automations"}
+                ? "Continue with ARYX Accounts, or use your Orbit password"
+                : "Create your ARYX Accounts login, then come back to Orbit"}
             </p>
           </div>
+
+          <a
+            href={accountsHref}
+            className="
+              mb-5 flex h-12 items-center justify-center rounded-md border border-white/15
+              bg-white/5 text-sm font-medium text-white hover:bg-white/10
+            "
+          >
+            Continue with ARYX Accounts
+          </a>
 
           {/* Form */}
           <form action={handleSubmit} className="space-y-5">

@@ -55,34 +55,7 @@ export function useServiceWorker() {
     // Set initial online status
     setState((prev) => ({ ...prev, isOnline: navigator.onLine }));
 
-    // Check for existing registration
-    navigator.serviceWorker.getRegistration().then((registration) => {
-      if (registration) {
-        setState((prev) => ({
-          ...prev,
-          isRegistered: true,
-          registration,
-        }));
-
-        // Listen for updates
-        registration.addEventListener("updatefound", () => {
-          const newWorker = registration.installing;
-          if (newWorker) {
-            newWorker.addEventListener("statechange", () => {
-              if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
-                setState((prev) => ({ ...prev, isUpdateAvailable: true }));
-              }
-            });
-          }
-        });
-      }
-    });
-
-    // Listen for controller change (after skipWaiting)
-    navigator.serviceWorker.addEventListener("controllerchange", () => {
-      // New service worker has taken control
-      console.log("Service worker updated");
-    });
+    void unregisterOrbitServiceWorkers();
 
     return () => {
       window.removeEventListener("online", handleOnline);
@@ -98,6 +71,16 @@ export function useServiceWorker() {
 }
 
 // Hook for just online status (lighter weight)
+export async function unregisterOrbitServiceWorkers() {
+  if (!("serviceWorker" in navigator)) return;
+  const registrations = await navigator.serviceWorker.getRegistrations();
+  await Promise.all(registrations.map((registration) => registration.unregister()));
+  if (window.caches) {
+    const keys = await caches.keys();
+    await Promise.all(keys.map((key) => caches.delete(key)));
+  }
+}
+
 export function useOnlineStatus() {
   const [isOnline, setIsOnline] = useState(true);
 

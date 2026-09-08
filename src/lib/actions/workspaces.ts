@@ -5,7 +5,23 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { WorkspaceMembership } from "@/types/database.types";
 import { auditServerAction } from "@/lib/utils/audit-log";
-import { requireWorkspaceMember } from "@/lib/auth/tenant";
+import { findAuthUserByEmail } from "@/lib/auth/find-user";
+import { requireWorkspaceMember, type TenantOk } from "@/lib/auth/tenant";
+import {
+  createAccountsOrgInvitation,
+  grantOrbitLicense,
+  listSyncedAccountsOrgs,
+  revokeAccountsOrgInvitation,
+} from "@/lib/accounts/orgs";
+import { accountsConfigured, accountsInviteUrl } from "@/lib/accounts/config";
+import type { SyncedAccountsOrg } from "@/lib/accounts/orgs";
+import {
+  accountsRoleFromOrbitRole,
+  canChangeMemberRole,
+  canRemoveWorkspaceMember,
+  isWorkspaceRole,
+} from "@/lib/utils/permissions";
+import type { WorkspaceRole } from "@/lib/utils/permissions";
 
 // ============================================================================
 // VALIDATION SCHEMAS
@@ -195,35 +211,61 @@ export async function deleteWorkspace(workspaceId: string): Promise<ActionResult
   return { success: true };
 }
 
-/**
- * Get workspace members
- */
-export async function getWorkspaceMembers(workspaceId: string) {
-  const access = await requireWorkspaceMember(workspaceId);
+export async function listWorkspaceAccountsOrgs(): Promise<SyncedAccountsOrg[]> {
+  return listSyncedAccountsOrgs();
+}
+
+export async function setWorkspaceAccountsOrg(
+  workspaceId: string,
+  accountsOrgId: string | null
+): Promise<ActionResult> {
+  const access = await requireWorkspaceMember(workspaceId, { minRole: "admin" });
   if (!access.ok) {
-    return [];
+    return { success: false, error: access.error };
   }
 
-  const { data, error } = await access.supabase
-    .from("workspace_memberships")
-    .select(`
-      role,
-      status,
-      created_at,
-      user:profiles (
-        id,
-        full_name,
-        avatar_url
-      )
-    `)
-    .eq("workspace_id", workspaceId)
-    .eq("status", "active");
+  if (accountsOrgId) {
+    const orgs = await listSyncedAccountsOrgs();
+    if (!orgs.some((org) => org.accounts_org_id === accountsOrgId)) {
+      return { success: false, error: "Choose an Accounts org that is synced from EnrollFlow" };
+    }
+    const licensed = await grantOrbitLicense(accountsOrgId);
+    if (!licensed.ok) {
+      return { success: false, error: licensed.error };
+    }
+  }
+
+  const { error } = await access.supabase
+    .from("workspaces")
+    .update({ accounts_org_id: accountsOrgId })
+    .eq("id", workspaceId);
 
   if (error) {
-    return [];
+    return { success: false, error: error.message };
   }
 
-  return data;
+  await auditServerAction("workspace.update", access.user.id, {
+    workspace_id: workspaceId,
+    entity_type: "workspace",
+    entity_id: workspaceId,
+    metadata: { accounts_org_id: accountsOrgId },
+  });
+
+  revalidatePath("/", "layout");
+  return { success: true };
+}
+
+async function countWorkspaceOwners(
+  supabase: TenantOk["supabase"],
+  workspaceId: string
+) {
+  const { count } = await supabase
+    .from("workspace_memberships")
+    .select("user_id", { count: "exact", head: true })
+    .eq("workspace_id", workspaceId)
+    .eq("status", "active")
+    .eq("role", "owner");
+  return count ?? 0;
 }
 
 /**
@@ -238,22 +280,54 @@ export async function updateMemberRole(
   if (!access.ok) {
     return { success: false, error: access.error };
   }
+  if (!isWorkspaceRole(role) || !access.role) {
+    return { success: false, error: "Invalid access level" };
+  }
 
-  const { error } = await access.supabase
+  const { data: target } = await access.supabase
+    .from("workspace_memberships")
+    .select("user_id, role, status")
+    .eq("workspace_id", workspaceId)
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (!target || target.status !== "active") {
+    return { success: false, error: "Member not found" };
+  }
+
+  const ownerCount = await countWorkspaceOwners(access.supabase, workspaceId);
+  const decision = canChangeMemberRole({
+    actorRole: access.role as WorkspaceRole,
+    actorUserId: access.user.id,
+    targetUserId: userId,
+    currentRole: target.role,
+    nextRole: role,
+    ownerCount,
+  });
+  if (!decision.allowed) {
+    return { success: false, error: decision.reason };
+  }
+
+  const { data, error } = await access.supabase
     .from("workspace_memberships")
     .update({ role })
     .eq("workspace_id", workspaceId)
-    .eq("user_id", userId);
+    .eq("user_id", userId)
+    .select("user_id")
+    .maybeSingle();
 
   if (error) {
     return { success: false, error: error.message };
+  }
+  if (!data) {
+    return { success: false, error: "Access change was blocked" };
   }
 
   await auditServerAction("workspace.member.role_change", access.user.id, {
     workspace_id: workspaceId,
     entity_type: "membership",
     entity_id: userId,
-    metadata: { role },
+    metadata: { from: target.role, to: role },
   });
 
   revalidatePath("/", "layout");
@@ -270,6 +344,29 @@ export async function removeMember(
   const access = await requireWorkspaceMember(workspaceId, { minRole: "admin" });
   if (!access.ok) {
     return { success: false, error: access.error };
+  }
+
+  const { data: target } = await access.supabase
+    .from("workspace_memberships")
+    .select("user_id, role, status")
+    .eq("workspace_id", workspaceId)
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (!target) {
+    return { success: false, error: "Member not found" };
+  }
+
+  const ownerCount = await countWorkspaceOwners(access.supabase, workspaceId);
+  const decision = canRemoveWorkspaceMember({
+    actorRole: access.role as WorkspaceRole,
+    actorUserId: access.user.id,
+    targetUserId: userId,
+    targetRole: target.role,
+    ownerCount,
+  });
+  if (!decision.allowed) {
+    return { success: false, error: decision.reason };
   }
 
   const { error } = await access.supabase
@@ -292,6 +389,257 @@ export async function removeMember(
   return { success: true };
 }
 
+export async function inviteMemberByEmail(input: {
+  workspaceId: string;
+  email: string;
+  role: "admin" | "member" | "viewer";
+  allowExisting?: boolean;
+  notify?: boolean;
+}): Promise<ActionResult<{ userId?: string; alreadyMember: boolean; pending?: boolean }>> {
+  const result = inviteMemberSchema.safeParse({
+    workspaceId: input.workspaceId,
+    email: input.email,
+    role: input.role,
+  });
+
+  if (!result.success) {
+    return { success: false, error: result.error.errors[0].message };
+  }
+
+  const { workspaceId, email, role } = result.data;
+  const access = await requireWorkspaceMember(workspaceId, { minRole: "admin" });
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
+
+  const { data: workspace } = await access.supabase
+    .from("workspaces")
+    .select("name, accounts_org_id")
+    .eq("id", workspaceId)
+    .maybeSingle();
+
+  if (!workspace?.accounts_org_id) {
+    return {
+      success: false,
+      error: "Map this workspace to an ARYX Accounts org (from EnrollFlow) before inviting.",
+    };
+  }
+
+  if (!accountsConfigured()) {
+    return { success: false, error: "ARYX Accounts is not configured on this host." };
+  }
+
+  const found = await findAuthUserByEmail(email);
+  if (found.error) {
+    return { success: false, error: found.error };
+  }
+
+  if (found.user) {
+    const { data: existing } = await access.supabase
+      .from("workspace_memberships")
+      .select("user_id")
+      .eq("workspace_id", workspaceId)
+      .eq("user_id", found.user.id)
+      .maybeSingle();
+
+    if (existing) {
+      if (input.allowExisting) {
+        return { success: true, data: { userId: found.user.id, alreadyMember: true } };
+      }
+      return { success: false, error: "User is already a member of this workspace" };
+    }
+  }
+
+  const { data: pendingInvite } = await access.supabase
+    .from("workspace_invitations")
+    .select("id, email")
+    .eq("workspace_id", workspaceId)
+    .eq("status", "pending")
+    .ilike("email", email)
+    .maybeSingle();
+
+  if (pendingInvite && !input.allowExisting) {
+    return { success: false, error: "That email already has a pending invite" };
+  }
+
+  const accountsInvite = await createAccountsOrgInvitation({
+    orgId: workspace.accounts_org_id,
+    email,
+    role: accountsRoleFromOrbitRole(role),
+  });
+  if ("error" in accountsInvite) {
+    return { success: false, error: accountsInvite.error };
+  }
+
+  const invitationPayload = {
+    workspace_id: workspaceId,
+    email,
+    role,
+    status: "pending" as const,
+    accounts_invite_id: accountsInvite.id,
+    invited_by: access.user.id,
+    expires_at: accountsInvite.expires_at,
+    token: accountsInvite.token,
+  };
+
+  const { data: invitation, error: inviteError } = pendingInvite
+    ? await access.supabase
+        .from("workspace_invitations")
+        .update(invitationPayload)
+        .eq("id", pendingInvite.id)
+        .select("id")
+        .maybeSingle()
+    : await access.supabase
+        .from("workspace_invitations")
+        .insert(invitationPayload)
+        .select("id")
+        .maybeSingle();
+
+  if (inviteError) {
+    return { success: false, error: inviteError.message };
+  }
+
+  await auditServerAction("workspace.member.add", access.user.id, {
+    workspace_id: workspaceId,
+    entity_type: "invitation",
+    entity_id: invitation?.id || email,
+    metadata: { role, email, pending: true },
+  });
+
+  if (input.notify !== false) {
+    const { notifyInviteEmail } = await import("@/lib/mail/transactional");
+    const emailed = await notifyInviteEmail({
+      workspaceId,
+      workspaceName: workspace.name || "Orbit",
+      userId: access.user.id,
+      to: email,
+      role,
+      pending: true,
+      entityId: accountsInvite.id,
+      actionUrl: accountsInviteUrl(accountsInvite.token),
+    });
+    if (!emailed.sent && !emailed.skipped) {
+      return {
+        success: false,
+        error: `Invite saved, but Orbit email failed: ${emailed.reason}`,
+      };
+    }
+  }
+
+  revalidatePath("/", "layout");
+  return { success: true, data: { userId: found.user?.id, alreadyMember: false, pending: true } };
+}
+
+export async function revokeWorkspaceInvitation(
+  workspaceId: string,
+  invitationId: string
+): Promise<ActionResult> {
+  const access = await requireWorkspaceMember(workspaceId, { minRole: "admin" });
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
+
+  const { data: invitation } = await access.supabase
+    .from("workspace_invitations")
+    .select("id, accounts_invite_id")
+    .eq("id", invitationId)
+    .eq("workspace_id", workspaceId)
+    .maybeSingle();
+
+  if (!invitation) {
+    return { success: false, error: "Invitation not found" };
+  }
+
+  if (invitation.accounts_invite_id) {
+    const revoked = await revokeAccountsOrgInvitation(invitation.accounts_invite_id);
+    if (revoked.error) {
+      return { success: false, error: revoked.error };
+    }
+  }
+
+  const { error } = await access.supabase
+    .from("workspace_invitations")
+    .update({ status: "revoked" })
+    .eq("id", invitationId);
+
+  if (error) {
+    return { success: false, error: error.message };
+  }
+
+  revalidatePath("/", "layout");
+  return { success: true };
+}
+
+export async function resendWorkspaceInvitation(
+  workspaceId: string,
+  invitationId: string
+): Promise<ActionResult> {
+  const access = await requireWorkspaceMember(workspaceId, { minRole: "admin" });
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
+
+  const { data: invitation } = await access.supabase
+    .from("workspace_invitations")
+    .select("id, email, role, accounts_invite_id")
+    .eq("id", invitationId)
+    .eq("workspace_id", workspaceId)
+    .eq("status", "pending")
+    .maybeSingle();
+
+  if (!invitation) {
+    return { success: false, error: "Invitation not found" };
+  }
+
+  const { data: workspace } = await access.supabase
+    .from("workspaces")
+    .select("name, accounts_org_id")
+    .eq("id", workspaceId)
+    .maybeSingle();
+
+  if (!workspace?.accounts_org_id) {
+    return { success: false, error: "This workspace is not mapped to an Accounts org" };
+  }
+
+  const accountsInvite = await createAccountsOrgInvitation({
+    orgId: workspace.accounts_org_id,
+    email: invitation.email,
+    role: accountsRoleFromOrbitRole(
+      invitation.role === "owner" ? "admin" : invitation.role
+    ),
+  });
+  if ("error" in accountsInvite) {
+    return { success: false, error: accountsInvite.error };
+  }
+
+  await access.supabase
+    .from("workspace_invitations")
+    .update({
+      accounts_invite_id: accountsInvite.id,
+      token: accountsInvite.token,
+      expires_at: accountsInvite.expires_at,
+    })
+    .eq("id", invitation.id);
+
+  const { notifyInviteEmail } = await import("@/lib/mail/transactional");
+  const emailed = await notifyInviteEmail({
+    workspaceId,
+    workspaceName: workspace.name || "Orbit",
+    userId: access.user.id,
+    to: invitation.email,
+    role: invitation.role,
+    pending: true,
+    entityId: `${accountsInvite.id}:resend`,
+    actionUrl: accountsInviteUrl(accountsInvite.token),
+  });
+  if (!emailed.sent && !emailed.skipped) {
+    return { success: false, error: emailed.reason };
+  }
+
+  revalidatePath("/", "layout");
+  return { success: true };
+}
+
 /**
  * Invite a new member by email
  * Note: This creates a pending membership if user exists
@@ -307,69 +655,10 @@ export async function inviteMember(formData: FormData): Promise<ActionResult> {
     return { success: false, error: result.error.errors[0].message };
   }
 
-  const { workspaceId, email, role } = result.data;
-  const access = await requireWorkspaceMember(workspaceId, { minRole: "admin" });
-  if (!access.ok) {
-    return { success: false, error: access.error };
+  const invited = await inviteMemberByEmail(result.data);
+  if (!invited.success) {
+    return { success: false, error: invited.error };
   }
-
-  // Auth admin lookup only after workspace membership is proven.
-  const adminClient = await createAdminClient();
-  const { data: users, error: userError } = await adminClient.auth.admin.listUsers();
-
-  if (userError) {
-    return { success: false, error: "Failed to find user" };
-  }
-
-  const user = users.users.find((u) => u.email === email);
-
-  if (!user) {
-    return { success: false, error: "User not found. They must create an account first." };
-  }
-
-  const { data: existing } = await access.supabase
-    .from("workspace_memberships")
-    .select("user_id")
-    .eq("workspace_id", workspaceId)
-    .eq("user_id", user.id)
-    .single();
-
-  if (existing) {
-    return { success: false, error: "User is already a member of this workspace" };
-  }
-
-  const { error } = await access.supabase.from("workspace_memberships").insert({
-    workspace_id: workspaceId,
-    user_id: user.id,
-    role,
-    status: "active",
-  });
-
-  if (error) {
-    return { success: false, error: error.message };
-  }
-
-  await auditServerAction("workspace.member.add", access.user.id, {
-    workspace_id: workspaceId,
-    entity_type: "membership",
-    entity_id: user.id,
-    metadata: { role, email },
-  });
-
-  const { data: workspace } = await access.supabase
-    .from("workspaces")
-    .select("name")
-    .eq("id", workspaceId)
-    .maybeSingle();
-  const { notifyInviteEmail } = await import("@/lib/mail/transactional");
-  void notifyInviteEmail({
-    workspaceId,
-    workspaceName: workspace?.name || "Orbit",
-    userId: user.id,
-    role,
-  });
-
-  revalidatePath("/", "layout");
   return { success: true };
 }
 

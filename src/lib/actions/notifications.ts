@@ -151,6 +151,7 @@ export async function notifyAssignment(
     itemId,
     itemName: item.name,
     boardName: board.name,
+    boardId: board.id,
     assignedByName: assigner?.full_name || "Someone",
   });
 }

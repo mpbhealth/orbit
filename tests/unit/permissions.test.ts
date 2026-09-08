@@ -10,6 +10,10 @@ import {
   canAddComments,
   getRoleBadgeColor,
   getRoleDisplayName,
+  accountsRoleFromOrbitRole,
+  assignableWorkspaceRoles,
+  canChangeMemberRole,
+  canRemoveWorkspaceMember,
   type WorkspaceRole,
   type BoardRole,
 } from "@/lib/utils/permissions";
@@ -149,6 +153,70 @@ describe("Permission Utilities", () => {
       expect(getRoleBadgeColor("admin")).toContain("purple");
       expect(getRoleBadgeColor("member")).toContain("blue");
       expect(getRoleBadgeColor("viewer")).toContain("gray");
+    });
+  });
+
+  describe("workspace access changes", () => {
+    it("lets an owner assign every role", () => {
+      expect(assignableWorkspaceRoles("owner")).toEqual([
+        "owner",
+        "admin",
+        "member",
+        "viewer",
+      ]);
+    });
+
+    it("does not let an admin grant owner", () => {
+      expect(assignableWorkspaceRoles("admin")).not.toContain("owner");
+      expect(
+        canChangeMemberRole({
+          actorRole: "admin",
+          actorUserId: "a",
+          targetUserId: "b",
+          currentRole: "member",
+          nextRole: "owner",
+          ownerCount: 1,
+        }).allowed
+      ).toBe(false);
+    });
+
+    it("blocks demoting the last owner", () => {
+      expect(
+        canChangeMemberRole({
+          actorRole: "owner",
+          actorUserId: "a",
+          targetUserId: "a",
+          currentRole: "owner",
+          nextRole: "admin",
+          ownerCount: 1,
+        }).allowed
+      ).toBe(false);
+    });
+
+    it("blocks removing yourself or the last owner", () => {
+      expect(
+        canRemoveWorkspaceMember({
+          actorRole: "admin",
+          actorUserId: "a",
+          targetUserId: "a",
+          targetRole: "admin",
+          ownerCount: 1,
+        }).allowed
+      ).toBe(false);
+      expect(
+        canRemoveWorkspaceMember({
+          actorRole: "owner",
+          actorUserId: "a",
+          targetUserId: "b",
+          targetRole: "owner",
+          ownerCount: 1,
+        }).allowed
+      ).toBe(false);
+    });
+
+    it("maps Orbit viewer to Accounts member", () => {
+      expect(accountsRoleFromOrbitRole("viewer")).toBe("member");
+      expect(accountsRoleFromOrbitRole("admin")).toBe("admin");
     });
   });
 

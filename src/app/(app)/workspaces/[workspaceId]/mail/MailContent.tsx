@@ -1,19 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Mail, RefreshCw, Send, Settings } from "lucide-react";
+import { Mail, RefreshCw, Send, Settings, Share2, UserPlus, UserCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ItemPicker } from "@/components/mail/item-picker";
+import { WorkPicker } from "@/components/mail/item-picker";
 import { RichEditor } from "@/components/composer/rich-editor";
 import { htmlToPlainText } from "@/lib/composer/sanitize";
 import {
+  applyMailWorkAction,
   disconnectMailbox,
   linkMailToItem,
   sendConnectedMail,
   syncMailbox,
 } from "@/lib/actions/mail";
+import type { MailWorkAction, MailWorkTargetType } from "@/lib/mail/work-share";
 import { useToast } from "@/lib/hooks/use-toast";
 
 type Account = {
@@ -53,9 +55,17 @@ export function MailContent({
   const [subject, setSubject] = useState("");
   const [html, setHtml] = useState("");
   const [text, setText] = useState("");
-  const [item, setItem] = useState<{ id: string; label: string } | null>(null);
+  const [targetKind, setTargetKind] = useState<MailWorkTargetType>("item");
+  const [target, setTarget] = useState<{ id: string; label: string } | null>(null);
+  const [personEmail, setPersonEmail] = useState("");
+  const [workBusy, setWorkBusy] = useState<MailWorkAction | "link" | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(messages[0]?.id ?? null);
   const inboxHref = `/workspaces/${workspaceId}/settings?tab=inbox`;
+  const selected = useMemo(
+    () => messages.find((message) => message.id === selectedId) ?? null,
+    [messages, selectedId]
+  );
+  const workEmail = personEmail.trim() || to.trim() || selected?.from_email || "";
 
   const send = async () => {
     const result = await sendConnectedMail({
@@ -69,6 +79,34 @@ export function MailContent({
       description: result.success ? subject : result.error,
       variant: result.success ? "default" : "destructive",
     });
+  };
+
+  const runWorkAction = async (action: MailWorkAction) => {
+    if (!target || !workEmail) return;
+    setWorkBusy(action);
+    try {
+      const result = await applyMailWorkAction({
+        workspaceId,
+        action,
+        targetType: targetKind,
+        targetId: target.id,
+        email: workEmail,
+        mailMessageId: action === "share" && selectedId && targetKind === "item" ? selectedId : undefined,
+      });
+      toast({
+        title: result.success
+          ? action === "share"
+            ? "Shared"
+            : action === "invite"
+              ? "Invited"
+              : "Assigned"
+          : "Could not finish",
+        description: result.success ? result.data?.message : result.error,
+        variant: result.success ? "default" : "destructive",
+      });
+    } finally {
+      setWorkBusy(null);
+    }
   };
 
   return (
@@ -213,30 +251,110 @@ export function MailContent({
             </div>
           </div>
           <div className="rounded-lg border p-4">
-            <div className="mb-2 flex items-center gap-2 text-sm font-medium">
+            <div className="mb-1 flex items-center gap-2 text-sm font-medium">
               <Mail className="h-4 w-4" />
-              Link selected message to an item
+              Share, invite, or assign
             </div>
-            <div className="flex gap-2">
-              <ItemPicker workspaceId={workspaceId} value={item} onChange={setItem} />
-              <Button
-                variant="outline"
-                disabled={!selectedId || !item}
-                onClick={async () => {
-                  if (!selectedId || !item) return;
-                  const result = await linkMailToItem({
-                    workspaceId,
-                    mailMessageId: selectedId,
-                    itemId: item.id,
-                  });
-                  toast({
-                    title: result.success ? "Linked" : "Link failed",
-                    description: result.success ? item.label : result.error,
-                  });
-                }}
-              >
-                Link
-              </Button>
+            <p className="mb-3 text-sm text-muted-foreground">
+              Pick a task or board. Share, invite, and assign send from{" "}
+              <span className="font-medium text-foreground">orbit@aryx.pro</span> through
+              Resend — not your connected mailbox.
+            </p>
+            <div className="space-y-2">
+              <div className="flex gap-1">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={targetKind === "item" ? "secondary" : "outline"}
+                  aria-pressed={targetKind === "item"}
+                  onClick={() => {
+                    setTargetKind("item");
+                    setTarget(null);
+                  }}
+                >
+                  Task
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={targetKind === "board" ? "secondary" : "outline"}
+                  aria-pressed={targetKind === "board"}
+                  onClick={() => {
+                    setTargetKind("board");
+                    setTarget(null);
+                  }}
+                >
+                  Board
+                </Button>
+              </div>
+              <WorkPicker
+                workspaceId={workspaceId}
+                kind={targetKind}
+                value={target}
+                onChange={setTarget}
+              />
+              <Input
+                type="email"
+                placeholder="Person’s email (or use To / selected sender)"
+                value={personEmail}
+                onChange={(event) => setPersonEmail(event.target.value)}
+                aria-label="Person email"
+              />
+              {!personEmail.trim() && workEmail ? (
+                <p className="text-xs text-muted-foreground">Using {workEmail}</p>
+              ) : null}
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  disabled={!target || !workEmail || workBusy !== null}
+                  onClick={() => void runWorkAction("share")}
+                >
+                  <Share2 className="mr-1 h-3.5 w-3.5" />
+                  {workBusy === "share" ? "Sharing…" : "Share"}
+                </Button>
+                <Button
+                  variant="outline"
+                  disabled={!target || !workEmail || workBusy !== null}
+                  onClick={() => void runWorkAction("invite")}
+                >
+                  <UserPlus className="mr-1 h-3.5 w-3.5" />
+                  {workBusy === "invite" ? "Inviting…" : "Invite"}
+                </Button>
+                <Button
+                  variant="outline"
+                  disabled={!target || !workEmail || workBusy !== null}
+                  onClick={() => void runWorkAction("assign")}
+                >
+                  <UserCheck className="mr-1 h-3.5 w-3.5" />
+                  {workBusy === "assign" ? "Assigning…" : "Assign"}
+                </Button>
+                {targetKind === "item" ? (
+                  <Button
+                    variant="ghost"
+                    disabled={!selectedId || !target || workBusy !== null}
+                    onClick={async () => {
+                      if (!selectedId || !target) return;
+                      setWorkBusy("link");
+                      try {
+                        const result = await linkMailToItem({
+                          workspaceId,
+                          mailMessageId: selectedId,
+                          itemId: target.id,
+                        });
+                        toast({
+                          title: result.success ? "Linked" : "Link failed",
+                          description: result.success ? target.label : result.error,
+                          variant: result.success ? "default" : "destructive",
+                        });
+                      } finally {
+                        setWorkBusy(null);
+                      }
+                    }}
+                  >
+                    Link selected message
+                  </Button>
+                ) : null}
+              </div>
             </div>
           </div>
         </div>

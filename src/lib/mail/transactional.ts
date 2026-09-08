@@ -1,5 +1,15 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { resolveAppSecret } from "@/lib/workspace/app-secrets";
+import { appUrl } from "./crypto";
+import {
+  ORBIT_FROM_ADDRESS,
+  ORBIT_FROM_EMAIL,
+  ORBIT_WORK_TEMPLATE_ALIAS,
+  absoluteOrbitUrl,
+  orbitWorkNoticeHtml,
+  orbitWorkNoticeText,
+  type OrbitWorkNotice,
+} from "./orbit-email";
 
 export type TransactionalTemplate =
   | "digest"
@@ -7,7 +17,10 @@ export type TransactionalTemplate =
   | "mention"
   | "due_soon"
   | "invite"
-  | "assistant_update";
+  | "assistant_update"
+  | "work_share"
+  | "work_invite"
+  | "work_assign";
 
 export type TransactionalSendInput = {
   workspaceId: string;
@@ -18,6 +31,8 @@ export type TransactionalSendInput = {
   subject: string;
   text: string;
   html?: string;
+  skipPreference?: boolean;
+  notice?: OrbitWorkNotice;
 };
 
 export type TransactionalSendResult =
@@ -51,12 +66,24 @@ function prefColumn(template: TransactionalTemplate): keyof {
   }
 }
 
+function humanizeResendError(status: number, body: string): string {
+  try {
+    const parsed = JSON.parse(body) as { message?: string };
+    if (parsed.message) return parsed.message;
+  } catch {
+    // keep the status fallback
+  }
+  if (status === 401 || status === 403) return "Orbit email key was rejected by Resend";
+  if (status === 422) return "Orbit email could not send. Check the from address on aryx.pro.";
+  return `Orbit email failed (${status})`;
+}
+
 export async function sendTransactionalEmail(
   input: TransactionalSendInput
 ): Promise<TransactionalSendResult> {
   const apiKey = await resolveAppSecret(input.workspaceId, "resend_api_key");
   if (!apiKey) {
-    return { sent: false, reason: "Orbit email is not set up" };
+    return { sent: false, reason: "Orbit email is not set up. Add the Resend key under Inbox settings." };
   }
 
   const admin = await createAdminClient();
@@ -72,60 +99,147 @@ export async function sendTransactionalEmail(
     return { sent: false, skipped: true, reason: "already_sent" };
   }
 
-  const column = prefColumn(input.template);
-  if (column) {
-    const { data: prefs } = await admin
-      .from("user_notification_prefs")
-      .select("email_digest, email_assignment, email_mention, email_due_soon, email_invite")
-      .eq("user_id", input.userId)
-      .eq("workspace_id", input.workspaceId)
-      .maybeSingle();
+  if (!input.skipPreference) {
+    const column = prefColumn(input.template);
+    if (column) {
+      const { data: prefs } = await admin
+        .from("user_notification_prefs")
+        .select("email_digest, email_assignment, email_mention, email_due_soon, email_invite")
+        .eq("user_id", input.userId)
+        .eq("workspace_id", input.workspaceId)
+        .maybeSingle();
 
-    const allowed =
-      prefs?.[column] ??
-      (column === "email_digest" || column === "email_invite");
-    if (!allowed) {
-      return { sent: false, skipped: true, reason: "pref_disabled" };
+      const allowed =
+        prefs?.[column] ??
+        (column === "email_digest" || column === "email_invite");
+      if (!allowed) {
+        return { sent: false, skipped: true, reason: "pref_disabled" };
+      }
     }
   }
 
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from:
-        (await resolveAppSecret(input.workspaceId, "digest_from_email")) ||
-        "ARYX Orbit <orbit@aryx.pro>",
+  const from =
+    (await resolveAppSecret(input.workspaceId, "digest_from_email")) || ORBIT_FROM_EMAIL;
+  const html = input.html || (input.notice ? orbitWorkNoticeHtml(input.notice) : undefined);
+  const text = input.notice ? orbitWorkNoticeText(input.notice) : input.text;
+
+  const sent = input.notice
+    ? await postResendEmail(apiKey, key, {
+        from,
+        to: input.to,
+        subject: input.subject,
+        reply_to: ORBIT_FROM_ADDRESS,
+        template: {
+          id: ORBIT_WORK_TEMPLATE_ALIAS,
+          variables: {
+            EYEBROW: input.notice.eyebrow,
+            HEADLINE: input.notice.headline,
+            INTRO: input.notice.intro,
+            ACTION_LABEL: input.notice.actionLabel,
+            ACTION_LINK: input.notice.actionUrl,
+            APP_URL: appUrl(),
+          },
+        },
+      })
+    : await postResendEmail(apiKey, key, {
+        from,
+        to: input.to,
+        subject: input.subject,
+        reply_to: ORBIT_FROM_ADDRESS,
+        text,
+        html,
+      });
+
+  if (!sent.ok && input.notice) {
+    const fallback = await postResendEmail(apiKey, `${key}:html`, {
+      from,
       to: input.to,
       subject: input.subject,
-      text: input.text,
-      html: input.html,
-    }),
-  });
-
-  if (!response.ok) {
-    return { sent: false, reason: `resend ${response.status}` };
+      reply_to: ORBIT_FROM_ADDRESS,
+      text,
+      html,
+    });
+    if (!fallback.ok) return { sent: false, reason: fallback.reason };
+    return finishLedger(admin, input, key, fallback.id);
   }
 
-  const payload = (await response.json().catch(() => ({}))) as { id?: string };
+  if (!sent.ok) return { sent: false, reason: sent.reason };
+  return finishLedger(admin, input, key, sent.id);
+}
 
+export async function sendOrbitWorkEmail(input: {
+  workspaceId: string;
+  template: Extract<TransactionalTemplate, "work_share" | "work_invite" | "work_assign" | "invite" | "assignment">;
+  entityId: string;
+  userId: string;
+  to: string;
+  notice: OrbitWorkNotice;
+  skipPreference?: boolean;
+}): Promise<TransactionalSendResult> {
+  return sendTransactionalEmail({
+    workspaceId: input.workspaceId,
+    template: input.template,
+    entityId: input.entityId,
+    userId: input.userId,
+    to: input.to,
+    subject: input.notice.subject,
+    text: orbitWorkNoticeText(input.notice),
+    html: orbitWorkNoticeHtml(input.notice),
+    notice: input.notice,
+    skipPreference: input.skipPreference,
+  });
+}
+
+async function finishLedger(
+  admin: Awaited<ReturnType<typeof createAdminClient>>,
+  input: TransactionalSendInput,
+  key: string,
+  providerId?: string
+): Promise<TransactionalSendResult> {
   const { error } = await admin.from("transactional_email_ledger").insert({
     idempotency_key: key,
     workspace_id: input.workspaceId,
     template: input.template,
     entity_id: input.entityId,
     user_id: input.userId,
-    provider_id: payload.id ?? null,
+    provider_id: providerId ?? null,
   });
 
   if (error?.code === "23505") {
     return { sent: false, skipped: true, reason: "already_sent" };
   }
 
-  return { sent: true, id: payload.id };
+  return { sent: true, id: providerId };
+}
+
+async function postResendEmail(
+  apiKey: string,
+  idempotency: string,
+  payload: Record<string, unknown>
+): Promise<{ ok: true; id?: string } | { ok: false; reason: string }> {
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+      "Idempotency-Key": idempotency.slice(0, 256),
+    },
+    body: JSON.stringify(payload),
+  });
+
+  const raw = await response.text();
+  if (!response.ok) {
+    return { ok: false, reason: humanizeResendError(response.status, raw) };
+  }
+
+  const parsed = (() => {
+    try {
+      return JSON.parse(raw) as { id?: string };
+    } catch {
+      return {} as { id?: string };
+    }
+  })();
+  return { ok: true, id: parsed.id };
 }
 
 export async function notifyAssignmentEmail(input: {
@@ -134,6 +248,7 @@ export async function notifyAssignmentEmail(input: {
   itemId: string;
   itemName: string;
   boardName: string;
+  boardId?: string;
   assignedByName: string;
 }): Promise<void> {
   const admin = await createAdminClient();
@@ -141,14 +256,24 @@ export async function notifyAssignmentEmail(input: {
   const to = data.user?.email;
   if (!to) return;
 
-  await sendTransactionalEmail({
+  const actionUrl = input.boardId
+    ? absoluteOrbitUrl(`/workspaces/${input.workspaceId}/boards/${input.boardId}?item=${input.itemId}`)
+    : absoluteOrbitUrl(`/workspaces/${input.workspaceId}`);
+
+  await sendOrbitWorkEmail({
     workspaceId: input.workspaceId,
     template: "assignment",
     entityId: input.itemId,
     userId: input.userId,
     to,
-    subject: `Assigned: ${input.itemName}`,
-    text: `${input.assignedByName} assigned you “${input.itemName}” on ${input.boardName}.`,
+    notice: {
+      eyebrow: "Assigned",
+      headline: `You’ve been assigned ${input.itemName}`,
+      intro: `${input.assignedByName} assigned you “${input.itemName}” on ${input.boardName}.`,
+      actionLabel: "Open task",
+      actionUrl,
+      subject: `Assigned: ${input.itemName}`,
+    },
   });
 }
 
@@ -180,21 +305,44 @@ export async function notifyMentionEmail(input: {
 export async function notifyInviteEmail(input: {
   workspaceId: string;
   workspaceName: string;
-  userId: string;
+  userId?: string;
+  to?: string;
   role: string;
-}): Promise<void> {
-  const admin = await createAdminClient();
-  const { data } = await admin.auth.admin.getUserById(input.userId);
-  const to = data.user?.email;
-  if (!to) return;
+  actionUrl?: string;
+  pending?: boolean;
+  entityId?: string;
+}): Promise<TransactionalSendResult> {
+  let to = input.to;
+  if (!to && input.userId) {
+    const admin = await createAdminClient();
+    const { data } = await admin.auth.admin.getUserById(input.userId);
+    to = data.user?.email;
+  }
+  if (!to) return { sent: false, reason: "User has no email" };
 
-  await sendTransactionalEmail({
+  const actionUrl =
+    input.actionUrl || absoluteOrbitUrl(`/workspaces/${input.workspaceId}`);
+
+  return sendOrbitWorkEmail({
     workspaceId: input.workspaceId,
     template: "invite",
-    entityId: input.userId,
-    userId: input.userId,
+    entityId: input.entityId || input.userId || to,
+    userId: input.userId || "pending-invite",
     to,
-    subject: `You’ve been added to ${input.workspaceName}`,
-    text: `You now have ${input.role} access to ${input.workspaceName} in Orbit.`,
+    skipPreference: input.pending,
+    notice: {
+      eyebrow: "Invitation",
+      headline: input.pending
+        ? `You’re invited to ${input.workspaceName}`
+        : `You’ve been added to ${input.workspaceName}`,
+      intro: input.pending
+        ? `Sign in or create your ARYX Accounts login to accept ${input.role} access to ${input.workspaceName} in Orbit.`
+        : `You now have ${input.role} access to ${input.workspaceName} in Orbit.`,
+      actionLabel: input.pending ? "Accept invitation" : "Open Orbit",
+      actionUrl,
+      subject: input.pending
+        ? `You’re invited to ${input.workspaceName}`
+        : `You’ve been added to ${input.workspaceName}`,
+    },
   });
 }

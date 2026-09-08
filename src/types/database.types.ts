@@ -106,6 +106,7 @@ export interface Database {
           created_by: string;
           created_at: string;
           training_mode: boolean;
+          accounts_org_id: string | null;
         };
         Insert: {
           id?: string;
@@ -113,6 +114,7 @@ export interface Database {
           created_by: string;
           created_at?: string;
           training_mode?: boolean;
+          accounts_org_id?: string | null;
         };
         Update: {
           id?: string;
@@ -120,6 +122,52 @@ export interface Database {
           created_by?: string;
           created_at?: string;
           training_mode?: boolean;
+          accounts_org_id?: string | null;
+        };
+        Relationships: [];
+      };
+      workspace_invitations: {
+        Row: {
+          id: string;
+          workspace_id: string;
+          email: string;
+          role: "owner" | "admin" | "member" | "viewer";
+          status: "pending" | "accepted" | "revoked" | "expired";
+          token: string;
+          accounts_invite_id: string | null;
+          invited_by: string | null;
+          expires_at: string;
+          accepted_at: string | null;
+          accepted_user_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          workspace_id: string;
+          email: string;
+          role: "owner" | "admin" | "member" | "viewer";
+          status?: "pending" | "accepted" | "revoked" | "expired";
+          token?: string;
+          accounts_invite_id?: string | null;
+          invited_by?: string | null;
+          expires_at?: string;
+          accepted_at?: string | null;
+          accepted_user_id?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          workspace_id?: string;
+          email?: string;
+          role?: "owner" | "admin" | "member" | "viewer";
+          status?: "pending" | "accepted" | "revoked" | "expired";
+          token?: string;
+          accounts_invite_id?: string | null;
+          invited_by?: string | null;
+          expires_at?: string;
+          accepted_at?: string | null;
+          accepted_user_id?: string | null;
+          created_at?: string;
         };
         Relationships: [];
       };
@@ -2498,6 +2546,7 @@ export type CompositeTypes<
 export type Profile = Tables<"profiles">;
 export type Workspace = Tables<"workspaces">;
 export type WorkspaceMembership = Tables<"workspace_memberships">;
+export type WorkspaceInvitation = Tables<"workspace_invitations">;
 export type Board = Tables<"boards">;
 export type ImportJob = Tables<"import_jobs">;
 export type BoardFolder = Tables<"board_folders">;

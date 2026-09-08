@@ -119,6 +119,14 @@ export async function saveWorkspaceAppSecrets(
 }
 
 export async function searchWorkspaceItems(workspaceId: string, query: string) {
+  return searchWorkspaceWork(workspaceId, query, "item");
+}
+
+export async function searchWorkspaceWork(
+  workspaceId: string,
+  query: string,
+  kind: "item" | "board"
+) {
   const access = await requireWorkspaceMember(workspaceId);
   if (!access.ok) return [];
   const hits = await searchOrbit({
@@ -126,5 +134,5 @@ export async function searchWorkspaceItems(workspaceId: string, query: string) {
     query,
     workspaceId,
   });
-  return hits.filter((hit) => hit.type === "item").slice(0, 8);
+  return hits.filter((hit) => hit.type === kind).slice(0, 8);
 }

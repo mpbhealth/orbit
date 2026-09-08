@@ -1,5 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
+import { getProfiles } from "@/lib/db/profiles";
 import type { WorkspaceWithRole } from "@/types/app.types";
+import type { WorkspaceMembership } from "@/types/database.types";
 
 /**
  * Get all workspaces for the current user
@@ -24,7 +26,8 @@ export async function getUserWorkspaces(): Promise<WorkspaceWithRole[]> {
         name,
         created_by,
         created_at,
-        training_mode
+        training_mode,
+        accounts_org_id
       )
     `)
     .eq("user_id", user.id)
@@ -115,7 +118,8 @@ export async function getWorkspaceWithRole(
         name,
         created_by,
         created_at,
-        training_mode
+        training_mode,
+        accounts_org_id
       )
     `)
     .eq("workspace_id", workspaceId)
@@ -133,27 +137,39 @@ export async function getWorkspaceWithRole(
   };
 }
 
+export type WorkspaceMemberRow = WorkspaceMembership & {
+  user: {
+    id: string;
+    full_name: string | null;
+    avatar_url: string | null;
+    created_at: string;
+  } | null;
+};
+
+export type WorkspaceInvitationRow = {
+  id: string;
+  workspace_id: string;
+  email: string;
+  role: WorkspaceMembership["role"];
+  status: "pending" | "accepted" | "revoked" | "expired";
+  token: string;
+  accounts_invite_id: string | null;
+  invited_by: string | null;
+  expires_at: string;
+  created_at: string;
+};
+
 /**
  * Get all memberships for a workspace
  */
-export async function getWorkspaceMemberships(workspaceId: string) {
+export async function getWorkspaceMemberships(
+  workspaceId: string
+): Promise<WorkspaceMemberRow[]> {
   const supabase = await createClient();
 
-  const { data, error } = await supabase
+  const { data: memberships, error } = await supabase
     .from("workspace_memberships")
-    .select(`
-      workspace_id,
-      user_id,
-      role,
-      status,
-      created_at,
-      user:profiles (
-        id,
-        full_name,
-        avatar_url,
-        created_at
-      )
-    `)
+    .select("workspace_id, user_id, role, status, created_at")
     .eq("workspace_id", workspaceId)
     .eq("status", "active")
     .order("created_at", { ascending: true });
@@ -163,6 +179,46 @@ export async function getWorkspaceMemberships(workspaceId: string) {
     return [];
   }
 
-  return data || [];
+  if (!memberships?.length) return [];
+
+  const profiles = await getProfiles(memberships.map((row) => row.user_id));
+  const byId = Object.fromEntries(profiles.map((profile) => [profile.id, profile]));
+
+  return memberships.map((row) => {
+    const profile = byId[row.user_id];
+    return {
+      ...row,
+      user: profile
+        ? {
+            id: profile.id,
+            full_name: profile.full_name,
+            avatar_url: profile.avatar_url,
+            created_at: profile.created_at,
+          }
+        : null,
+    };
+  });
+}
+
+export async function getWorkspaceInvitations(
+  workspaceId: string
+): Promise<WorkspaceInvitationRow[]> {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("workspace_invitations")
+    .select(
+      "id, workspace_id, email, role, status, token, accounts_invite_id, invited_by, expires_at, created_at"
+    )
+    .eq("workspace_id", workspaceId)
+    .eq("status", "pending")
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    console.error("Error fetching workspace invitations:", error);
+    return [];
+  }
+
+  return (data || []) as WorkspaceInvitationRow[];
 }
 

@@ -2,7 +2,9 @@ import { notFound } from "next/navigation";
 import { getHelpAnalytics } from "@/lib/actions/help";
 import { getInboxSetup } from "@/lib/actions/inbox";
 import { listMailAccounts } from "@/lib/actions/mail";
-import { getWorkspaceWithRole, getWorkspaceMemberships } from "@/lib/db/workspaces";
+import { getWorkspaceWithRole, getWorkspaceMemberships, getWorkspaceInvitations } from "@/lib/db/workspaces";
+import { listWorkspaceAccountsOrgs } from "@/lib/actions/workspaces";
+import { getUser } from "@/lib/supabase/server";
 import { Header } from "@/components/layout/header";
 import { SettingsClient } from "./settings-client";
 import { canManageWorkspace } from "@/lib/utils/permissions";
@@ -30,10 +32,13 @@ export default async function SettingsPage(props: SettingsPageProps) {
 
   const memberships = await getWorkspaceMemberships(workspaceId);
   const canManage = canManageWorkspace(workspace.role);
-  const [analytics, inbox, mail] = await Promise.all([
+  const [analytics, inbox, mail, invitations, accountsOrgs, user] = await Promise.all([
     canManage ? getHelpAnalytics(workspaceId) : Promise.resolve(null),
     getInboxSetup(workspaceId),
     listMailAccounts(workspaceId),
+    getWorkspaceInvitations(workspaceId),
+    canManage ? listWorkspaceAccountsOrgs() : Promise.resolve([]),
+    getUser(),
   ]);
 
   return (
@@ -50,6 +55,9 @@ export default async function SettingsPage(props: SettingsPageProps) {
         <SettingsClient
           workspace={workspace}
           memberships={memberships}
+          invitations={invitations}
+          accountsOrgs={accountsOrgs}
+          currentUserId={user?.id ?? null}
           canManage={canManage}
           analytics={analytics}
           inbox={inbox}

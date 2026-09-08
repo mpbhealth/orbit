@@ -2,16 +2,18 @@
 
 import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
-import { searchWorkspaceItems } from "@/lib/actions/inbox";
+import { searchWorkspaceWork } from "@/lib/actions/inbox";
 
 type Hit = { id: string; label: string; description?: string };
 
-export function ItemPicker({
+export function WorkPicker({
   workspaceId,
+  kind,
   value,
   onChange,
 }: {
   workspaceId: string;
+  kind: "item" | "board";
   value: { id: string; label: string } | null;
   onChange: (next: { id: string; label: string } | null) => void;
 }) {
@@ -20,21 +22,25 @@ export function ItemPicker({
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
+    setQuery(value?.label || "");
+  }, [kind, value?.label]);
+
+  useEffect(() => {
     const next = query.trim();
     if (next.length < 2) {
       setHits([]);
       return;
     }
     const timer = window.setTimeout(() => {
-      void searchWorkspaceItems(workspaceId, next).then(setHits);
+      void searchWorkspaceWork(workspaceId, next, kind).then(setHits);
     }, 200);
     return () => window.clearTimeout(timer);
-  }, [query, workspaceId]);
+  }, [kind, query, workspaceId]);
 
   return (
     <div className="relative flex-1">
       <Input
-        placeholder="Search a board item"
+        placeholder={kind === "board" ? "Search a board" : "Search a task"}
         value={query}
         onChange={(event) => {
           setQuery(event.target.value);
@@ -42,7 +48,7 @@ export function ItemPicker({
           if (value) onChange(null);
         }}
         onFocus={() => setOpen(true)}
-        aria-label="Search board item"
+        aria-label={kind === "board" ? "Search board" : "Search task"}
       />
       {open && hits.length > 0 ? (
         <div className="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-md border bg-popover shadow-md">
@@ -66,5 +72,19 @@ export function ItemPicker({
         </div>
       ) : null}
     </div>
+  );
+}
+
+export function ItemPicker({
+  workspaceId,
+  value,
+  onChange,
+}: {
+  workspaceId: string;
+  value: { id: string; label: string } | null;
+  onChange: (next: { id: string; label: string } | null) => void;
+}) {
+  return (
+    <WorkPicker workspaceId={workspaceId} kind="item" value={value} onChange={onChange} />
   );
 }

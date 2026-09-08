@@ -5,6 +5,77 @@
 
 export type WorkspaceRole = "owner" | "admin" | "member" | "viewer";
 export type BoardRole = "admin" | "member" | "viewer";
+export type AccountsOrgRole = "admin" | "member";
+
+export const WORKSPACE_ROLES: WorkspaceRole[] = ["owner", "admin", "member", "viewer"];
+
+export function isWorkspaceRole(value: string): value is WorkspaceRole {
+  return (WORKSPACE_ROLES as readonly string[]).includes(value);
+}
+
+export function assignableWorkspaceRoles(actorRole: WorkspaceRole): WorkspaceRole[] {
+  if (actorRole === "owner") return ["owner", "admin", "member", "viewer"];
+  if (actorRole === "admin") return ["admin", "member", "viewer"];
+  return [];
+}
+
+export function accountsRoleFromOrbitRole(
+  role: Exclude<WorkspaceRole, "owner">
+): AccountsOrgRole {
+  return role === "admin" ? "admin" : "member";
+}
+
+export type MemberAccessDecision =
+  | { allowed: true }
+  | { allowed: false; reason: string };
+
+export function canChangeMemberRole(input: {
+  actorRole: WorkspaceRole;
+  actorUserId: string;
+  targetUserId: string;
+  currentRole: WorkspaceRole;
+  nextRole: WorkspaceRole;
+  ownerCount: number;
+}): MemberAccessDecision {
+  if (!canManageWorkspace(input.actorRole)) {
+    return { allowed: false, reason: "Only owners and admins can change access" };
+  }
+  if (input.currentRole === input.nextRole) {
+    return { allowed: true };
+  }
+  if (!assignableWorkspaceRoles(input.actorRole).includes(input.nextRole)) {
+    return { allowed: false, reason: "Only an owner can grant owner access" };
+  }
+  if (input.currentRole === "owner" && input.actorRole !== "owner") {
+    return { allowed: false, reason: "Only an owner can change an owner's access" };
+  }
+  if (input.currentRole === "owner" && input.nextRole !== "owner" && input.ownerCount <= 1) {
+    return { allowed: false, reason: "Add another owner before changing this owner's access" };
+  }
+  return { allowed: true };
+}
+
+export function canRemoveWorkspaceMember(input: {
+  actorRole: WorkspaceRole;
+  actorUserId: string;
+  targetUserId: string;
+  targetRole: WorkspaceRole;
+  ownerCount: number;
+}): MemberAccessDecision {
+  if (!canManageWorkspace(input.actorRole)) {
+    return { allowed: false, reason: "Only owners and admins can remove members" };
+  }
+  if (input.actorUserId === input.targetUserId) {
+    return { allowed: false, reason: "Leave the workspace from your account instead" };
+  }
+  if (input.targetRole === "owner" && input.actorRole !== "owner") {
+    return { allowed: false, reason: "Only an owner can remove an owner" };
+  }
+  if (input.targetRole === "owner" && input.ownerCount <= 1) {
+    return { allowed: false, reason: "Cannot remove the last owner" };
+  }
+  return { allowed: true };
+}
 
 /**
  * Check if a workspace role can manage the workspace (owner/admin)

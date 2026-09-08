@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { WifiOff, Wifi, RefreshCw, X } from "lucide-react";
-import { useOnlineStatus } from "@/lib/hooks/use-service-worker";
+import { unregisterOrbitServiceWorkers, useOnlineStatus } from "@/lib/hooks/use-service-worker";
 import { cn } from "@/lib/utils/cn";
 import { Button } from "@/components/ui/button";
 
@@ -12,6 +12,10 @@ export function OfflineIndicator() {
   const [showReconnected, setShowReconnected] = useState(false);
   const [wasOffline, setWasOffline] = useState(false);
   const [dismissed, setDismissed] = useState(false);
+
+  useEffect(() => {
+    void unregisterOrbitServiceWorkers();
+  }, []);
 
   useEffect(() => {
     if (!isOnline) {

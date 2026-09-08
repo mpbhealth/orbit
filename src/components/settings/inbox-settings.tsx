@@ -339,7 +339,13 @@ function KeyGroup({
             id={kind}
             type={kind === "digest_from_email" ? "text" : "password"}
             autoComplete="off"
-            placeholder={sources[kind] === "none" ? "Paste here" : "Saved — type to replace"}
+            placeholder={
+              kind === "digest_from_email"
+                ? "ARYX Orbit <orbit@aryx.pro>"
+                : sources[kind] === "none"
+                  ? "Paste here"
+                  : "Saved — type to replace"
+            }
             value={values[kind] || ""}
             onChange={(event) => onChange({ ...values, [kind]: event.target.value })}
           />

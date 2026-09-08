@@ -24,6 +24,7 @@ const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-jetbrains",
+  preload: false,
 });
 
 export const viewport: Viewport = {
