@@ -366,11 +366,6 @@ async function storeDigestInStation(digest: DigestData): Promise<void> {
 // ============================================================================
 
 async function sendDigestEmail(digest: DigestData): Promise<{ sent: boolean; reason?: string }> {
-  const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) {
-    return { sent: false, reason: "RESEND_API_KEY is not configured" };
-  }
-
   const { data: profile } = await supabaseAdmin
     .from("profiles")
     .select("id")
@@ -387,25 +382,17 @@ async function sendDigestEmail(digest: DigestData): Promise<{ sent: boolean; rea
     return { sent: false, reason: "user email not found" };
   }
 
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from: process.env.DIGEST_FROM_EMAIL || "ARYX Orbit <orbit@aryx.pro>",
-      to,
-      subject: `Your Daily Briefing - ${new Date(digest.date).toLocaleDateString()}`,
-      text: `${digest.summary}\n\nPriorities: ${digest.priorities.map((p) => p.name).join(", ") || "none"}`,
-    }),
+  const { sendTransactionalEmail } = await import("@/lib/mail/transactional");
+  const result = await sendTransactionalEmail({
+    workspaceId: digest.workspaceId,
+    template: "digest",
+    entityId: digest.date,
+    userId: digest.userId,
+    to,
+    subject: `Your Daily Briefing - ${new Date(digest.date).toLocaleDateString()}`,
+    text: `${digest.summary}\n\nPriorities: ${digest.priorities.map((p) => p.name).join(", ") || "none"}`,
   });
-
-  if (!response.ok) {
-    return { sent: false, reason: `resend ${response.status}` };
-  }
-
-  return { sent: true };
+  return result.sent ? { sent: true } : { sent: false, reason: result.reason };
 }
 
 // ============================================================================

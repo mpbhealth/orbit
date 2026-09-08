@@ -356,6 +356,19 @@ export async function inviteMember(formData: FormData): Promise<ActionResult> {
     metadata: { role, email },
   });
 
+  const { data: workspace } = await access.supabase
+    .from("workspaces")
+    .select("name")
+    .eq("id", workspaceId)
+    .maybeSingle();
+  const { notifyInviteEmail } = await import("@/lib/mail/transactional");
+  void notifyInviteEmail({
+    workspaceId,
+    workspaceName: workspace?.name || "Orbit",
+    userId: user.id,
+    role,
+  });
+
   revalidatePath("/", "layout");
   return { success: true };
 }

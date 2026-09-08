@@ -1427,3 +1427,19 @@ kbd.orbit-kbd {
     padding-bottom: 0.5rem;
   }
 }
+
+.rich-editor .tiptap {
+  outline: none;
+}
+
+.rich-editor .tiptap p.is-editor-empty:first-child::before {
+  color: hsl(var(--muted-foreground));
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
+.rich-html a {
+  text-decoration: underline;
+}

@@ -36,7 +36,8 @@ import {
 } from "@/components/ui/popover";
 import { QuickAddDialog } from "./QuickAddDialog";
 import { FocusModePanel } from "./FocusModePanel";
-import { AICopilotPanel } from "./AICopilotPanel";
+import { AssistantChat } from "@/components/assistant/assistant-chat";
+import { useAssistant } from "@/components/assistant/assistant-provider";
 import { SlashCommandInput } from "./SlashCommandInput";
 import { QuicklinksPanel } from "./QuicklinksPanel";
 import { QueuesPanel } from "./QueuesPanel";
@@ -79,6 +80,7 @@ export function CommandDock() {
   const { user } = useUser();
   const supabase = useSupabaseClient();
   const isMobile = useIsMobile();
+  const { open: assistantOpen, shell: assistantShell, toggleAssistant, closeAssistant } = useAssistant();
   
   const [activePanel, setActivePanel] = useState<string | null>(null);
   const [showSlashCommand, setShowSlashCommand] = useState(false);
@@ -274,6 +276,7 @@ export function CommandDock() {
         setActivePanel(activePanel === "focus" ? null : "focus");
         break;
       case "ai-copilot":
+        toggleAssistant("dock");
         setActivePanel(activePanel === "ai-copilot" ? null : "ai-copilot");
         break;
       case "search":
@@ -286,7 +289,7 @@ export function CommandDock() {
         router.push(APP.learn);
         break;
     }
-  }, [activePanel, currentWorkspace, router]);
+  }, [activePanel, currentWorkspace, router, toggleAssistant]);
 
   useEffect(() => {
     if (!user) return;
@@ -347,10 +350,13 @@ export function CommandDock() {
               {activePanel === "focus" && (
                 <FocusModePanel onClose={() => setActivePanel(null)} />
               )}
-              {activePanel === "ai-copilot" && (
-                <AICopilotPanel 
-                  onClose={() => setActivePanel(null)} 
-                  boardId={currentBoardId}
+              {(activePanel === "ai-copilot" || (assistantOpen && assistantShell === "dock")) && (
+                <AssistantChat
+                  variant="dock"
+                  onClose={() => {
+                    setActivePanel(null);
+                    closeAssistant();
+                  }}
                 />
               )}
             </motion.div>
@@ -472,10 +478,13 @@ export function CommandDock() {
               {activePanel === "focus" && (
                 <FocusModePanel onClose={() => setActivePanel(null)} />
               )}
-              {activePanel === "ai-copilot" && (
-                <AICopilotPanel 
-                  onClose={() => setActivePanel(null)} 
-                  boardId={currentBoardId}
+              {(activePanel === "ai-copilot" || (assistantOpen && assistantShell === "dock")) && (
+                <AssistantChat
+                  variant="dock"
+                  onClose={() => {
+                    setActivePanel(null);
+                    closeAssistant();
+                  }}
                 />
               )}
             </motion.div>

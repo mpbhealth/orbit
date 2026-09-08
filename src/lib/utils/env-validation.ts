@@ -48,7 +48,17 @@ const ENV_VARS: EnvVarConfig[] = [
   {
     name: "OPENAI_API_KEY",
     required: false,
-    description: "OpenAI API key (alternative to Gemini)",
+    description: "OpenAI API key (primary assistant model)",
+  },
+  {
+    name: "RESEND_API_KEY",
+    required: false,
+    description: "Resend API key for Orbit transactional email",
+  },
+  {
+    name: "MAIL_TOKEN_KEY",
+    required: false,
+    description: "Server-only key used to encrypt mailbox refresh tokens",
   },
 ];
 

@@ -10,6 +10,8 @@ import { WorkspaceProvider } from "@/providers/workspace-provider";
 import { HelpProvider } from "@/providers/help-provider";
 import { MobileProvider } from "@/providers/mobile-provider";
 import { AppShell } from "@/components/layout/app-shell";
+import { AssistantProvider } from "@/components/assistant/assistant-provider";
+import { AssistantBubble } from "@/components/assistant/assistant-bubble";
 
 /**
  * App layout - includes sidebar, command dock, and workspace context
@@ -32,16 +34,19 @@ export default async function AppLayout({
     <WorkspaceProvider>
       <HelpProvider initialState={helpState}>
         <MobileProvider>
-          <AppShell>
-            <Sidebar />
-            <main className="flex-1 overflow-auto pb-20 lg:pb-20 safe-area-bottom">
-              {children}
-            </main>
-            <CommandPalette />
-            <KeyboardShortcutsDialog />
-            <CommandDock />
-            <HelpHost />
-          </AppShell>
+          <AssistantProvider>
+            <AppShell>
+              <Sidebar />
+              <main className="flex-1 overflow-auto pb-20 lg:pb-20 safe-area-bottom">
+                {children}
+              </main>
+              <CommandPalette />
+              <KeyboardShortcutsDialog />
+              <CommandDock />
+              <AssistantBubble />
+              <HelpHost />
+            </AppShell>
+          </AssistantProvider>
         </MobileProvider>
       </HelpProvider>
     </WorkspaceProvider>

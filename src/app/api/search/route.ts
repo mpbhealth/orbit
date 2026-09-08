@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireWorkspaceMember } from "@/lib/auth/tenant";
 import { createClient } from "@/lib/supabase/server";
+import { searchOrbit } from "@/lib/search/orbit";
 
 interface SearchResult {
   id: string;
@@ -38,6 +40,23 @@ export async function GET(request: NextRequest) {
   const results: SearchResult[] = [];
 
   try {
+    if (workspaceId) {
+      const access = await requireWorkspaceMember(workspaceId);
+      if (!access.ok) {
+        return NextResponse.json({ error: access.error }, { status: access.error === "Not authenticated" ? 401 : 403 });
+      }
+      const hits = await searchOrbit({ supabase: access.supabase, query, workspaceId });
+      return NextResponse.json({
+        results: hits.map((hit) => ({
+          id: hit.id,
+          type: hit.type === "lesson" || hit.type === "page" ? "quicklink" : hit.type,
+          label: hit.label,
+          description: hit.description,
+          href: hit.href,
+          url: hit.href,
+        })),
+      });
+    }
     // Search board items
     const { data: items } = await supabase
       .from("board_items")

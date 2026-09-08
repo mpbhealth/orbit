@@ -367,6 +367,7 @@ export interface Database {
           version: number;
           external_source: string | null;
           external_id: string | null;
+          metadata: Json;
         };
         Insert: {
           id?: string;
@@ -386,6 +387,7 @@ export interface Database {
           version?: number;
           external_source?: string | null;
           external_id?: string | null;
+          metadata?: Json;
         };
         Update: {
           id?: string;
@@ -405,6 +407,7 @@ export interface Database {
           version?: number;
           external_source?: string | null;
           external_id?: string | null;
+          metadata?: Json;
         };
         Relationships: [];
       };
@@ -441,30 +444,36 @@ export interface Database {
           item_id: string;
           user_id: string;
           body: string;
+          body_html: string | null;
           created_at: string;
           deleted_at: string | null;
           external_source: string | null;
           external_id: string | null;
+          metadata: Json;
         };
         Insert: {
           id?: string;
           item_id: string;
           user_id: string;
           body: string;
+          body_html?: string | null;
           created_at?: string;
           deleted_at?: string | null;
           external_source?: string | null;
           external_id?: string | null;
+          metadata?: Json;
         };
         Update: {
           id?: string;
           item_id?: string;
           user_id?: string;
           body?: string;
+          body_html?: string | null;
           created_at?: string;
           deleted_at?: string | null;
           external_source?: string | null;
           external_id?: string | null;
+          metadata?: Json;
         };
         Relationships: [];
       };
@@ -1140,6 +1149,7 @@ export interface Database {
           channel_id: string;
           author_id: string;
           body: string;
+          body_html: string | null;
           attachments: Json;
           parent_message_id: string | null;
           is_edited: boolean;
@@ -1155,6 +1165,7 @@ export interface Database {
           channel_id: string;
           author_id: string;
           body: string;
+          body_html?: string | null;
           attachments?: Json;
           parent_message_id?: string | null;
           is_edited?: boolean;
@@ -1170,6 +1181,7 @@ export interface Database {
           channel_id?: string;
           author_id?: string;
           body?: string;
+          body_html?: string | null;
           attachments?: Json;
           parent_message_id?: string | null;
           is_edited?: boolean;
@@ -1219,7 +1231,7 @@ export interface Database {
           id: string;
           workspace_id: string;
           user_id: string;
-          action: "summarize" | "daily_digest" | "generate_tasks" | "risk_radar" | "automation_from_english" | "rewrite";
+          action: "summarize" | "daily_digest" | "generate_tasks" | "risk_radar" | "automation_from_english" | "rewrite" | "chat_tool";
           entity_type: string | null;
           entity_id: string | null;
           input: Json;
@@ -1233,12 +1245,13 @@ export interface Database {
           confirmed_by: string | null;
           confirmed_at: string | null;
           created_at: string;
+          metadata: Json;
         };
         Insert: {
           id?: string;
           workspace_id: string;
           user_id: string;
-          action: "summarize" | "daily_digest" | "generate_tasks" | "risk_radar" | "automation_from_english" | "rewrite";
+          action: "summarize" | "daily_digest" | "generate_tasks" | "risk_radar" | "automation_from_english" | "rewrite" | "chat_tool";
           entity_type?: string | null;
           entity_id?: string | null;
           input: Json;
@@ -1252,12 +1265,13 @@ export interface Database {
           confirmed_by?: string | null;
           confirmed_at?: string | null;
           created_at?: string;
+          metadata?: Json;
         };
         Update: {
           id?: string;
           workspace_id?: string;
           user_id?: string;
-          action?: "summarize" | "daily_digest" | "generate_tasks" | "risk_radar" | "automation_from_english" | "rewrite";
+          action?: "summarize" | "daily_digest" | "generate_tasks" | "risk_radar" | "automation_from_english" | "rewrite" | "chat_tool";
           entity_type?: string | null;
           entity_id?: string | null;
           input?: Json;
@@ -1271,6 +1285,7 @@ export interface Database {
           confirmed_by?: string | null;
           confirmed_at?: string | null;
           created_at?: string;
+          metadata?: Json;
         };
         Relationships: [];
       };
@@ -1737,6 +1752,387 @@ export interface Database {
           started_at?: string;
           ended_at?: string | null;
           notes?: string | null;
+        };
+        Relationships: [];
+      };
+      file_objects: {
+        Row: {
+          id: string;
+          workspace_id: string;
+          owner_type: string;
+          owner_id: string;
+          storage_path: string;
+          file_name: string;
+          mime_type: string;
+          size_bytes: number;
+          created_by: string;
+          created_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          workspace_id: string;
+          owner_type: string;
+          owner_id: string;
+          storage_path: string;
+          file_name: string;
+          mime_type?: string;
+          size_bytes?: number;
+          created_by: string;
+          created_at?: string;
+          deleted_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          workspace_id?: string;
+          owner_type?: string;
+          owner_id?: string;
+          storage_path?: string;
+          file_name?: string;
+          mime_type?: string;
+          size_bytes?: number;
+          created_by?: string;
+          created_at?: string;
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      assistant_threads: {
+        Row: {
+          id: string;
+          workspace_id: string;
+          user_id: string;
+          title: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          workspace_id: string;
+          user_id: string;
+          title?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          workspace_id?: string;
+          user_id?: string;
+          title?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      assistant_messages: {
+        Row: {
+          id: string;
+          thread_id: string;
+          role: string;
+          parts: Json;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          thread_id: string;
+          role: string;
+          parts?: Json;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          thread_id?: string;
+          role?: string;
+          parts?: Json;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      user_notification_prefs: {
+        Row: {
+          user_id: string;
+          workspace_id: string;
+          email_digest: boolean;
+          email_assignment: boolean;
+          email_mention: boolean;
+          email_due_soon: boolean;
+          email_invite: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          workspace_id: string;
+          email_digest?: boolean;
+          email_assignment?: boolean;
+          email_mention?: boolean;
+          email_due_soon?: boolean;
+          email_invite?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          workspace_id?: string;
+          email_digest?: boolean;
+          email_assignment?: boolean;
+          email_mention?: boolean;
+          email_due_soon?: boolean;
+          email_invite?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      transactional_email_ledger: {
+        Row: {
+          idempotency_key: string;
+          workspace_id: string;
+          template: string;
+          entity_id: string | null;
+          user_id: string | null;
+          provider_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          idempotency_key: string;
+          workspace_id: string;
+          template: string;
+          entity_id?: string | null;
+          user_id?: string | null;
+          provider_id?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          idempotency_key?: string;
+          workspace_id?: string;
+          template?: string;
+          entity_id?: string | null;
+          user_id?: string | null;
+          provider_id?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      mail_accounts: {
+        Row: {
+          id: string;
+          workspace_id: string;
+          user_id: string;
+          provider: "graph" | "gmail";
+          email: string;
+          status: "pending" | "connected" | "error" | "revoked";
+          scopes: string[];
+          sync_cursor: string | null;
+          subscription_id: string | null;
+          subscription_expires_at: string | null;
+          last_sync_at: string | null;
+          last_error: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          workspace_id: string;
+          user_id: string;
+          provider: "graph" | "gmail";
+          email: string;
+          status?: "pending" | "connected" | "error" | "revoked";
+          scopes?: string[];
+          sync_cursor?: string | null;
+          subscription_id?: string | null;
+          subscription_expires_at?: string | null;
+          last_sync_at?: string | null;
+          last_error?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          workspace_id?: string;
+          user_id?: string;
+          provider?: "graph" | "gmail";
+          email?: string;
+          status?: "pending" | "connected" | "error" | "revoked";
+          scopes?: string[];
+          sync_cursor?: string | null;
+          subscription_id?: string | null;
+          subscription_expires_at?: string | null;
+          last_sync_at?: string | null;
+          last_error?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      mail_account_secrets: {
+        Row: {
+          account_id: string;
+          refresh_token_encrypted: string | null;
+          access_token_encrypted: string | null;
+          token_expires_at: string | null;
+        };
+        Insert: {
+          account_id: string;
+          refresh_token_encrypted?: string | null;
+          access_token_encrypted?: string | null;
+          token_expires_at?: string | null;
+        };
+        Update: {
+          account_id?: string;
+          refresh_token_encrypted?: string | null;
+          access_token_encrypted?: string | null;
+          token_expires_at?: string | null;
+        };
+        Relationships: [];
+      };
+      mail_messages: {
+        Row: {
+          id: string;
+          account_id: string;
+          workspace_id: string;
+          provider_message_id: string;
+          thread_id: string | null;
+          subject: string | null;
+          snippet: string | null;
+          from_email: string | null;
+          from_name: string | null;
+          to_emails: Json;
+          folder: string;
+          is_read: boolean;
+          is_draft: boolean;
+          has_attachments: boolean;
+          body_text: string | null;
+          body_html: string | null;
+          sent_at: string | null;
+          received_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          account_id: string;
+          workspace_id: string;
+          provider_message_id: string;
+          thread_id?: string | null;
+          subject?: string | null;
+          snippet?: string | null;
+          from_email?: string | null;
+          from_name?: string | null;
+          to_emails?: Json;
+          folder?: string;
+          is_read?: boolean;
+          is_draft?: boolean;
+          has_attachments?: boolean;
+          body_text?: string | null;
+          body_html?: string | null;
+          sent_at?: string | null;
+          received_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          account_id?: string;
+          workspace_id?: string;
+          provider_message_id?: string;
+          thread_id?: string | null;
+          subject?: string | null;
+          snippet?: string | null;
+          from_email?: string | null;
+          from_name?: string | null;
+          to_emails?: Json;
+          folder?: string;
+          is_read?: boolean;
+          is_draft?: boolean;
+          has_attachments?: boolean;
+          body_text?: string | null;
+          body_html?: string | null;
+          sent_at?: string | null;
+          received_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      mail_links: {
+        Row: {
+          id: string;
+          workspace_id: string;
+          mail_message_id: string;
+          item_id: string;
+          created_by: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          workspace_id: string;
+          mail_message_id: string;
+          item_id: string;
+          created_by: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          workspace_id?: string;
+          mail_message_id?: string;
+          item_id?: string;
+          created_by?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      mail_jobs: {
+        Row: {
+          id: string;
+          workspace_id: string;
+          account_id: string | null;
+          kind: string;
+          status: string;
+          run_after: string;
+          attempts: number;
+          last_error: string | null;
+          payload: Json;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          workspace_id: string;
+          account_id?: string | null;
+          kind: string;
+          status?: string;
+          run_after?: string;
+          attempts?: number;
+          last_error?: string | null;
+          payload?: Json;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          workspace_id?: string;
+          account_id?: string | null;
+          kind?: string;
+          status?: string;
+          run_after?: string;
+          attempts?: number;
+          last_error?: string | null;
+          payload?: Json;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      mail_idempotency: {
+        Row: {
+          id: string;
+          workspace_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id: string;
+          workspace_id?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          workspace_id?: string | null;
+          created_at?: string;
         };
         Relationships: [];
       };

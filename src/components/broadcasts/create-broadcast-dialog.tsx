@@ -12,7 +12,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { RichEditor } from "@/components/composer/rich-editor";
+import { htmlToPlainText, sanitizeComposerHtml } from "@/lib/composer/sanitize";
 import { Switch } from "@/components/ui/switch";
 import {
   Select,
@@ -195,12 +196,11 @@ export function CreateBroadcastDialog({
             {/* Body */}
             <div className="space-y-2">
               <Label htmlFor="body">Message</Label>
-              <Textarea
-                id="body"
-                placeholder="Write your announcement message..."
-                value={body}
-                onChange={(e) => setBody(e.target.value)}
-                rows={4}
+              <RichEditor
+                placeholder="Write your announcement…"
+                onChange={(html, text) => {
+                  setBody(text.trim() || htmlToPlainText(sanitizeComposerHtml(html)));
+                }}
               />
             </div>
 

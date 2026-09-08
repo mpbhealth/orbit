@@ -20,6 +20,7 @@ const PATH_LESSONS: { test: RegExp; lessonId: string }[] = [
   { test: /\/announcements/, lessonId: "announce.read" },
   { test: /\/admin\/broadcasts/, lessonId: "announce.write" },
   { test: /\/messages/, lessonId: "messages.channels" },
+  { test: /\/mail/, lessonId: "messages.channels" },
   { test: /\/automations/, lessonId: "automations.builder" },
   { test: /\/templates/, lessonId: "templates.gallery" },
   { test: /\/dashboard/, lessonId: "dashboard.kpis" },

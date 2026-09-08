@@ -1,0 +1,41 @@
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { expect, test } from "@playwright/test";
+import { ensureLearnE2EUser } from "./helpers/ensure-learn-user";
+
+function envValue(name: string): string | undefined {
+  const fromProcess = process.env[name];
+  if (fromProcess) return fromProcess;
+  for (const file of [".env.local", ".env"]) {
+    const path = resolve(process.cwd(), file);
+    if (!existsSync(path)) continue;
+    const match = readFileSync(path, "utf8").match(new RegExp(`^${name}=(.*)$`, "m"));
+    if (match) return match[1].replace(/^["']|["']$/g, "").trim();
+  }
+  return undefined;
+}
+
+test.describe("Assistant and Mail", () => {
+  test("bubble, messages composer, and mail page load", async ({ page }) => {
+    test.setTimeout(120_000);
+    const { email, password } = await ensureLearnE2EUser();
+    await page.goto("/login");
+    await page.locator("#email").fill(email);
+    await page.locator("#password").fill(password);
+    await page.getByRole("button", { name: /sign in/i }).click();
+    await expect(page).not.toHaveURL(/\/login/, { timeout: 20000 });
+
+    await page.getByRole("button", { name: "Open assistant" }).click();
+    await expect(page.getByText("Find work, explain this page")).toBeVisible();
+
+    const workspaceId = envValue("E2E_WORKSPACE_ID") || "98cec9ac-6aaa-4412-a24f-d0eedc3dc9b1";
+    await page.goto(`/workspaces/${workspaceId}/messages`);
+    await expect(page.getByText(/Message #|No channel selected|Messages/i).first()).toBeVisible({
+      timeout: 20000,
+    });
+
+    await page.goto(`/workspaces/${workspaceId}/mail`);
+    await expect(page.getByRole("heading", { name: "Mail" })).toBeVisible();
+    await expect(page.getByText("Outlook inbox first")).toBeVisible();
+  });
+});

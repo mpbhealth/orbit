@@ -52,6 +52,9 @@ function item(
     updated_at: "2026-01-01T00:00:00Z",
     deleted_at: null,
     version: 1,
+    external_source: null,
+    external_id: null,
+    metadata: {},
     cells,
   };
 }

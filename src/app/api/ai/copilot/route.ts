@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { rateLimit, RATE_LIMIT_CONFIGS } from "@/lib/utils/rate-limit";
+import { runLegacyCopilot } from "@/lib/assistant/copilot";
 
 // AI action types
 type AIAction =
@@ -81,11 +82,7 @@ export async function POST(request: NextRequest) {
       runData = result.data;
     }
 
-    // Generate the system prompt based on action
-    const systemPrompt = getSystemPrompt(action);
-    
-    // Call Gemini API
-    const result = await callGemini(systemPrompt, prompt);
+    const result = await runLegacyCopilot(action, prompt);
 
     // Update the AI run with results
     if (runData) {

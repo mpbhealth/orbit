@@ -5,6 +5,9 @@ import { useFormStatus } from "react-dom";
 import { Send, MoreHorizontal, Trash2, Pencil, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { RichEditor, RichHtml, type ComposerFile } from "@/components/composer/rich-editor";
+import { ingestFile } from "@/lib/files/ingest";
+import { sanitizeComposerHtml } from "@/lib/composer/sanitize";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
@@ -19,6 +22,7 @@ import { useUser } from "@/providers/supabase-provider";
 import type { CommentWithAuthor } from "@/types/app.types";
 import type { Profile } from "@/types/database.types";
 import { FeatureTip } from "@/components/learn/FeatureTip";
+import { useCurrentWorkspace } from "@/providers/workspace-provider";
 
 interface ItemCommentsProps {
   itemId: string;
@@ -36,7 +40,10 @@ export function ItemComments({
   onCommentAdded,
 }: ItemCommentsProps) {
   const { user } = useUser();
+  const { workspace: currentWorkspace } = useCurrentWorkspace();
   const [body, setBody] = useState("");
+  const [bodyHtml, setBodyHtml] = useState("");
+  const [files, setFiles] = useState<ComposerFile[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editBody, setEditBody] = useState("");
@@ -58,12 +65,24 @@ export function ItemComments({
     const formData = new FormData();
     formData.append("itemId", itemId);
     formData.append("body", body.trim());
+    if (bodyHtml) formData.append("bodyHtml", bodyHtml);
 
     const result = await createComment(formData);
 
     setIsSubmitting(false);
 
     if (result.success && result.data) {
+      for (const file of files) {
+        if (!currentWorkspace?.id) break;
+        const upload = new FormData();
+        upload.set("workspaceId", currentWorkspace.id);
+        upload.set("ownerType", "item_comment");
+        upload.set("ownerId", result.data.id);
+        upload.set("file", file.file);
+        await ingestFile(upload);
+      }
+      setFiles([]);
+      setBodyHtml("");
       setBody("");
       // Optimistically add the comment
       onCommentAdded({
@@ -75,6 +94,8 @@ export function ItemComments({
         deleted_at: null,
         external_source: null,
         external_id: null,
+        body_html: bodyHtml ? sanitizeComposerHtml(bodyHtml) : null,
+        metadata: {},
         author: {
           id: user?.id || "",
           full_name: user?.user_metadata?.full_name || "You",
@@ -188,9 +209,7 @@ export function ItemComments({
                           </div>
                         </div>
                       ) : (
-                        <p className="text-sm whitespace-pre-wrap break-words">
-                          {comment.body}
-                        </p>
+                        <RichHtml html={comment.body_html} fallback={comment.body} />
                       )}
                     </div>
                   </div>
@@ -205,19 +224,16 @@ export function ItemComments({
       {canEdit && (
         <form onSubmit={handleSubmit} className="pt-4 border-t">
           <FeatureTip tipId="boards.mentions">
-          <div className="flex gap-2">
-            <Textarea
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-              placeholder="Write a comment... Use @name to mention"
-              className="min-h-[80px] resize-none"
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-                  handleSubmit(e);
-                }
-              }}
-            />
-          </div>
+          <RichEditor
+            placeholder="Write a comment… Use @name to mention"
+            onChange={(html, text) => {
+              setBodyHtml(html);
+              setBody(text);
+            }}
+            onSubmit={() => void handleSubmit({ preventDefault() {} } as React.FormEvent)}
+            files={files}
+            onFilesChange={setFiles}
+          />
           </FeatureTip>
           <div className="flex justify-between items-center mt-2">
             <p className="text-xs text-muted-foreground">

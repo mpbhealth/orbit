@@ -80,6 +80,7 @@ export const WORKSPACE_PAGES = [
   "recycle-bin",
   "announcements",
   "messages",
+  "mail",
   "quicklinks",
   "dashboard",
   "saved-views",

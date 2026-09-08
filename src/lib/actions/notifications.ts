@@ -143,6 +143,16 @@ export async function notifyAssignment(
       assignedByName: assigner?.full_name || "Someone",
     },
   });
+
+  const { notifyAssignmentEmail } = await import("@/lib/mail/transactional");
+  void notifyAssignmentEmail({
+    workspaceId: board.workspace_id,
+    userId: assigneeId,
+    itemId,
+    itemName: item.name,
+    boardName: board.name,
+    assignedByName: assigner?.full_name || "Someone",
+  });
 }
 
 /**

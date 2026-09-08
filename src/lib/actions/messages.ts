@@ -4,6 +4,10 @@ import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { ActionResult } from "./workspaces";
+import { htmlToPlainText, sanitizeComposerHtml } from "@/lib/composer/sanitize";
+import { notifyMentionEmail } from "@/lib/mail/transactional";
+import { dispatchWorkspaceEvent } from "@/lib/events/dispatch";
+import { memberInWorkspace, requireWorkspaceMember } from "@/lib/auth/tenant";
 
 // ============================================================================
 // VALIDATION SCHEMAS
@@ -176,7 +180,8 @@ export async function updateChannel(
 export async function sendMessage(
   channelId: string,
   body: string,
-  parentMessageId?: string
+  parentMessageId?: string,
+  extras?: { bodyHtml?: string }
 ): Promise<ActionResult<{ id: string }>> {
   const supabase = await createClient();
 
@@ -188,16 +193,35 @@ export async function sendMessage(
     return { success: false, error: "Not authenticated" };
   }
 
-  if (!body.trim()) {
+  const { data: channel } = await supabase
+    .from("workspace_channels")
+    .select("workspace_id")
+    .eq("id", channelId)
+    .maybeSingle();
+
+  if (!channel) {
+    return { success: false, error: "Forbidden" };
+  }
+
+  const access = await requireWorkspaceMember(channel.workspace_id);
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
+
+  const bodyHtml = extras?.bodyHtml ? sanitizeComposerHtml(extras.bodyHtml) : null;
+  const plain = (bodyHtml ? htmlToPlainText(bodyHtml) : body).trim();
+
+  if (!plain) {
     return { success: false, error: "Message cannot be empty" };
   }
 
-  const { data, error } = await supabase
+  const { data, error } = await access.supabase
     .from("channel_messages")
     .insert({
       channel_id: channelId,
       author_id: user.id,
-      body: body.trim(),
+      body: plain,
+      body_html: bodyHtml,
       parent_message_id: parentMessageId || null,
     })
     .select("id")
@@ -209,17 +233,10 @@ export async function sendMessage(
 
   // Parse mentions and create notifications
   const mentionRegex = /@(\w+)/g;
-  const mentions = body.match(mentionRegex);
+  const mentions = plain.match(mentionRegex);
   
   if (mentions && mentions.length > 0) {
     const adminClient = await createAdminClient();
-    
-    // Get channel workspace
-    const { data: channel } = await supabase
-      .from("workspace_channels")
-      .select("workspace_id")
-      .eq("id", channelId)
-      .single();
 
     if (channel) {
       // For each mention, try to find the user and create notification
@@ -232,7 +249,11 @@ export async function sendMessage(
           .limit(1)
           .single();
 
-        if (profile && profile.id !== user.id) {
+        if (
+          profile &&
+          profile.id !== user.id &&
+          (await memberInWorkspace(access.supabase, profile.id, channel.workspace_id))
+        ) {
           await adminClient.from("notifications").insert({
             workspace_id: channel.workspace_id,
             user_id: profile.id,
@@ -241,12 +262,28 @@ export async function sendMessage(
               channelId,
               messageId: data.id,
               mentionedBy: user.id,
-              snippet: body.substring(0, 100),
+              snippet: plain.substring(0, 100),
             },
+          });
+          void notifyMentionEmail({
+            workspaceId: channel.workspace_id,
+            userId: profile.id,
+            channelId,
+            mentionedByName: "A teammate",
+            snippet: plain.substring(0, 180),
           });
         }
       }
     }
+  }
+
+  if (channel?.workspace_id) {
+    void dispatchWorkspaceEvent({
+      type: "item_updated",
+      workspaceId: channel.workspace_id,
+      userId: user.id,
+      newValue: { channelId, messageId: data.id },
+    });
   }
 
   return { success: true, data: { id: data.id } };

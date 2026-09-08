@@ -12,6 +12,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { ItemComments } from "./item-comments";
 import { ItemAttachments } from "./item-attachments";
+import { ItemMailLinks } from "./item-mail-links";
 import { ItemActivity } from "./item-activity";
 import { AssigneePicker } from "./assignee-picker";
 import { SubitemList } from "./subitem-list";
@@ -391,6 +392,7 @@ export function ItemDrawer({
                 setAttachments((prev) => [attachment, ...prev])
               }
             />
+            <ItemMailLinks workspaceId={workspaceId} itemId={item.id} />
           </TabsContent>
 
           <TabsContent value="activity" className="h-full m-0 p-4">

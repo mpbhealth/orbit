@@ -14,6 +14,7 @@ import {
   Eye,
   User,
   MessageSquare,
+  Mail,
   Calendar,
   Loader2,
   Rocket,
@@ -102,6 +103,12 @@ export function Sidebar() {
       href: ws("messages"),
       label: "Messages",
       icon: MessageSquare,
+      requiresWorkspace: true,
+    },
+    {
+      href: ws("mail"),
+      label: "Mail",
+      icon: Mail,
       requiresWorkspace: true,
     },
     {

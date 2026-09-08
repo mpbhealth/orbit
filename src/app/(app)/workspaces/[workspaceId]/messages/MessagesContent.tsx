@@ -25,11 +25,13 @@ import {
 import { cn } from "@/lib/utils/cn";
 import { useSupabaseClient } from "@/providers/supabase-provider";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/lib/hooks/use-toast";
+import { sendMessage } from "@/lib/actions/messages";
+import { ingestFile } from "@/lib/files/ingest";
+import { RichEditor, RichHtml, type ComposerFile } from "@/components/composer/rich-editor";
 import { format, isToday, isYesterday, formatDistanceToNow } from "date-fns";
 
 interface Channel {
@@ -67,6 +69,7 @@ interface Message {
   channel_id: string;
   author_id: string;
   body: string;
+  body_html?: string | null;
   attachments: any;
   parent_message_id: string | null;
   is_edited: boolean;
@@ -112,11 +115,12 @@ export function MessagesContent({
   );
   const [messages, setMessages] = useState<Message[]>([]);
   const [newMessage, setNewMessage] = useState("");
+  const [newMessageHtml, setNewMessageHtml] = useState("");
+  const [composerFiles, setComposerFiles] = useState<ComposerFile[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [onlineUsers] = useState(new Set(initialData.onlineUsers.map((u) => u.user_id)));
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
 
   // Load messages when channel changes
   useEffect(() => {
@@ -192,28 +196,37 @@ export function MessagesContent({
     if (!newMessage.trim() || !selectedChannel) return;
 
     const messageBody = newMessage.trim();
+    const html = newMessageHtml;
+    const pendingFiles = composerFiles;
     setNewMessage("");
+    setNewMessageHtml("");
+    setComposerFiles([]);
 
-    const { error } = await supabase.from("channel_messages").insert({
-      channel_id: selectedChannel.id,
-      author_id: userId,
-      body: messageBody,
+    const result = await sendMessage(selectedChannel.id, messageBody, undefined, {
+      bodyHtml: html,
     });
 
-    if (error) {
+    if (!result.success) {
       toast({
         title: "Error",
-        description: "Failed to send message",
+        description: result.error || "Failed to send message",
         variant: "destructive",
       });
       setNewMessage(messageBody);
+      setNewMessageHtml(html);
+      setComposerFiles(pendingFiles);
+      return;
     }
-  };
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      handleSendMessage();
+    if (result.data) {
+      for (const file of pendingFiles) {
+        const upload = new FormData();
+        upload.set("workspaceId", workspaceId);
+        upload.set("ownerType", "channel_message");
+        upload.set("ownerId", result.data.id);
+        upload.set("file", file.file);
+        await ingestFile(upload);
+      }
     }
   };
 
@@ -418,9 +431,7 @@ export function MessagesContent({
                             </span>
                           </div>
                         )}
-                        <div className="text-sm whitespace-pre-wrap break-words">
-                          {message.body}
-                        </div>
+                        <RichHtml html={message.body_html} fallback={message.body} />
                       </div>
                       <div className="opacity-0 group-hover:opacity-100 transition-opacity flex items-start gap-1">
                         <Button variant="ghost" size="icon" className="h-6 w-6">
@@ -443,37 +454,27 @@ export function MessagesContent({
             {/* Message Input */}
             <div className="p-4 border-t bg-card/30">
               <div className="max-w-3xl mx-auto">
-                <div className="flex items-center gap-2 p-2 rounded-lg border bg-background">
-                  <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0">
-                    <Plus className="w-4 h-4" />
-                  </Button>
-                  <Input
-                    ref={inputRef}
-                    value={newMessage}
-                    onChange={(e) => setNewMessage(e.target.value)}
-                    onKeyDown={handleKeyDown}
+                <div className="flex items-end gap-2">
+                  <RichEditor
+                    className="flex-1"
                     placeholder={`Message #${selectedChannel.name}`}
-                    className="border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0"
+                    onChange={(html, text) => {
+                      setNewMessageHtml(html);
+                      setNewMessage(text);
+                    }}
+                    onSubmit={() => void handleSendMessage()}
+                    files={composerFiles}
+                    onFilesChange={setComposerFiles}
+                    minHeightClass="min-h-[64px]"
                   />
-                  <div className="flex items-center gap-1 flex-shrink-0">
-                    <Button variant="ghost" size="icon" className="h-8 w-8">
-                      <AtSign className="w-4 h-4" />
-                    </Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8">
-                      <Smile className="w-4 h-4" />
-                    </Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8">
-                      <Paperclip className="w-4 h-4" />
-                    </Button>
-                    <Button
-                      size="icon"
-                      className="h-8 w-8"
-                      onClick={handleSendMessage}
-                      disabled={!newMessage.trim()}
-                    >
-                      <Send className="w-4 h-4" />
-                    </Button>
-                  </div>
+                  <Button
+                    size="icon"
+                    className="h-10 w-10"
+                    onClick={() => void handleSendMessage()}
+                    disabled={!newMessage.trim()}
+                  >
+                    <Send className="w-4 h-4" />
+                  </Button>
                 </div>
               </div>
             </div>

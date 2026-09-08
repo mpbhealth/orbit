@@ -1074,6 +1074,7 @@ function asWorkloadItem(row: StationItemRow): ItemWithCells {
     version: row.version,
     external_source: null,
     external_id: null,
+    metadata: {},
     cells: {},
   };
 }

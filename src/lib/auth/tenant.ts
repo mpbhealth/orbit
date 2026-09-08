@@ -119,3 +119,82 @@ export function roleAtLeast(role: WorkspaceRole | undefined, minRole: WorkspaceR
   if (!role) return false;
   return ROLE_RANK[role] >= ROLE_RANK[minRole];
 }
+
+type ScopedClient = Awaited<ReturnType<typeof createClient>>;
+
+export async function boardInWorkspace(
+  supabase: ScopedClient,
+  boardId: string,
+  workspaceId: string
+): Promise<boolean> {
+  const { data } = await supabase
+    .from("boards")
+    .select("id")
+    .eq("id", boardId)
+    .eq("workspace_id", workspaceId)
+    .maybeSingle();
+  return Boolean(data);
+}
+
+export async function itemInWorkspace(
+  supabase: ScopedClient,
+  itemId: string,
+  workspaceId: string
+): Promise<boolean> {
+  const { data } = await supabase
+    .from("board_items")
+    .select("id, board:boards!inner(workspace_id)")
+    .eq("id", itemId)
+    .maybeSingle();
+  const board = data?.board as unknown as { workspace_id?: string } | null;
+  return board?.workspace_id === workspaceId;
+}
+
+export async function channelInWorkspace(
+  supabase: ScopedClient,
+  channelId: string,
+  workspaceId: string
+): Promise<boolean> {
+  const { data } = await supabase
+    .from("workspace_channels")
+    .select("id")
+    .eq("id", channelId)
+    .eq("workspace_id", workspaceId)
+    .maybeSingle();
+  return Boolean(data);
+}
+
+export async function memberInWorkspace(
+  supabase: ScopedClient,
+  userId: string,
+  workspaceId: string
+): Promise<boolean> {
+  const { data } = await supabase
+    .from("workspace_memberships")
+    .select("user_id")
+    .eq("workspace_id", workspaceId)
+    .eq("user_id", userId)
+    .eq("status", "active")
+    .maybeSingle();
+  return Boolean(data);
+}
+
+export function isWorkspaceHref(href: string, workspaceId: string): boolean {
+  if (href.startsWith("http://") || href.startsWith("https://") || href.startsWith("//")) {
+    return false;
+  }
+  const path = href.split("?")[0] || "";
+  if (
+    path.startsWith("/learn") ||
+    path === "/my-work" ||
+    path.startsWith("/my-work/") ||
+    path === "/notifications" ||
+    path.startsWith("/notifications/") ||
+    path === "/home" ||
+    path === "/profile"
+  ) {
+    return true;
+  }
+  const prefix = `/workspaces/${workspaceId}`;
+  return path === prefix || path.startsWith(`${prefix}/`);
+}
