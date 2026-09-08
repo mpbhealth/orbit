@@ -40,28 +40,28 @@ const priorityConfig: Record<
   info: {
     icon: Megaphone,
     label: "Info",
-    color: "text-cyan-400",
+    color: "text-cyan-700 dark:text-cyan-400",
     bgColor: "bg-cyan-500/10",
     borderColor: "border-cyan-500/30",
   },
   warning: {
     icon: AlertTriangle,
     label: "Warning",
-    color: "text-amber-400",
+    color: "text-amber-600 dark:text-amber-400",
     bgColor: "bg-amber-500/10",
     borderColor: "border-amber-500/30",
   },
   critical: {
     icon: AlertOctagon,
     label: "Critical",
-    color: "text-rose-400",
+    color: "text-rose-600 dark:text-rose-400",
     bgColor: "bg-rose-500/10",
     borderColor: "border-rose-500/30",
   },
   celebration: {
     icon: PartyPopper,
     label: "Celebration",
-    color: "text-violet-400",
+    color: "text-violet-600 dark:text-violet-400",
     bgColor: "bg-violet-500/10",
     borderColor: "border-violet-500/30",
   },
@@ -76,7 +76,7 @@ function DeadlineCountdown({ deadline }: { deadline: string }) {
 
   if (isPast) {
     return (
-      <span className="text-rose-400 font-medium">
+      <span className="text-rose-600 dark:text-rose-400 font-medium">
         Deadline passed
       </span>
     );
@@ -84,7 +84,7 @@ function DeadlineCountdown({ deadline }: { deadline: string }) {
 
   if (hoursLeft < 24) {
     return (
-      <span className="text-amber-400 font-medium">
+      <span className="text-amber-600 dark:text-amber-400 font-medium">
         {hoursLeft} hours left
       </span>
     );
@@ -228,7 +228,7 @@ export function AnnouncementsClient({ workspaceId, broadcasts: initialBroadcasts
                       {/* Icon */}
                       <div
                         className={cn(
-                          "p-3 rounded-xl bg-white/5 border border-white/10"
+                          "p-3 rounded-xl bg-muted border border-border"
                         )}
                       >
                         <PriorityIcon className={cn("h-6 w-6", priority.color)} />
@@ -243,13 +243,13 @@ export function AnnouncementsClient({ workspaceId, broadcasts: initialBroadcasts
                                 {broadcast.title}
                               </h3>
                               {broadcast.is_acknowledged && (
-                                <Badge variant="outline" className="text-emerald-400 border-emerald-500/30">
+                                <Badge variant="outline" className="text-emerald-600 dark:text-emerald-400 border-emerald-500/30">
                                   <CheckCircle className="h-3 w-3 mr-1" />
                                   Acknowledged
                                 </Badge>
                               )}
                             </div>
-                            <p className="text-sm text-slate-300 whitespace-pre-wrap">
+                            <p className="text-sm text-foreground whitespace-pre-wrap">
                               {broadcast.body}
                             </p>
                           </div>
@@ -299,7 +299,7 @@ export function AnnouncementsClient({ workspaceId, broadcasts: initialBroadcasts
                                 onClick={() => handleAcknowledge(broadcast.id)}
                                 className={cn(
                                   priority.color,
-                                  "bg-white/10 hover:bg-white/20 border",
+                                  "bg-muted hover:bg-muted border",
                                   priority.borderColor
                                 )}
                               >

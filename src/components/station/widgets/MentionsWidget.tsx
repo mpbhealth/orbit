@@ -82,11 +82,11 @@ export function MentionsWidget({ workspaceId }: MentionsWidgetProps) {
     return (
       <div className="space-y-3">
         {[1, 2, 3].map((i) => (
-          <div key={i} className="flex items-start gap-3 p-3 rounded-xl bg-white/5 animate-pulse">
-            <div className="w-8 h-8 rounded-lg bg-white/10" />
+          <div key={i} className="flex items-start gap-3 p-3 rounded-xl bg-muted animate-pulse">
+            <div className="w-8 h-8 rounded-lg bg-muted" />
             <div className="flex-1 space-y-2">
-              <div className="h-4 w-3/4 bg-white/10 rounded" />
-              <div className="h-3 w-1/2 bg-white/10 rounded" />
+              <div className="h-4 w-3/4 bg-muted rounded" />
+              <div className="h-3 w-1/2 bg-muted rounded" />
             </div>
           </div>
         ))}
@@ -98,10 +98,10 @@ export function MentionsWidget({ workspaceId }: MentionsWidgetProps) {
     return (
       <div className="flex flex-col items-center justify-center h-full text-center py-8">
         <div className="w-12 h-12 rounded-full bg-cyan-500/10 flex items-center justify-center mb-3">
-          <Inbox className="w-6 h-6 text-cyan-400" />
+          <Inbox className="w-6 h-6 text-cyan-700 dark:text-cyan-400" />
         </div>
-        <p className="text-slate-300 font-medium">No mentions</p>
-        <p className="text-sm text-slate-500">You&apos;re all caught up</p>
+        <p className="text-foreground font-medium">No mentions</p>
+        <p className="text-sm text-muted-foreground">You&apos;re all caught up</p>
       </div>
     );
   }
@@ -123,14 +123,14 @@ export function MentionsWidget({ workspaceId }: MentionsWidgetProps) {
               "w-full flex items-start gap-3 p-3 rounded-xl text-left",
               isUnread
                 ? "bg-cyan-500/5 border border-cyan-500/10"
-                : "bg-white/[0.02] border border-transparent",
-              "hover:bg-white/[0.05] transition-all"
+                : "bg-muted/40 border border-transparent",
+              "hover:bg-muted/70 transition-all"
             )}
           >
             <div
               className={cn(
                 "w-8 h-8 rounded-lg flex items-center justify-center shrink-0",
-                isUnread ? "bg-cyan-500/10 text-cyan-400" : "bg-white/5 text-slate-400"
+                isUnread ? "bg-cyan-500/10 text-cyan-700 dark:text-cyan-400" : "bg-muted text-muted-foreground"
               )}
             >
               <Icon className="w-4 h-4" />
@@ -139,12 +139,12 @@ export function MentionsWidget({ workspaceId }: MentionsWidgetProps) {
               <p
                 className={cn(
                   "text-sm truncate",
-                  isUnread ? "text-slate-200" : "text-slate-400"
+                  isUnread ? "text-foreground" : "text-muted-foreground"
                 )}
               >
                 {mention.payload?.message || mention.payload?.item_name || "New notification"}
               </p>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-muted-foreground">
                 {formatDistanceToNow(new Date(mention.created_at), { addSuffix: true })}
               </p>
             </div>

@@ -58,20 +58,20 @@ const priorityConfig: Record<
   BroadcastPriority,
   { icon: React.ElementType; color: string; bgColor: string }
 > = {
-  info: { icon: Megaphone, color: "text-cyan-400", bgColor: "bg-cyan-500/10" },
-  warning: { icon: AlertTriangle, color: "text-amber-400", bgColor: "bg-amber-500/10" },
-  critical: { icon: AlertOctagon, color: "text-rose-400", bgColor: "bg-rose-500/10" },
-  celebration: { icon: PartyPopper, color: "text-violet-400", bgColor: "bg-violet-500/10" },
+  info: { icon: Megaphone, color: "text-cyan-700 dark:text-cyan-400", bgColor: "bg-cyan-500/10" },
+  warning: { icon: AlertTriangle, color: "text-amber-600 dark:text-amber-400", bgColor: "bg-amber-500/10" },
+  critical: { icon: AlertOctagon, color: "text-rose-600 dark:text-rose-400", bgColor: "bg-rose-500/10" },
+  celebration: { icon: PartyPopper, color: "text-violet-600 dark:text-violet-400", bgColor: "bg-violet-500/10" },
 };
 
 const statusConfig: Record<
   BroadcastStatus,
   { label: string; color: string; bgColor: string }
 > = {
-  draft: { label: "Draft", color: "text-slate-400", bgColor: "bg-slate-500/10" },
-  active: { label: "Active", color: "text-emerald-400", bgColor: "bg-emerald-500/10" },
-  expired: { label: "Expired", color: "text-amber-400", bgColor: "bg-amber-500/10" },
-  archived: { label: "Archived", color: "text-slate-500", bgColor: "bg-slate-500/10" },
+  draft: { label: "Draft", color: "text-muted-foreground", bgColor: "bg-slate-500/10" },
+  active: { label: "Active", color: "text-emerald-600 dark:text-emerald-400", bgColor: "bg-emerald-500/10" },
+  expired: { label: "Expired", color: "text-amber-600 dark:text-amber-400", bgColor: "bg-amber-500/10" },
+  archived: { label: "Archived", color: "text-muted-foreground", bgColor: "bg-slate-500/10" },
 };
 
 export function BroadcastManager({
@@ -189,7 +189,7 @@ export function BroadcastManager({
         <div className="p-4 rounded-xl border bg-card">
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-lg bg-emerald-500/10">
-              <Send className="h-5 w-5 text-emerald-400" />
+              <Send className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
             </div>
             <div>
               <p className="text-2xl font-bold">{stats.active}</p>
@@ -200,7 +200,7 @@ export function BroadcastManager({
         <div className="p-4 rounded-xl border bg-card">
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-lg bg-amber-500/10">
-              <Clock className="h-5 w-5 text-amber-400" />
+              <Clock className="h-5 w-5 text-amber-600 dark:text-amber-400" />
             </div>
             <div>
               <p className="text-2xl font-bold">{stats.drafts}</p>
@@ -211,7 +211,7 @@ export function BroadcastManager({
         <div className="p-4 rounded-xl border bg-card">
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-lg bg-violet-500/10">
-              <CheckCircle className="h-5 w-5 text-violet-400" />
+              <CheckCircle className="h-5 w-5 text-violet-600 dark:text-violet-400" />
             </div>
             <div>
               <p className="text-2xl font-bold">{stats.requiresAck}</p>
@@ -367,7 +367,7 @@ export function BroadcastManager({
                       )}
 
                       {broadcast.requires_acknowledgement && (
-                        <span className="flex items-center gap-1 text-xs text-violet-400">
+                        <span className="flex items-center gap-1 text-xs text-violet-600 dark:text-violet-400">
                           <CheckCircle className="h-3 w-3" />
                           Requires acknowledgement
                         </span>
@@ -385,7 +385,7 @@ export function BroadcastManager({
                       )}
 
                       {broadcast.status === "active" && broadcast.requires_acknowledgement && (
-                        <span className="text-xs text-emerald-400">
+                        <span className="text-xs text-emerald-600 dark:text-emerald-400">
                           <CheckCircle className="h-3 w-3 inline mr-1" />
                           {broadcast.acknowledgement_count || 0} acknowledged
                         </span>

@@ -43,7 +43,7 @@ export function TeamWorkloadWidget({ workspaceId }: TeamWorkloadWidgetProps) {
   return (
     <div className="orbit-panel p-4">
       <div className="mb-4 flex items-center gap-2">
-        <Users className="h-4 w-4 text-rose-400" />
+        <Users className="h-4 w-4 text-rose-600 dark:text-rose-400" />
         <h3 className="text-sm font-semibold">Team workload</h3>
       </div>
       {assigned.length === 0 ? (
@@ -62,7 +62,7 @@ export function TeamWorkloadWidget({ workspaceId }: TeamWorkloadWidgetProps) {
                   </Avatar>
                   <span className="truncate">{row.name}</span>
                 </div>
-                <span className={cn("text-xs", row.overdueCount > 0 ? "text-rose-400" : "text-muted-foreground")}>
+                <span className={cn("text-xs", row.overdueCount > 0 ? "text-rose-600 dark:text-rose-400" : "text-muted-foreground")}>
                   {row.itemCount} items
                   {row.estimatedMinutes > 0 ? ` · ${row.estimatedMinutes}m` : ""}
                   {row.overdueCount > 0 ? ` · ${row.overdueCount} overdue` : ""}

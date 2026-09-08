@@ -195,14 +195,14 @@ export function QueuesPanel({ workspaceId, onClose }: QueuesPanelProps) {
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-500/20 to-rose-500/20 flex items-center justify-center">
-              <Inbox className="w-4 h-4 text-amber-400" />
+              <Inbox className="w-4 h-4 text-amber-600 dark:text-amber-400" />
             </div>
             <div>
               <h3 className="text-sm font-semibold text-foreground">Operations Cockpit</h3>
               <p className="text-xs text-muted-foreground">
                 {stats.total} items 
-                {stats.slaRisk > 0 && <span className="text-rose-400 ml-1">• {stats.slaRisk} SLA risk</span>}
-                {stats.claimed > 0 && <span className="text-cyan-400 ml-1">• {stats.claimed} claimed</span>}
+                {stats.slaRisk > 0 && <span className="text-rose-600 dark:text-rose-400 ml-1">• {stats.slaRisk} SLA risk</span>}
+                {stats.claimed > 0 && <span className="text-cyan-700 dark:text-cyan-400 ml-1">• {stats.claimed} claimed</span>}
               </p>
             </div>
           </div>
@@ -276,12 +276,12 @@ export function QueuesPanel({ workspaceId, onClose }: QueuesPanelProps) {
       <ScrollArea className="flex-1">
         {isLoading ? (
           <div className="flex items-center justify-center py-12">
-            <Loader2 className="w-6 h-6 text-amber-400 animate-spin" />
+            <Loader2 className="w-6 h-6 text-amber-600 dark:text-amber-400 animate-spin" />
           </div>
         ) : queueItems.length === 0 ? (
           <div className="text-center py-12 px-4">
             <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 flex items-center justify-center mx-auto mb-4">
-              <CheckCircle2 className="w-8 h-8 text-emerald-400" />
+              <CheckCircle2 className="w-8 h-8 text-emerald-600 dark:text-emerald-400" />
             </div>
             <p className="text-base font-medium text-foreground mb-1">All caught up!</p>
             <p className="text-sm text-muted-foreground">
@@ -389,9 +389,9 @@ function QueueItemCard({
           {item.value !== undefined && (
             <span className={cn(
               "px-2 py-0.5 rounded-full text-xs font-bold",
-              item.severity === "critical" && "bg-rose-500/20 text-rose-400",
-              item.severity === "warning" && "bg-amber-500/20 text-amber-400",
-              item.severity === "info" && "bg-cyan-500/20 text-cyan-400"
+              item.severity === "critical" && "bg-rose-500/20 text-rose-600 dark:text-rose-400",
+              item.severity === "warning" && "bg-amber-500/20 text-amber-600 dark:text-amber-400",
+              item.severity === "info" && "bg-cyan-500/20 text-cyan-700 dark:text-cyan-400"
             )}>
               {item.value}
             </span>
@@ -413,7 +413,7 @@ function QueueItemCard({
 
           {/* Claimed indicator */}
           {item.isClaimed && (
-            <span className="flex items-center gap-1 text-xs text-cyan-400">
+            <span className="flex items-center gap-1 text-xs text-cyan-700 dark:text-cyan-400">
               <Hand className="w-3 h-3" />
               Claimed
             </span>
@@ -446,7 +446,7 @@ function QueueItemCard({
               e.stopPropagation();
               onClaim();
             }}
-            className="h-7 text-xs text-cyan-400 hover:text-cyan-300"
+            className="h-7 text-xs text-cyan-700 dark:text-cyan-400 hover:text-cyan-800 dark:hover:text-cyan-300"
           >
             <UserPlus className="w-3 h-3 mr-1" />
             Claim
@@ -578,7 +578,7 @@ function SwimlaneCard({
             "text-[10px] font-medium px-1.5 py-0.5 rounded",
             item.isClaimed 
               ? "text-muted-foreground hover:text-foreground" 
-              : "text-cyan-400 hover:text-cyan-300 bg-cyan-500/10"
+              : "text-cyan-700 dark:text-cyan-400 hover:text-cyan-800 dark:hover:text-cyan-300 bg-cyan-500/10"
           )}
         >
           {item.isClaimed ? "Release" : "Claim"}
@@ -615,7 +615,7 @@ function SLATimer({
     return (
       <span className={cn(
         "flex items-center gap-1 text-[10px] font-mono",
-        isCritical ? "text-rose-400" : isUrgent ? "text-amber-400" : "text-muted-foreground"
+        isCritical ? "text-rose-600 dark:text-rose-400" : isUrgent ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"
       )}>
         <Timer className="w-2.5 h-2.5" />
         {formatTime(minutesRemaining)}
@@ -629,8 +629,8 @@ function SLATimer({
       transition={{ duration: 1, repeat: Infinity }}
       className={cn(
         "flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold",
-        isCritical && "bg-rose-500/20 text-rose-400",
-        isUrgent && !isCritical && "bg-amber-500/20 text-amber-400",
+        isCritical && "bg-rose-500/20 text-rose-600 dark:text-rose-400",
+        isUrgent && !isCritical && "bg-amber-500/20 text-amber-600 dark:text-amber-400",
         !isUrgent && "bg-muted text-muted-foreground"
       )}
     >
@@ -663,11 +663,11 @@ function getSignalIcon(signalKey: string): typeof Inbox {
 function getSeverityColor(severity: string | null): string {
   switch (severity) {
     case "critical":
-      return "bg-rose-500/10 text-rose-400";
+      return "bg-rose-500/10 text-rose-600 dark:text-rose-400";
     case "warning":
-      return "bg-amber-500/10 text-amber-400";
+      return "bg-amber-500/10 text-amber-600 dark:text-amber-400";
     default:
-      return "bg-cyan-500/10 text-cyan-400";
+      return "bg-cyan-500/10 text-cyan-700 dark:text-cyan-400";
   }
 }
 

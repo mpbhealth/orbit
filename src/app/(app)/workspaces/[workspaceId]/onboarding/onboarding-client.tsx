@@ -38,37 +38,37 @@ const roleColors: Record<string, { bg: string; border: string; glow: string; tex
     bg: "bg-cyan-500/10",
     border: "border-cyan-500/30",
     glow: "shadow-[0_0_30px_rgba(6,182,212,0.15)]",
-    text: "text-cyan-400",
+    text: "text-cyan-700 dark:text-cyan-400",
   },
   sales: {
     bg: "bg-emerald-500/10",
     border: "border-emerald-500/30",
     glow: "shadow-[0_0_30px_rgba(16,185,129,0.15)]",
-    text: "text-emerald-400",
+    text: "text-emerald-600 dark:text-emerald-400",
   },
   accounting: {
     bg: "bg-amber-500/10",
     border: "border-amber-500/30",
     glow: "shadow-[0_0_30px_rgba(245,158,11,0.15)]",
-    text: "text-amber-400",
+    text: "text-amber-600 dark:text-amber-400",
   },
   it: {
     bg: "bg-violet-500/10",
     border: "border-violet-500/30",
     glow: "shadow-[0_0_30px_rgba(139,92,246,0.15)]",
-    text: "text-violet-400",
+    text: "text-violet-600 dark:text-violet-400",
   },
   leadership: {
     bg: "bg-rose-500/10",
     border: "border-rose-500/30",
     glow: "shadow-[0_0_30px_rgba(244,63,94,0.15)]",
-    text: "text-rose-400",
+    text: "text-rose-600 dark:text-rose-400",
   },
   custom: {
     bg: "bg-slate-500/10",
     border: "border-slate-500/30",
     glow: "shadow-[0_0_30px_rgba(100,116,139,0.15)]",
-    text: "text-slate-400",
+    text: "text-muted-foreground",
   },
 };
 
@@ -116,16 +116,16 @@ export function OnboardingClient({ workspaceId, templates }: OnboardingClientPro
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             transition={{ type: "spring", stiffness: 200, damping: 20, delay: 0.1 }}
-            className="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-gradient-to-br from-cyan-500/20 to-violet-500/20 border border-white/10 mb-6"
+            className="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-gradient-to-br from-cyan-500/20 to-violet-500/20 border border-border mb-6"
           >
-            <Rocket className="w-10 h-10 text-cyan-400" />
+            <Rocket className="w-10 h-10 text-cyan-700 dark:text-cyan-400" />
           </motion.div>
           
           <motion.h1
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
-            className="text-4xl font-bold text-white mb-4"
+            className="text-4xl font-bold text-foreground mb-4"
           >
             Launch Your Station
           </motion.h1>
@@ -134,7 +134,7 @@ export function OnboardingClient({ workspaceId, templates }: OnboardingClientPro
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3 }}
-            className="text-lg text-slate-400 max-w-xl mx-auto"
+            className="text-lg text-muted-foreground max-w-xl mx-auto"
           >
             Choose your role to set up a personalized command station with the tools and widgets you need.
           </motion.p>
@@ -161,7 +161,7 @@ export function OnboardingClient({ workspaceId, templates }: OnboardingClientPro
                     "hover:scale-[1.02] hover:-translate-y-1",
                     isSelected
                       ? [colors.bg, colors.border, colors.glow, "ring-1 ring-white/10"]
-                      : "border-white/5 hover:border-white/10"
+                      : "border-border hover:border-border"
                   )}
                 >
                   {/* Selection indicator */}
@@ -196,10 +196,10 @@ export function OnboardingClient({ workspaceId, templates }: OnboardingClientPro
                   </div>
 
                   {/* Content */}
-                  <h3 className="text-lg font-semibold text-white mb-2">
+                  <h3 className="text-lg font-semibold text-foreground mb-2">
                     {template.name}
                   </h3>
-                  <p className="text-sm text-slate-400 leading-relaxed">
+                  <p className="text-sm text-muted-foreground leading-relaxed">
                     {template.description}
                   </p>
 
@@ -210,7 +210,7 @@ export function OnboardingClient({ workspaceId, templates }: OnboardingClientPro
                         key={feature}
                         className={cn(
                           "px-2 py-0.5 text-xs rounded-full",
-                          "bg-white/5 text-slate-500"
+                          "bg-muted text-muted-foreground"
                         )}
                       >
                         {feature}
@@ -230,7 +230,7 @@ export function OnboardingClient({ workspaceId, templates }: OnboardingClientPro
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
-              className="mb-4 p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-center"
+              className="mb-4 p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-center"
             >
               {error}
             </motion.div>
@@ -258,7 +258,7 @@ export function OnboardingClient({ workspaceId, templates }: OnboardingClientPro
                     "hover:scale-105",
                   ]
                 : [
-                    "bg-slate-800/50 text-slate-500",
+                    "bg-muted text-muted-foreground",
                     "cursor-not-allowed",
                   ],
               isPending && "opacity-75 cursor-wait"
@@ -284,7 +284,7 @@ export function OnboardingClient({ workspaceId, templates }: OnboardingClientPro
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.8 }}
-          className="text-center text-sm text-slate-500 mt-6"
+          className="text-center text-sm text-muted-foreground mt-6"
         >
           You can customize your station anytime after launching.
         </motion.p>

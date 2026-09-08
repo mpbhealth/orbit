@@ -40,7 +40,7 @@ export function QuicklinksWidget({ workspaceId }: QuicklinksWidgetProps) {
     return (
       <div className="grid grid-cols-2 gap-2">
         {[1, 2, 3, 4].map((i) => (
-          <div key={i} className="h-14 rounded-xl bg-white/5 animate-pulse" />
+          <div key={i} className="h-14 rounded-xl bg-muted animate-pulse" />
         ))}
       </div>
     );
@@ -50,15 +50,15 @@ export function QuicklinksWidget({ workspaceId }: QuicklinksWidgetProps) {
     return (
       <div className="flex flex-col items-center justify-center h-full text-center py-8">
         <div className="w-12 h-12 rounded-full bg-violet-500/10 flex items-center justify-center mb-3">
-          <Rocket className="w-6 h-6 text-violet-400" />
+          <Rocket className="w-6 h-6 text-violet-600 dark:text-violet-400" />
         </div>
-        <p className="text-slate-300 font-medium mb-1">No pinned links</p>
-        <p className="text-sm text-slate-500 mb-4">Pin links to access them here</p>
+        <p className="text-foreground font-medium mb-1">No pinned links</p>
+        <p className="text-sm text-muted-foreground mb-4">Pin links to access them here</p>
         <Link
           href={`/workspaces/${workspaceId}/quicklinks`}
           className={cn(
             "flex items-center gap-2 px-4 py-2 rounded-xl",
-            "bg-violet-500/10 text-violet-400 border border-violet-500/20",
+            "bg-violet-500/10 text-violet-600 dark:text-violet-400 border border-violet-500/20",
             "hover:bg-violet-500/20 transition-all text-sm font-medium"
           )}
         >
@@ -83,8 +83,8 @@ export function QuicklinksWidget({ workspaceId }: QuicklinksWidgetProps) {
           onClick={() => handleLinkClick(link)}
           className={cn(
             "group flex items-center gap-3 p-3 rounded-xl",
-            "bg-white/[0.02] hover:bg-white/[0.05]",
-            "border border-white/5 hover:border-white/10",
+            "bg-muted/40 hover:bg-muted/70",
+            "border border-border hover:border-border",
             "transition-all"
           )}
         >
@@ -92,7 +92,7 @@ export function QuicklinksWidget({ workspaceId }: QuicklinksWidgetProps) {
           <div
             className={cn(
               "w-8 h-8 rounded-lg flex items-center justify-center shrink-0",
-              link.color ? `bg-${link.color}-500/10` : "bg-white/5"
+              link.color ? `bg-${link.color}-500/10` : "bg-muted"
             )}
           >
             {link.emoji ? (
@@ -104,12 +104,12 @@ export function QuicklinksWidget({ workspaceId }: QuicklinksWidgetProps) {
                 className="w-4 h-4"
               />
             ) : (
-              <ExternalLink className="w-4 h-4 text-slate-400" />
+              <ExternalLink className="w-4 h-4 text-muted-foreground" />
             )}
           </div>
 
           {/* Label */}
-          <span className="text-sm text-slate-300 truncate group-hover:text-white transition-colors">
+          <span className="text-sm text-foreground truncate group-hover:text-foreground transition-colors">
             {link.label}
           </span>
         </motion.a>
@@ -125,9 +125,9 @@ export function QuicklinksWidget({ workspaceId }: QuicklinksWidgetProps) {
           href={`/workspaces/${workspaceId}/quicklinks`}
           className={cn(
             "flex items-center justify-center gap-2 h-full min-h-[56px] p-3 rounded-xl",
-            "bg-white/[0.02] hover:bg-white/[0.05]",
-            "border border-dashed border-white/10 hover:border-white/20",
-            "text-sm text-slate-500 hover:text-slate-300",
+            "bg-muted/40 hover:bg-muted/70",
+            "border border-dashed border-border hover:border-border",
+            "text-sm text-muted-foreground hover:text-foreground",
             "transition-all"
           )}
         >

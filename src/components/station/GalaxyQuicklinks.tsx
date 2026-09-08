@@ -94,31 +94,31 @@ const colorStyles: Record<string, { bg: string; border: string; text: string; gl
   cyan: {
     bg: "bg-cyan-500/10",
     border: "border-cyan-500/30",
-    text: "text-cyan-400",
+    text: "text-cyan-700 dark:text-cyan-400",
     glow: "hover:shadow-cyan-500/20",
   },
   violet: {
     bg: "bg-violet-500/10",
     border: "border-violet-500/30",
-    text: "text-violet-400",
+    text: "text-violet-600 dark:text-violet-400",
     glow: "hover:shadow-violet-500/20",
   },
   emerald: {
     bg: "bg-emerald-500/10",
     border: "border-emerald-500/30",
-    text: "text-emerald-400",
+    text: "text-emerald-600 dark:text-emerald-400",
     glow: "hover:shadow-emerald-500/20",
   },
   amber: {
     bg: "bg-amber-500/10",
     border: "border-amber-500/30",
-    text: "text-amber-400",
+    text: "text-amber-600 dark:text-amber-400",
     glow: "hover:shadow-amber-500/20",
   },
   rose: {
     bg: "bg-rose-500/10",
     border: "border-rose-500/30",
-    text: "text-rose-400",
+    text: "text-rose-600 dark:text-rose-400",
     glow: "hover:shadow-rose-500/20",
   },
 };
@@ -148,7 +148,7 @@ export function GalaxyQuicklinks({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <div className="w-1 h-6 rounded-full bg-cyan-500/50" />
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-cyan-400">
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-cyan-700 dark:text-cyan-400">
             Galaxy Navigator
           </h3>
         </div>
@@ -270,7 +270,7 @@ function GalaxyCard({
               {galaxy.name}
             </h4>
             {isPinned && (
-              <Pin className="w-3 h-3 text-amber-400 flex-shrink-0" />
+              <Pin className="w-3 h-3 text-amber-600 dark:text-amber-400 flex-shrink-0" />
             )}
           </div>
           <p className="text-xs text-muted-foreground truncate">
@@ -356,9 +356,9 @@ function PlanetBadge({
   isStale?: boolean;
 }) {
   const severityStyles = {
-    info: "bg-cyan-500/20 text-cyan-400 border-cyan-500/30",
-    warning: "bg-amber-500/20 text-amber-400 border-amber-500/30",
-    critical: "bg-rose-500/20 text-rose-400 border-rose-500/30 animate-pulse",
+    info: "bg-cyan-500/20 text-cyan-700 dark:text-cyan-400 border-cyan-500/30",
+    warning: "bg-amber-500/20 text-amber-600 dark:text-amber-400 border-amber-500/30",
+    critical: "bg-rose-500/20 text-rose-600 dark:text-rose-400 border-rose-500/30 animate-pulse",
   };
 
   const glowStyles = {
@@ -466,7 +466,7 @@ function QuicklinkTile({
 
       {/* Pin indicator */}
       {link.is_pinned && (
-        <Pin className="w-3 h-3 text-amber-400" />
+        <Pin className="w-3 h-3 text-amber-600 dark:text-amber-400" />
       )}
 
       <ExternalLink className="w-3 h-3 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -482,7 +482,7 @@ function EmptyGalaxies({ onAdd }: { onAdd?: () => void }) {
       className="orbit-panel p-8 text-center"
     >
       <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-500/10 to-violet-500/10 border border-cyan-500/20 mb-4">
-        <Rocket className="w-7 h-7 text-cyan-400" />
+        <Rocket className="w-7 h-7 text-cyan-700 dark:text-cyan-400" />
       </div>
       <h3 className="text-lg font-semibold text-foreground mb-2">
         Create your first Galaxy
@@ -512,14 +512,14 @@ function WarpMapDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl h-[80vh] orbit-panel-elevated p-0 overflow-hidden">
-        <DialogHeader className="p-6 pb-4 border-b border-white/5">
+        <DialogHeader className="p-6 pb-4 border-b border-border">
           <DialogTitle className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500/20 to-violet-500/20 border border-cyan-500/30 flex items-center justify-center">
-              <Rocket className="w-5 h-5 text-cyan-400" />
+              <Rocket className="w-5 h-5 text-cyan-700 dark:text-cyan-400" />
             </div>
             <div>
-              <span className="text-xl font-bold text-white">Warp Map</span>
-              <p className="text-sm text-slate-400 font-normal">
+              <span className="text-xl font-bold text-foreground">Warp Map</span>
+              <p className="text-sm text-muted-foreground font-normal">
                 Navigate your universe
               </p>
             </div>
@@ -533,7 +533,7 @@ function WarpMapDialog({
             {[...Array(50)].map((_, i) => (
               <motion.div
                 key={i}
-                className="absolute w-1 h-1 bg-white rounded-full"
+                className="absolute w-1 h-1 rounded-full bg-foreground/30"
                 style={{
                   left: `${Math.random() * 100}%`,
                   top: `${Math.random() * 100}%`,
@@ -566,7 +566,7 @@ function WarpMapDialog({
                   transition={{ delay: index * 0.1 }}
                   className={cn(
                     "relative group p-6 rounded-2xl border cursor-pointer",
-                    "bg-white/[0.02] backdrop-blur-sm",
+                    "bg-muted/40 backdrop-blur-sm",
                     styles.border,
                     "hover:scale-105 transition-transform",
                     styles.glow,
@@ -595,10 +595,10 @@ function WarpMapDialog({
                   </div>
 
                   <div className="mt-8 text-center">
-                    <h4 className="text-base font-semibold text-white mb-1">
+                    <h4 className="text-base font-semibold text-foreground mb-1">
                       {galaxy.name}
                     </h4>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-muted-foreground">
                       {galaxy.quicklinks?.length || 0} destinations
                     </p>
 
@@ -614,8 +614,8 @@ function WarpMapDialog({
                             onClick={onLinkClick ? () => onLinkClick(link) : undefined}
                             className={cn(
                               "block text-xs py-1.5 px-3 rounded-lg",
-                              "bg-white/[0.03] hover:bg-white/[0.06]",
-                              "text-slate-300 hover:text-white",
+                              "bg-muted/50 hover:bg-muted/80",
+                              "text-foreground hover:text-foreground",
                               "transition-colors truncate"
                             )}
                           >

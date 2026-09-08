@@ -57,10 +57,10 @@ export function KPIWidget({ config }: KPIWidgetProps) {
       ) : (
         <div className="flex-1 flex flex-col items-center justify-center text-center py-8">
           <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-violet-500/10 to-purple-500/10 flex items-center justify-center mb-4">
-            <BarChart3 className="w-8 h-8 text-violet-400" />
+            <BarChart3 className="w-8 h-8 text-violet-600 dark:text-violet-400" />
           </div>
-          <p className="text-slate-300 font-medium mb-1">KPI Dashboard</p>
-          <p className="text-sm text-slate-500 max-w-[200px]">
+          <p className="text-foreground font-medium mb-1">KPI Dashboard</p>
+          <p className="text-sm text-muted-foreground max-w-[200px]">
             Connect your analytics to track key performance metrics
           </p>
         </div>
@@ -92,12 +92,12 @@ function KPICard({ kpi, index }: KPICardProps) {
 
   const trendColor =
     kpi.change === null
-      ? "text-slate-500"
+      ? "text-muted-foreground"
       : kpi.change > 0
-      ? "text-emerald-400"
+      ? "text-emerald-600 dark:text-emerald-400"
       : kpi.change < 0
-      ? "text-rose-400"
-      : "text-slate-500";
+      ? "text-rose-600 dark:text-rose-400"
+      : "text-muted-foreground";
 
   return (
     <motion.div
@@ -106,11 +106,11 @@ function KPICard({ kpi, index }: KPICardProps) {
       transition={{ delay: index * 0.1 }}
       className={cn(
         "p-4 rounded-xl",
-        "bg-white/[0.02] border border-white/5"
+        "bg-muted/40 border border-border"
       )}
     >
       <div className="flex items-center justify-between mb-2">
-        <span className="text-sm text-slate-400">{kpi.label}</span>
+        <span className="text-sm text-muted-foreground">{kpi.label}</span>
         <div className={cn("flex items-center gap-1", trendColor)}>
           <TrendIcon className="w-4 h-4" />
           {kpi.change !== null && (
@@ -122,8 +122,8 @@ function KPICard({ kpi, index }: KPICardProps) {
         </div>
       </div>
       <div className="flex items-baseline gap-1">
-        <span className="text-2xl font-bold text-white">{kpi.value}</span>
-        {kpi.unit && <span className="text-sm text-slate-500">{kpi.unit}</span>}
+        <span className="text-2xl font-bold text-foreground">{kpi.value}</span>
+        {kpi.unit && <span className="text-sm text-muted-foreground">{kpi.unit}</span>}
       </div>
     </motion.div>
   );

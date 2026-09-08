@@ -45,32 +45,32 @@ const roleColors: Record<StationRole, { bg: string; border: string; text: string
   concierge: {
     bg: "bg-cyan-500/10",
     border: "border-cyan-500/30",
-    text: "text-cyan-400",
+    text: "text-cyan-700 dark:text-cyan-400",
   },
   sales: {
     bg: "bg-emerald-500/10",
     border: "border-emerald-500/30",
-    text: "text-emerald-400",
+    text: "text-emerald-600 dark:text-emerald-400",
   },
   accounting: {
     bg: "bg-amber-500/10",
     border: "border-amber-500/30",
-    text: "text-amber-400",
+    text: "text-amber-600 dark:text-amber-400",
   },
   it: {
     bg: "bg-violet-500/10",
     border: "border-violet-500/30",
-    text: "text-violet-400",
+    text: "text-violet-600 dark:text-violet-400",
   },
   leadership: {
     bg: "bg-rose-500/10",
     border: "border-rose-500/30",
-    text: "text-rose-400",
+    text: "text-rose-600 dark:text-rose-400",
   },
   custom: {
     bg: "bg-slate-500/10",
     border: "border-slate-500/30",
-    text: "text-slate-400",
+    text: "text-muted-foreground",
   },
 };
 
@@ -108,13 +108,13 @@ export function RoleSelector({
         <DialogHeader>
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500/20 to-violet-500/20 border border-cyan-500/30 flex items-center justify-center">
-              <Sparkles className="w-5 h-5 text-cyan-400" />
+              <Sparkles className="w-5 h-5 text-cyan-700 dark:text-cyan-400" />
             </div>
             <div>
-              <DialogTitle className="text-xl font-bold text-white">
+              <DialogTitle className="text-xl font-bold text-foreground">
                 Choose Your Station
               </DialogTitle>
-              <DialogDescription className="text-slate-400">
+              <DialogDescription className="text-muted-foreground">
                 Select a role template to configure your command station
               </DialogDescription>
             </div>
@@ -139,8 +139,8 @@ export function RoleSelector({
                 whileTap={{ scale: 0.98 }}
                 className={cn(
                   "relative flex flex-col items-center p-6 rounded-xl border transition-all text-center",
-                  "bg-white/[0.02] hover:bg-white/[0.05]",
-                  isSelected ? colors.border : "border-white/10",
+                  "bg-muted/40 hover:bg-muted/70",
+                  isSelected ? colors.border : "border-border",
                   isSelected && "ring-1 ring-offset-0",
                   isSelected && colors.text.replace("text-", "ring-")
                 )}
@@ -174,10 +174,10 @@ export function RoleSelector({
                   <Icon className={cn("w-7 h-7", colors.text)} />
                 </div>
 
-                <h4 className="text-sm font-semibold text-white capitalize mb-1">
+                <h4 className="text-sm font-semibold text-foreground capitalize mb-1">
                   {template?.name || role}
                 </h4>
-                <p className="text-xs text-slate-500 line-clamp-2">
+                <p className="text-xs text-muted-foreground line-clamp-2">
                   {template?.description || defaultRoleDescriptions[role]}
                 </p>
               </motion.button>
@@ -190,29 +190,29 @@ export function RoleSelector({
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="p-4 rounded-xl bg-white/[0.02] border border-white/10"
+            className="p-4 rounded-xl bg-muted/40 border border-border"
           >
-            <h5 className="text-sm font-semibold text-white mb-2">
+            <h5 className="text-sm font-semibold text-foreground mb-2">
               What you&apos;ll get:
             </h5>
             <div className="grid grid-cols-3 gap-3 text-xs">
-              <div className="flex items-center gap-2 text-slate-400">
-                <Check className="w-3 h-3 text-emerald-400" />
+              <div className="flex items-center gap-2 text-muted-foreground">
+                <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                 Pre-configured widgets
               </div>
-              <div className="flex items-center gap-2 text-slate-400">
-                <Check className="w-3 h-3 text-emerald-400" />
+              <div className="flex items-center gap-2 text-muted-foreground">
+                <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                 Role-specific galaxies
               </div>
-              <div className="flex items-center gap-2 text-slate-400">
-                <Check className="w-3 h-3 text-emerald-400" />
+              <div className="flex items-center gap-2 text-muted-foreground">
+                <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                 Quick actions
               </div>
             </div>
           </motion.div>
         )}
 
-        <div className="flex justify-end gap-3 pt-4 border-t border-white/5">
+        <div className="flex justify-end gap-3 pt-4 border-t border-border">
           <Button
             variant="ghost"
             onClick={() => onOpenChange(false)}

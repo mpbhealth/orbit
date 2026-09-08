@@ -345,7 +345,7 @@ Create a concise 3-4 sentence summary for the next shift.`,
         <div className="flex items-center justify-between px-6 py-4 border-b border-border/50">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500/20 to-rose-500/20 border border-amber-500/30 flex items-center justify-center">
-              <ArrowRightLeft className="w-5 h-5 text-amber-400" />
+              <ArrowRightLeft className="w-5 h-5 text-amber-600 dark:text-amber-400" />
             </div>
             <div>
               <h2 className="text-lg font-semibold text-foreground">Shift Handoff</h2>
@@ -372,7 +372,7 @@ Create a concise 3-4 sentence summary for the next shift.`,
         <CollapsibleSection
           title="Completed This Shift"
           icon={CheckCircle2}
-          iconColor="text-emerald-400"
+          iconColor="text-emerald-600 dark:text-emerald-400"
           count={completedItems.length}
           isExpanded={expandedSections.completed}
           onToggle={() => toggleSection("completed")}
@@ -383,7 +383,7 @@ Create a concise 3-4 sentence summary for the next shift.`,
             <ul className="space-y-2">
               {completedItems.map(item => (
                 <li key={item.id} className="flex items-center gap-2 text-sm">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   <span className="text-foreground">{item.name}</span>
                   <span className="text-muted-foreground text-xs">({item.boardName})</span>
                 </li>
@@ -396,7 +396,7 @@ Create a concise 3-4 sentence summary for the next shift.`,
         <CollapsibleSection
           title="Still Open"
           icon={Clock}
-          iconColor="text-cyan-400"
+          iconColor="text-cyan-700 dark:text-cyan-400"
           count={openItems.length}
           isExpanded={expandedSections.open}
           onToggle={() => toggleSection("open")}
@@ -407,7 +407,7 @@ Create a concise 3-4 sentence summary for the next shift.`,
             <ul className="space-y-2">
               {openItems.map(item => (
                 <li key={item.id} className="flex items-center gap-2 text-sm">
-                  <Clock className="w-4 h-4 text-cyan-400 shrink-0" />
+                  <Clock className="w-4 h-4 text-cyan-700 dark:text-cyan-400 shrink-0" />
                   <span className="text-foreground">{item.name}</span>
                   <span className="text-muted-foreground text-xs">({item.boardName})</span>
                 </li>
@@ -421,7 +421,7 @@ Create a concise 3-4 sentence summary for the next shift.`,
           <CollapsibleSection
             title="Blocked"
             icon={AlertTriangle}
-            iconColor="text-rose-400"
+            iconColor="text-rose-600 dark:text-rose-400"
             count={blockedItems.length}
             isExpanded={expandedSections.blocked}
             onToggle={() => toggleSection("blocked")}
@@ -430,7 +430,7 @@ Create a concise 3-4 sentence summary for the next shift.`,
             <ul className="space-y-2">
               {blockedItems.map(item => (
                 <li key={item.id} className="flex items-center gap-2 text-sm">
-                  <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+                  <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
                   <span className="text-foreground">{item.name}</span>
                   <span className="text-muted-foreground text-xs">({item.boardName})</span>
                 </li>
@@ -443,7 +443,7 @@ Create a concise 3-4 sentence summary for the next shift.`,
         <CollapsibleSection
           title="Handoff Notes"
           icon={MessageSquare}
-          iconColor="text-violet-400"
+          iconColor="text-violet-600 dark:text-violet-400"
           isExpanded={expandedSections.notes}
           onToggle={() => toggleSection("notes")}
         >
@@ -459,7 +459,7 @@ Create a concise 3-4 sentence summary for the next shift.`,
         <div className="bg-muted/30 rounded-xl p-4 border border-border/50">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-violet-400" />
+              <Sparkles className="w-4 h-4 text-violet-600 dark:text-violet-400" />
               <span className="text-sm font-medium text-foreground">AI Summary</span>
             </div>
             <Button
@@ -504,7 +504,7 @@ Create a concise 3-4 sentence summary for the next shift.`,
         >
           {isCopied ? (
             <>
-              <Check className="w-4 h-4 text-emerald-400" />
+              <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               Copied!
             </>
           ) : (
@@ -568,7 +568,7 @@ function CollapsibleSection({
             <span className={cn(
               "px-1.5 py-0.5 rounded text-xs font-bold",
               accent === "rose" 
-                ? "bg-rose-500/20 text-rose-400" 
+                ? "bg-rose-500/20 text-rose-600 dark:text-rose-400" 
                 : "bg-muted text-muted-foreground"
             )}>
               {count}

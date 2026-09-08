@@ -359,12 +359,12 @@ export function UniversalInbox({ onClose, maxHeight = "600px", compact = false }
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-500/20 to-violet-500/20 flex items-center justify-center">
-              <Inbox className="w-4 h-4 text-cyan-400" />
+              <Inbox className="w-4 h-4 text-cyan-700 dark:text-cyan-400" />
             </div>
             <div>
               <h3 className="text-sm font-semibold text-foreground">Universal Inbox</h3>
               <p className="text-xs text-muted-foreground">
-                {stats.total} items • {stats.blocking > 0 && <span className="text-amber-400">{stats.blocking} blocking</span>}
+                {stats.total} items • {stats.blocking > 0 && <span className="text-amber-600 dark:text-amber-400">{stats.blocking} blocking</span>}
               </p>
             </div>
           </div>
@@ -403,8 +403,8 @@ export function UniversalInbox({ onClose, maxHeight = "600px", compact = false }
               {f.count !== undefined && f.count > 0 && (
                 <span className={cn(
                   "min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full text-[10px] font-bold",
-                  f.id === "blocking" && f.count > 0 && "bg-amber-500/20 text-amber-400",
-                  f.id === "sla_risk" && f.count > 0 && "bg-rose-500/20 text-rose-400",
+                  f.id === "blocking" && f.count > 0 && "bg-amber-500/20 text-amber-600 dark:text-amber-400",
+                  f.id === "sla_risk" && f.count > 0 && "bg-rose-500/20 text-rose-600 dark:text-rose-400",
                   filter === f.id ? "bg-primary/20" : "bg-muted"
                 )}>
                   {f.count}
@@ -424,7 +424,7 @@ export function UniversalInbox({ onClose, maxHeight = "600px", compact = false }
         ) : filteredItems.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-12 text-center px-4">
             <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 flex items-center justify-center mb-4">
-              <CheckCircle2 className="w-8 h-8 text-emerald-400" />
+              <CheckCircle2 className="w-8 h-8 text-emerald-600 dark:text-emerald-400" />
             </div>
             <p className="font-medium text-foreground mb-1">All clear!</p>
             <p className="text-sm text-muted-foreground">
@@ -526,13 +526,13 @@ function InboxItemCard({
                 {item.title}
               </p>
               {item.isBlocking && (
-                <span className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-400">
+                <span className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-600 dark:text-amber-400">
                   <Hand className="w-3 h-3" />
                   Blocking
                 </span>
               )}
               {item.slaMinutesRemaining !== undefined && item.slaMinutesRemaining < 60 && (
-                <span className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-400">
+                <span className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-600 dark:text-rose-400">
                   <Clock className="w-3 h-3" />
                   {item.slaMinutesRemaining}m
                 </span>
@@ -624,14 +624,14 @@ function getTypeConfig(type: InboxItemType): {
   textColor: string;
 } {
   const configs: Record<InboxItemType, { icon: React.ElementType; bgColor: string; textColor: string }> = {
-    mention: { icon: AtSign, bgColor: "bg-cyan-500/10", textColor: "text-cyan-400" },
-    assignment: { icon: Users, bgColor: "bg-violet-500/10", textColor: "text-violet-400" },
-    approval: { icon: CheckCircle2, bgColor: "bg-amber-500/10", textColor: "text-amber-400" },
-    escalation: { icon: AlertTriangle, bgColor: "bg-rose-500/10", textColor: "text-rose-400" },
-    signal: { icon: Zap, bgColor: "bg-emerald-500/10", textColor: "text-emerald-400" },
-    broadcast: { icon: Megaphone, bgColor: "bg-violet-500/10", textColor: "text-violet-400" },
-    due_soon: { icon: Clock, bgColor: "bg-amber-500/10", textColor: "text-amber-400" },
-    comment: { icon: MessageSquare, bgColor: "bg-cyan-500/10", textColor: "text-cyan-400" },
+    mention: { icon: AtSign, bgColor: "bg-cyan-500/10", textColor: "text-cyan-700 dark:text-cyan-400" },
+    assignment: { icon: Users, bgColor: "bg-violet-500/10", textColor: "text-violet-600 dark:text-violet-400" },
+    approval: { icon: CheckCircle2, bgColor: "bg-amber-500/10", textColor: "text-amber-600 dark:text-amber-400" },
+    escalation: { icon: AlertTriangle, bgColor: "bg-rose-500/10", textColor: "text-rose-600 dark:text-rose-400" },
+    signal: { icon: Zap, bgColor: "bg-emerald-500/10", textColor: "text-emerald-600 dark:text-emerald-400" },
+    broadcast: { icon: Megaphone, bgColor: "bg-violet-500/10", textColor: "text-violet-600 dark:text-violet-400" },
+    due_soon: { icon: Clock, bgColor: "bg-amber-500/10", textColor: "text-amber-600 dark:text-amber-400" },
+    comment: { icon: MessageSquare, bgColor: "bg-cyan-500/10", textColor: "text-cyan-700 dark:text-cyan-400" },
   };
   return configs[type] || configs.mention;
 }

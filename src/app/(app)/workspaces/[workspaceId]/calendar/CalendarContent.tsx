@@ -91,14 +91,14 @@ interface CalendarContentProps {
 type ViewMode = "month" | "week" | "timeline";
 
 const GROUP_COLORS = [
-  "bg-blue-500",
-  "bg-emerald-500",
-  "bg-purple-500",
-  "bg-amber-500",
-  "bg-rose-500",
-  "bg-cyan-500",
-  "bg-indigo-500",
-  "bg-orange-500",
+  "bg-blue-600",
+  "bg-emerald-600",
+  "bg-purple-600",
+  "bg-amber-600",
+  "bg-rose-600",
+  "bg-cyan-600",
+  "bg-indigo-600",
+  "bg-orange-600",
 ];
 
 export function CalendarContent({ workspaceId, initialData }: CalendarContentProps) {

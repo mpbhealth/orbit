@@ -4,7 +4,7 @@
   "description": "Project management for operators — boards, workflows, and realtime collaboration from ARYX.",
   "start_url": "/home",
   "display": "standalone",
-  "background_color": "#0B0B0D",
+  "background_color": "#F7F9FB",
   "theme_color": "#FF5A1F",
   "orientation": "any",
   "scope": "/",

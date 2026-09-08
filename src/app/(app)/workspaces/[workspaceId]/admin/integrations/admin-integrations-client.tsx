@@ -170,15 +170,15 @@ export function AdminIntegrationsClient({
   return (
     <div className="min-h-screen pb-24">
       {/* Header */}
-      <header className="sticky top-0 z-30 bg-background/80 backdrop-blur-xl border-b border-white/5">
+      <header className="sticky top-0 z-30 bg-background/80 backdrop-blur-xl border-b border-border">
         <div className="w-full px-6 py-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500/20 to-purple-500/20 flex items-center justify-center">
-              <Zap className="w-5 h-5 text-violet-400" />
+              <Zap className="w-5 h-5 text-violet-600 dark:text-violet-400" />
             </div>
             <div>
-              <h1 className="text-xl font-semibold text-white">Integrations</h1>
-              <p className="text-sm text-slate-400">
+              <h1 className="text-xl font-semibold text-foreground">Integrations</h1>
+              <p className="text-sm text-muted-foreground">
                 Connect MPB systems for live signals and badges
               </p>
             </div>
@@ -190,10 +190,10 @@ export function AdminIntegrationsClient({
         {/* Info Banner */}
         <div className="mb-6 p-4 rounded-xl bg-cyan-500/5 border border-cyan-500/20">
           <div className="flex items-start gap-3">
-            <AlertCircle className="w-5 h-5 text-cyan-400 shrink-0 mt-0.5" />
+            <AlertCircle className="w-5 h-5 text-cyan-700 dark:text-cyan-400 shrink-0 mt-0.5" />
             <div>
               <p className="text-sm text-cyan-300 font-medium">How Integrations Work</p>
-              <p className="text-sm text-slate-400 mt-1">
+              <p className="text-sm text-muted-foreground mt-1">
                 <strong>Pull Signals:</strong> Orbit fetches counts from your systems periodically.<br />
                 <strong>Webhooks:</strong> Your systems push events to Orbit in real-time.
               </p>
@@ -210,10 +210,10 @@ export function AdminIntegrationsClient({
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.05 }}
               className={cn(
-                "rounded-xl border bg-white/[0.02]",
+                "rounded-xl border bg-muted/40",
                 integration.is_enabled 
                   ? "border-emerald-500/30" 
-                  : "border-white/10"
+                  : "border-border"
               )}
             >
               {/* Main Row */}
@@ -221,25 +221,25 @@ export function AdminIntegrationsClient({
                 <div className={cn(
                   "w-12 h-12 rounded-xl flex items-center justify-center shrink-0",
                   integration.is_enabled 
-                    ? "bg-emerald-500/10 text-emerald-400"
-                    : "bg-white/5 text-slate-500"
+                    ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                    : "bg-muted text-muted-foreground"
                 )}>
                   {getTypeIcon(integration.type)}
                 </div>
 
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <h3 className="text-base font-medium text-white">{integration.name}</h3>
+                    <h3 className="text-base font-medium text-foreground">{integration.name}</h3>
                     <span className={cn(
                       "px-2 py-0.5 rounded text-xs",
                       integration.is_enabled 
-                        ? "bg-emerald-500/10 text-emerald-400"
-                        : "bg-white/5 text-slate-500"
+                        ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                        : "bg-muted text-muted-foreground"
                     )}>
                       {integration.is_enabled ? "Active" : "Inactive"}
                     </span>
                   </div>
-                  <p className="text-sm text-slate-500 flex items-center gap-2 mt-0.5">
+                  <p className="text-sm text-muted-foreground flex items-center gap-2 mt-0.5">
                     <span className="font-mono">{integration.key}</span>
                     <span>•</span>
                     <span>{getTypeLabel(integration.type)}</span>
@@ -250,12 +250,12 @@ export function AdminIntegrationsClient({
                   {/* Last Sync Status */}
                   {integration.last_sync_at && (
                     <div className="text-right hidden md:block">
-                      <p className="text-xs text-slate-500">Last sync</p>
+                      <p className="text-xs text-muted-foreground">Last sync</p>
                       <p className={cn(
                         "text-xs",
-                        integration.last_sync_status === "success" && "text-emerald-400",
-                        integration.last_sync_status === "error" && "text-rose-400",
-                        integration.last_sync_status === "pending" && "text-amber-400"
+                        integration.last_sync_status === "success" && "text-emerald-600 dark:text-emerald-400",
+                        integration.last_sync_status === "error" && "text-rose-600 dark:text-rose-400",
+                        integration.last_sync_status === "pending" && "text-amber-600 dark:text-amber-400"
                       )}>
                         {formatDistanceToNow(new Date(integration.last_sync_at), { addSuffix: true })}
                       </p>
@@ -269,7 +269,7 @@ export function AdminIntegrationsClient({
                       variant="ghost"
                       onClick={() => handleRefresh(integration)}
                       disabled={isPending}
-                      className="text-slate-400 hover:text-white"
+                      className="text-muted-foreground hover:text-foreground"
                     >
                       <RefreshCw className={cn(
                         "w-4 h-4",
@@ -289,7 +289,7 @@ export function AdminIntegrationsClient({
                     size="sm"
                     variant="ghost"
                     onClick={() => openConfig(integration)}
-                    className="text-slate-400 hover:text-white"
+                    className="text-muted-foreground hover:text-foreground"
                   >
                     <Settings className="w-4 h-4" />
                   </Button>
@@ -297,7 +297,7 @@ export function AdminIntegrationsClient({
                   {/* Expand */}
                   <button
                     onClick={() => setExpandedId(expandedId === integration.id ? null : integration.id)}
-                    className="p-2 rounded-lg text-slate-500 hover:text-white hover:bg-white/5 transition-colors"
+                    className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
                   >
                     {expandedId === integration.id ? (
                       <ChevronUp className="w-4 h-4" />
@@ -314,30 +314,30 @@ export function AdminIntegrationsClient({
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: "auto" }}
                   exit={{ opacity: 0, height: 0 }}
-                  className="px-4 pb-4 border-t border-white/5 pt-4"
+                  className="px-4 pb-4 border-t border-border pt-4"
                 >
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                     <div>
-                      <p className="text-xs text-slate-500 mb-1">Base URL</p>
-                      <p className="text-sm text-white font-mono truncate">
+                      <p className="text-xs text-muted-foreground mb-1">Base URL</p>
+                      <p className="text-sm text-foreground font-mono truncate">
                         {integration.base_url || "Not configured"}
                       </p>
                     </div>
                     <div>
-                      <p className="text-xs text-slate-500 mb-1">Signals Endpoint</p>
-                      <p className="text-sm text-white font-mono truncate">
+                      <p className="text-xs text-muted-foreground mb-1">Signals Endpoint</p>
+                      <p className="text-sm text-foreground font-mono truncate">
                         {integration.signals_endpoint || "/api/signals"}
                       </p>
                     </div>
                     <div>
-                      <p className="text-xs text-slate-500 mb-1">Refresh Interval</p>
-                      <p className="text-sm text-white">
+                      <p className="text-xs text-muted-foreground mb-1">Refresh Interval</p>
+                      <p className="text-sm text-foreground">
                         {integration.refresh_interval_seconds}s
                       </p>
                     </div>
                     <div>
-                      <p className="text-xs text-slate-500 mb-1">Webhook URL</p>
-                      <p className="text-sm text-cyan-400 font-mono truncate">
+                      <p className="text-xs text-muted-foreground mb-1">Webhook URL</p>
+                      <p className="text-sm text-cyan-700 dark:text-cyan-400 font-mono truncate">
                         /api/orbit/webhooks/{integration.key}
                       </p>
                     </div>
@@ -345,7 +345,7 @@ export function AdminIntegrationsClient({
 
                   {integration.last_sync_error && (
                     <div className="mt-4 p-3 rounded-lg bg-rose-500/10 border border-rose-500/20">
-                      <p className="text-xs text-rose-400 font-medium">Last Error</p>
+                      <p className="text-xs text-rose-600 dark:text-rose-400 font-medium">Last Error</p>
                       <p className="text-sm text-rose-300 mt-1">{integration.last_sync_error}</p>
                     </div>
                   )}
@@ -374,7 +374,7 @@ export function AdminIntegrationsClient({
                     placeholder="https://api.example.com"
                     className="orbit-input"
                   />
-                  <p className="text-xs text-slate-500">The base URL for your system&apos;s API</p>
+                  <p className="text-xs text-muted-foreground">The base URL for your system&apos;s API</p>
                 </div>
 
                 <div className="space-y-2">
@@ -385,7 +385,7 @@ export function AdminIntegrationsClient({
                     placeholder="/api/signals"
                     className="orbit-input"
                   />
-                  <p className="text-xs text-slate-500">Relative or absolute path to the signals endpoint</p>
+                  <p className="text-xs text-muted-foreground">Relative or absolute path to the signals endpoint</p>
                 </div>
 
                 <div className="space-y-2">
@@ -417,12 +417,12 @@ export function AdminIntegrationsClient({
                 />
                 <button
                   onClick={() => setShowSecret(!showSecret)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 >
                   {showSecret ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-muted-foreground">
                 {configuring?.type === "webhooks_push" 
                   ? "Used to validate incoming webhooks via HMAC-SHA256"
                   : "Used for authenticating with the external API"
@@ -433,11 +433,11 @@ export function AdminIntegrationsClient({
             {configuring?.type !== "signals_pull" && (
               <div className="p-3 rounded-lg bg-violet-500/10 border border-violet-500/20">
                 <p className="text-xs text-violet-300 font-medium mb-1">Webhook Endpoint</p>
-                <code className="text-sm text-violet-400 font-mono">
+                <code className="text-sm text-violet-600 dark:text-violet-400 font-mono">
                   POST /api/orbit/webhooks/{configuring?.key}
                 </code>
-                <p className="text-xs text-slate-500 mt-2">
-                  Configure your system to send events to this URL with the HMAC signature in the <code className="text-violet-400">X-Orbit-Signature</code> header.
+                <p className="text-xs text-muted-foreground mt-2">
+                  Configure your system to send events to this URL with the HMAC signature in the <code className="text-violet-600 dark:text-violet-400">X-Orbit-Signature</code> header.
                 </p>
               </div>
             )}
@@ -446,7 +446,7 @@ export function AdminIntegrationsClient({
           <DialogFooter>
             <button
               onClick={() => setConfiguring(null)}
-              className="px-4 py-2 rounded-xl text-slate-400 hover:text-white transition-colors"
+              className="px-4 py-2 rounded-xl text-muted-foreground hover:text-foreground transition-colors"
             >
               Cancel
             </button>

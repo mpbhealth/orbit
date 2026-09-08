@@ -74,13 +74,13 @@ export function MyWorkWidget({ workspaceId }: MyWorkWidgetProps) {
     const today = new Date().toISOString().split("T")[0];
     const tomorrow = new Date(Date.now() + 86400000).toISOString().split("T")[0];
     
-    if (date < today) return { label: "Overdue", color: "text-rose-400" };
-    if (date === today) return { label: "Today", color: "text-amber-400" };
-    if (date === tomorrow) return { label: "Tomorrow", color: "text-cyan-400" };
+    if (date < today) return { label: "Overdue", color: "text-rose-600 dark:text-rose-400" };
+    if (date === today) return { label: "Today", color: "text-amber-600 dark:text-amber-400" };
+    if (date === tomorrow) return { label: "Tomorrow", color: "text-cyan-700 dark:text-cyan-400" };
     
     return {
       label: new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
-      color: "text-slate-400",
+      color: "text-muted-foreground",
     };
   };
 
@@ -88,11 +88,11 @@ export function MyWorkWidget({ workspaceId }: MyWorkWidgetProps) {
     return (
       <div className="space-y-3">
         {[1, 2, 3].map((i) => (
-          <div key={i} className="flex items-center gap-3 p-3 rounded-xl bg-white/5 animate-pulse">
-            <div className="w-5 h-5 rounded bg-white/10" />
+          <div key={i} className="flex items-center gap-3 p-3 rounded-xl bg-muted animate-pulse">
+            <div className="w-5 h-5 rounded bg-muted" />
             <div className="flex-1 space-y-2">
-              <div className="h-4 w-3/4 bg-white/10 rounded" />
-              <div className="h-3 w-1/2 bg-white/10 rounded" />
+              <div className="h-4 w-3/4 bg-muted rounded" />
+              <div className="h-3 w-1/2 bg-muted rounded" />
             </div>
           </div>
         ))}
@@ -104,10 +104,10 @@ export function MyWorkWidget({ workspaceId }: MyWorkWidgetProps) {
     return (
       <div className="flex flex-col items-center justify-center h-full text-center py-8">
         <div className="w-12 h-12 rounded-full bg-emerald-500/10 flex items-center justify-center mb-3">
-          <Inbox className="w-6 h-6 text-emerald-400" />
+          <Inbox className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
         </div>
-        <p className="text-slate-300 font-medium">All caught up!</p>
-        <p className="text-sm text-slate-500">No tasks assigned to you</p>
+        <p className="text-foreground font-medium">All caught up!</p>
+        <p className="text-sm text-muted-foreground">No tasks assigned to you</p>
       </div>
     );
   }
@@ -128,17 +128,17 @@ export function MyWorkWidget({ workspaceId }: MyWorkWidgetProps) {
               href={`/workspaces/${workspaceId}/boards/${item.board_id}`}
               className={cn(
                 "flex items-center gap-3 p-3 rounded-xl",
-                "bg-white/[0.02] hover:bg-white/[0.05]",
-                "border border-transparent hover:border-white/10",
+                "bg-muted/40 hover:bg-muted/70",
+                "border border-transparent hover:border-border",
                 "transition-all group"
               )}
             >
-              <Circle className="w-5 h-5 text-slate-500" />
+              <Circle className="w-5 h-5 text-muted-foreground" />
               <div className="flex-1 min-w-0">
-                <p className="text-sm text-slate-200 truncate group-hover:text-white transition-colors">
+                <p className="text-sm text-foreground truncate group-hover:text-foreground transition-colors">
                   {item.name}
                 </p>
-                <p className="text-xs text-slate-500">{item.board_name}</p>
+                <p className="text-xs text-muted-foreground">{item.board_name}</p>
               </div>
               {dueInfo && (
                 <div className="flex items-center gap-1.5">
@@ -146,7 +146,7 @@ export function MyWorkWidget({ workspaceId }: MyWorkWidgetProps) {
                   <span className={cn("text-xs", dueInfo.color)}>{dueInfo.label}</span>
                 </div>
               )}
-              <ChevronRight className="w-4 h-4 text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity" />
+              <ChevronRight className="w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
             </Link>
           </motion.div>
         );

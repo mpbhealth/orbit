@@ -20,31 +20,31 @@ const accentStyles = {
   cyan: {
     border: "border-cyan-500/30",
     bg: "bg-cyan-500/10",
-    text: "text-cyan-400",
+    text: "text-cyan-700 dark:text-cyan-400",
     glow: "shadow-cyan-500/20",
   },
   violet: {
     border: "border-violet-500/30",
     bg: "bg-violet-500/10",
-    text: "text-violet-400",
+    text: "text-violet-600 dark:text-violet-400",
     glow: "shadow-violet-500/20",
   },
   emerald: {
     border: "border-emerald-500/30",
     bg: "bg-emerald-500/10",
-    text: "text-emerald-400",
+    text: "text-emerald-600 dark:text-emerald-400",
     glow: "shadow-emerald-500/20",
   },
   amber: {
     border: "border-amber-500/30",
     bg: "bg-amber-500/10",
-    text: "text-amber-400",
+    text: "text-amber-600 dark:text-amber-400",
     glow: "shadow-amber-500/20",
   },
   rose: {
     border: "border-rose-500/30",
     bg: "bg-rose-500/10",
-    text: "text-rose-400",
+    text: "text-rose-600 dark:text-rose-400",
     glow: "shadow-rose-500/20",
   },
 };

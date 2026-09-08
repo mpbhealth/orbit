@@ -121,9 +121,9 @@ const config: Config = {
         "4xl": "2rem",
       },
       fontFamily: {
-        sans: ["Inter", "var(--font-geist-sans)", "system-ui", "sans-serif"],
-        display: ["Satoshi", "Inter Tight", "system-ui", "sans-serif"],
-        mono: ["JetBrains Mono", "var(--font-geist-mono)", "monospace"],
+        sans: ["var(--font-inter)", "system-ui", "sans-serif"],
+        display: ["Satoshi", "var(--font-inter-tight)", "system-ui", "sans-serif"],
+        mono: ["var(--font-jetbrains)", "ui-monospace", "monospace"],
       },
       boxShadow: {
         // Orbit premium shadows

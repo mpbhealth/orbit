@@ -1,6 +1,7 @@
 "use client";
 
-import { Pie, PieChart, Cell, ResponsiveContainer, Legend, Tooltip, BarChart, Bar, XAxis, YAxis } from "recharts";
+import { Pie, PieChart, Cell, Legend, Tooltip, BarChart, Bar, XAxis, YAxis } from "recharts";
+import { SizedChart } from "@/components/charts/sized-chart";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -122,7 +123,7 @@ export function ChartSurface({ members }: { members: Profile[] }) {
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="rounded-xl border bg-card p-4">
           <h2 className="text-sm font-medium mb-4">Items by status</h2>
-          <ResponsiveContainer width="100%" height={260}>
+          <SizedChart height={260}>
             <PieChart>
               <Pie
                 data={statusData}
@@ -140,18 +141,18 @@ export function ChartSurface({ members }: { members: Profile[] }) {
               <Tooltip />
               <Legend />
             </PieChart>
-          </ResponsiveContainer>
+          </SizedChart>
         </section>
         <section className="rounded-xl border bg-card p-4">
           <h2 className="text-sm font-medium mb-4">Items by assignee</h2>
-          <ResponsiveContainer width="100%" height={260}>
+          <SizedChart height={260}>
             <BarChart data={assigneeData} layout="vertical" margin={{ left: 80 }}>
               <XAxis type="number" allowDecimals={false} />
               <YAxis type="category" dataKey="assignee" width={75} tick={{ fontSize: 12 }} />
               <Tooltip />
               <Bar dataKey="count" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
             </BarChart>
-          </ResponsiveContainer>
+          </SizedChart>
         </section>
       </div>
       <p className="mt-4 text-xs text-muted-foreground">

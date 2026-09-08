@@ -50,31 +50,31 @@ const modeIcons: Record<MissionMode, React.ElementType> = {
 const modeColors: Record<MissionMode, { bg: string; text: string; border: string; glow: string }> = {
   command: {
     bg: "bg-cyan-500/10",
-    text: "text-cyan-400",
+    text: "text-cyan-700 dark:text-cyan-400",
     border: "border-cyan-500/30",
     glow: "shadow-[0_0_20px_rgba(34,211,238,0.3)]",
   },
   focus: {
     bg: "bg-emerald-500/10",
-    text: "text-emerald-400",
+    text: "text-emerald-600 dark:text-emerald-400",
     border: "border-emerald-500/30",
     glow: "shadow-[0_0_20px_rgba(52,211,153,0.3)]",
   },
   triage: {
     bg: "bg-amber-500/10",
-    text: "text-amber-400",
+    text: "text-amber-600 dark:text-amber-400",
     border: "border-amber-500/30",
     glow: "shadow-[0_0_20px_rgba(251,191,36,0.3)]",
   },
   leadership: {
     bg: "bg-violet-500/10",
-    text: "text-violet-400",
+    text: "text-violet-600 dark:text-violet-400",
     border: "border-violet-500/30",
     glow: "shadow-[0_0_20px_rgba(139,92,246,0.3)]",
   },
   deep_work: {
     bg: "bg-rose-500/10",
-    text: "text-rose-400",
+    text: "text-rose-600 dark:text-rose-400",
     border: "border-rose-500/30",
     glow: "shadow-[0_0_20px_rgba(251,113,133,0.3)]",
   },
@@ -294,7 +294,7 @@ export function MissionModeSelector({
           <div className="flex items-center justify-between mb-3">
             <span className={cn(
               "text-xs font-semibold uppercase tracking-wider",
-              pomodoroPhase === "work" ? "text-emerald-400" : "text-cyan-400"
+              pomodoroPhase === "work" ? "text-emerald-600 dark:text-emerald-400" : "text-cyan-700 dark:text-cyan-400"
             )}>
               {pomodoroPhase === "work" ? "Focus Time" : "Break Time"}
             </span>
@@ -354,10 +354,10 @@ export function MissionModeSelector({
         <div className="bg-background/50 rounded-xl p-4 mb-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Clock className="w-4 h-4 text-amber-400" />
+              <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400" />
               <span className="text-sm font-medium">SLA Warning</span>
             </div>
-            <span className="text-sm text-amber-400 font-mono">
+            <span className="text-sm text-amber-600 dark:text-amber-400 font-mono">
               {config.triage.slaWarningMinutes}m threshold
             </span>
           </div>
@@ -369,10 +369,10 @@ export function MissionModeSelector({
         <div className="bg-background/50 rounded-xl p-4 mb-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Zap className="w-4 h-4 text-rose-400" />
+              <Zap className="w-4 h-4 text-rose-600 dark:text-rose-400" />
               <span className="text-sm font-medium">Deep Work Session</span>
             </div>
-            <span className="text-sm text-rose-400 font-mono">
+            <span className="text-sm text-rose-600 dark:text-rose-400 font-mono">
               {getElapsedTime()} / {config.deep_work.blockDuration}m
             </span>
           </div>

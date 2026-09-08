@@ -628,19 +628,19 @@ function DockItem({ action, isActive, onClick }: DockItemProps) {
   const Icon = action.icon;
   
   const glowClasses: Record<string, string> = {
-    cyan: "hover:text-cyan-400 hover:bg-cyan-400/10 hover:border-cyan-400/20",
-    violet: "hover:text-violet-400 hover:bg-violet-400/10 hover:border-violet-400/20",
-    emerald: "hover:text-emerald-400 hover:bg-emerald-400/10 hover:border-emerald-400/20",
-    amber: "hover:text-amber-400 hover:bg-amber-400/10 hover:border-amber-400/20",
-    rose: "hover:text-rose-400 hover:bg-rose-400/10 hover:border-rose-400/20",
+    cyan: "hover:text-cyan-700 dark:hover:text-cyan-400 hover:bg-cyan-500/10 hover:border-cyan-500/25",
+    violet: "hover:text-violet-700 dark:hover:text-violet-400 hover:bg-violet-500/10 hover:border-violet-500/25",
+    emerald: "hover:text-emerald-700 dark:hover:text-emerald-400 hover:bg-emerald-500/10 hover:border-emerald-500/25",
+    amber: "hover:text-amber-700 dark:hover:text-amber-400 hover:bg-amber-500/10 hover:border-amber-500/25",
+    rose: "hover:text-rose-700 dark:hover:text-rose-400 hover:bg-rose-500/10 hover:border-rose-500/25",
   };
 
   const activeClasses: Record<string, string> = {
-    cyan: "text-cyan-400 bg-cyan-400/15 border-cyan-400/30 shadow-orbit-glow-cyan",
-    violet: "text-violet-400 bg-violet-400/15 border-violet-400/30 shadow-orbit-glow-violet",
-    emerald: "text-emerald-400 bg-emerald-400/15 border-emerald-400/30 shadow-orbit-glow-emerald",
-    amber: "text-amber-400 bg-amber-400/15 border-amber-400/30",
-    rose: "text-rose-400 bg-rose-400/15 border-rose-400/30",
+    cyan: "text-cyan-700 dark:text-cyan-400 bg-cyan-500/15 border-cyan-500/30 shadow-orbit-glow-cyan",
+    violet: "text-violet-700 dark:text-violet-400 bg-violet-500/15 border-violet-500/30 shadow-orbit-glow-violet",
+    emerald: "text-emerald-700 dark:text-emerald-400 bg-emerald-500/15 border-emerald-500/30 shadow-orbit-glow-emerald",
+    amber: "text-amber-700 dark:text-amber-400 bg-amber-500/15 border-amber-500/30",
+    rose: "text-rose-700 dark:text-rose-400 bg-rose-500/15 border-rose-500/30",
   };
 
   const glowEffects: Record<string, string> = {

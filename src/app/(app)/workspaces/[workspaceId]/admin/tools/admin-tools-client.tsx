@@ -197,16 +197,16 @@ export function AdminToolsClient({ workspaceId, tools: initialTools, categories 
   return (
     <div className="min-h-screen pb-24">
       {/* Header */}
-      <header className="sticky top-0 z-30 bg-background/80 backdrop-blur-xl border-b border-white/5">
+      <header className="sticky top-0 z-30 bg-background/80 backdrop-blur-xl border-b border-border">
         <div className="w-full px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500/20 to-violet-500/20 flex items-center justify-center">
-                <Wrench className="w-5 h-5 text-cyan-400" />
+                <Wrench className="w-5 h-5 text-cyan-700 dark:text-cyan-400" />
               </div>
               <div>
-                <h1 className="text-xl font-semibold text-white">Tool Registry</h1>
-                <p className="text-sm text-slate-400">
+                <h1 className="text-xl font-semibold text-foreground">Tool Registry</h1>
+                <p className="text-sm text-muted-foreground">
                   Manage workspace tools and quicklink defaults
                 </p>
               </div>
@@ -219,7 +219,7 @@ export function AdminToolsClient({ workspaceId, tools: initialTools, categories 
               }}
               className={cn(
                 "flex items-center gap-2 px-4 py-2 rounded-xl",
-                "bg-cyan-500/10 text-cyan-400 border border-cyan-500/20",
+                "bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border border-cyan-500/20",
                 "hover:bg-cyan-500/20 transition-all font-medium"
               )}
             >
@@ -234,7 +234,7 @@ export function AdminToolsClient({ workspaceId, tools: initialTools, categories 
         {/* Filters */}
         <div className="flex items-center gap-4 mb-6">
           <div className="relative flex-1 max-w-sm">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
               placeholder="Search tools..."
               value={searchQuery}
@@ -264,10 +264,10 @@ export function AdminToolsClient({ workspaceId, tools: initialTools, categories 
             const cat = categories.find(c => c.key === category);
             return (
               <div key={category}>
-                <h2 className="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-4 flex items-center gap-2">
+                <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-4 flex items-center gap-2">
                   <span>{cat?.icon || "📁"}</span>
                   {cat?.name || category}
-                  <span className="text-slate-600">({categoryTools.length})</span>
+                  <span className="text-muted-foreground">({categoryTools.length})</span>
                 </h2>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -293,8 +293,8 @@ export function AdminToolsClient({ workspaceId, tools: initialTools, categories 
 
           {filteredGroups.length === 0 && (
             <div className="text-center py-16">
-              <Wrench className="w-12 h-12 text-slate-600 mx-auto mb-4" />
-              <p className="text-slate-400">No tools found</p>
+              <Wrench className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+              <p className="text-muted-foreground">No tools found</p>
             </div>
           )}
         </div>
@@ -316,19 +316,19 @@ export function AdminToolsClient({ workspaceId, tools: initialTools, categories 
           <div className="space-y-4 py-4">
             {!editingTool && (
               <div className="space-y-2">
-                <Label>Key <span className="text-rose-400">*</span></Label>
+                <Label>Key <span className="text-rose-600 dark:text-rose-400">*</span></Label>
                 <Input
                   value={formKey}
                   onChange={(e) => setFormKey(e.target.value)}
                   placeholder="e.g., my_tool"
                   className="orbit-input font-mono"
                 />
-                <p className="text-xs text-slate-500">Unique identifier (lowercase, underscores)</p>
+                <p className="text-xs text-muted-foreground">Unique identifier (lowercase, underscores)</p>
               </div>
             )}
 
             <div className="space-y-2">
-              <Label>Name <span className="text-rose-400">*</span></Label>
+              <Label>Name <span className="text-rose-600 dark:text-rose-400">*</span></Label>
               <Input
                 value={formName}
                 onChange={(e) => setFormName(e.target.value)}
@@ -338,7 +338,7 @@ export function AdminToolsClient({ workspaceId, tools: initialTools, categories 
             </div>
 
             <div className="space-y-2">
-              <Label>URL <span className="text-rose-400">*</span></Label>
+              <Label>URL <span className="text-rose-600 dark:text-rose-400">*</span></Label>
               <Input
                 value={formUrl}
                 onChange={(e) => setFormUrl(e.target.value)}
@@ -397,8 +397,8 @@ export function AdminToolsClient({ workspaceId, tools: initialTools, categories 
                       "w-10 h-10 rounded-lg text-lg flex items-center justify-center",
                       "transition-all",
                       formEmoji === emoji
-                        ? "bg-white/10 ring-2 ring-cyan-400"
-                        : "bg-white/5 hover:bg-white/10"
+                        ? "bg-muted ring-2 ring-cyan-400"
+                        : "bg-muted hover:bg-muted"
                     )}
                   >
                     {emoji}
@@ -415,7 +415,7 @@ export function AdminToolsClient({ workspaceId, tools: initialTools, categories 
                 placeholder="e.g., tickets_open"
                 className="orbit-input font-mono"
               />
-              <p className="text-xs text-slate-500">Links to live signal badges from integrations</p>
+              <p className="text-xs text-muted-foreground">Links to live signal badges from integrations</p>
             </div>
 
             <div className="space-y-2">
@@ -429,12 +429,12 @@ export function AdminToolsClient({ workspaceId, tools: initialTools, categories 
             </div>
 
             {/* Role-based visibility */}
-            <div className="space-y-3 p-4 rounded-xl border border-white/5 bg-white/[0.02]">
+            <div className="space-y-3 p-4 rounded-xl border border-border bg-muted/40">
               <div className="flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 text-amber-400" />
-                <Label className="text-amber-400">Visibility (Role-based)</Label>
+                <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                <Label className="text-amber-600 dark:text-amber-400">Visibility (Role-based)</Label>
               </div>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-muted-foreground">
                 Leave empty to show to everyone, or select specific roles who can see this tool.
               </p>
               <div className="flex flex-wrap gap-3">
@@ -449,15 +449,15 @@ export function AdminToolsClient({ workspaceId, tools: initialTools, categories 
                       onChange={() => handleRoleToggle(role.value)}
                       className="w-4 h-4 rounded border-slate-600 bg-slate-800 text-cyan-500 focus:ring-cyan-500/20"
                     />
-                    <span className="text-sm text-slate-300">{role.label}</span>
+                    <span className="text-sm text-foreground">{role.label}</span>
                   </label>
                 ))}
               </div>
               {formTargetRoles.length > 0 && (
-                <div className="flex items-center gap-1 text-xs text-slate-400 mt-2">
+                <div className="flex items-center gap-1 text-xs text-muted-foreground mt-2">
                   <span>Visible to:</span>
                   {formTargetRoles.map((role) => (
-                    <span key={role} className="px-2 py-0.5 rounded-full bg-white/5 text-slate-300">
+                    <span key={role} className="px-2 py-0.5 rounded-full bg-muted text-foreground">
                       {roleOptions.find((r) => r.value === role)?.label}
                     </span>
                   ))}
@@ -473,7 +473,7 @@ export function AdminToolsClient({ workspaceId, tools: initialTools, categories 
                 setEditingTool(null);
                 resetForm();
               }}
-              className="px-4 py-2 rounded-xl text-slate-400 hover:text-white transition-colors"
+              className="px-4 py-2 rounded-xl text-muted-foreground hover:text-foreground transition-colors"
             >
               Cancel
             </button>
@@ -515,30 +515,30 @@ function ToolCard({
 
   return (
     <div className={cn(
-      "group p-4 rounded-xl border bg-white/[0.02]",
-      "transition-all hover:bg-white/[0.04]",
+      "group p-4 rounded-xl border bg-muted/40",
+      "transition-all hover:bg-muted/60",
       colorClasses[tool.color || "cyan"]
     )}>
       <div className="flex items-start gap-3">
-        <div className="w-10 h-10 rounded-lg bg-white/5 flex items-center justify-center shrink-0">
+        <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center shrink-0">
           <span className="text-lg">{tool.emoji || "🔗"}</span>
         </div>
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <h3 className="text-sm font-medium text-white truncate">{tool.name}</h3>
+            <h3 className="text-sm font-medium text-foreground truncate">{tool.name}</h3>
             {tool.is_pinned_default && (
-              <Pin className="w-3 h-3 text-amber-400 shrink-0" />
+              <Pin className="w-3 h-3 text-amber-600 dark:text-amber-400 shrink-0" />
             )}
             {tool.signal_key && (
-              <span className="px-1.5 py-0.5 rounded text-[10px] bg-cyan-500/10 text-cyan-400">
+              <span className="px-1.5 py-0.5 rounded text-[10px] bg-cyan-500/10 text-cyan-700 dark:text-cyan-400">
                 📊
               </span>
             )}
           </div>
-          <p className="text-xs text-slate-500 font-mono truncate">{tool.key}</p>
+          <p className="text-xs text-muted-foreground font-mono truncate">{tool.key}</p>
           {tool.default_url !== "#" && (
-            <p className="text-xs text-slate-600 truncate mt-1">
+            <p className="text-xs text-muted-foreground truncate mt-1">
               {tool.default_url}
             </p>
           )}
@@ -546,7 +546,7 @@ function ToolCard({
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="p-1.5 rounded-lg text-slate-500 hover:text-white hover:bg-white/10 opacity-0 group-hover:opacity-100 transition-all">
+            <button className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted opacity-0 group-hover:opacity-100 transition-all">
               <MoreHorizontal className="w-4 h-4" />
             </button>
           </DropdownMenuTrigger>
@@ -562,7 +562,7 @@ function ToolCard({
               </a>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={onDelete} className="gap-2 text-rose-400 focus:text-rose-400">
+            <DropdownMenuItem onClick={onDelete} className="gap-2 text-rose-600 dark:text-rose-400 focus:text-rose-600 dark:text-rose-400">
               <Trash2 className="w-4 h-4" />
               Delete
             </DropdownMenuItem>
@@ -573,7 +573,7 @@ function ToolCard({
       {tool.target_roles && tool.target_roles.length > 0 && (
         <div className="flex items-center gap-1 mt-3 flex-wrap">
           {tool.target_roles.map(role => (
-            <span key={role} className="px-2 py-0.5 rounded-full text-[10px] bg-white/5 text-slate-400">
+            <span key={role} className="px-2 py-0.5 rounded-full text-[10px] bg-muted text-muted-foreground">
               {role}
             </span>
           ))}

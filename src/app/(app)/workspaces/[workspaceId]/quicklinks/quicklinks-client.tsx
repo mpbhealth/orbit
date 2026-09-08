@@ -269,16 +269,16 @@ export function QuicklinksClient({
   return (
     <div className="min-h-screen pb-24" data-tour="quicklinks-page">
       {/* Header */}
-      <header className="sticky top-0 z-30 bg-background/80 backdrop-blur-xl border-b border-white/5">
+      <header className="sticky top-0 z-30 bg-background/80 backdrop-blur-xl border-b border-border">
         <div className="w-full px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500/20 to-purple-500/20 flex items-center justify-center">
-                <Globe className="w-5 h-5 text-violet-400" />
+                <Globe className="w-5 h-5 text-violet-600 dark:text-violet-400" />
               </div>
               <div>
-                <h1 className="text-xl font-semibold text-white">Galaxy Quicklinks</h1>
-                <p className="text-sm text-slate-400">
+                <h1 className="text-xl font-semibold text-foreground">Galaxy Quicklinks</h1>
+                <p className="text-sm text-muted-foreground">
                   {galaxies.length} {galaxies.length === 1 ? "galaxy" : "galaxies"} •{" "}
                   {galaxies.reduce((acc, g) => acc + g.links.length, 0)} links
                 </p>
@@ -294,7 +294,7 @@ export function QuicklinksClient({
               }}
               className={cn(
                 "flex items-center gap-2 px-4 py-2 rounded-xl",
-                "bg-violet-500/10 text-violet-400 border border-violet-500/20",
+                "bg-violet-500/10 text-violet-600 dark:text-violet-400 border border-violet-500/20",
                 "hover:bg-violet-500/20 transition-all font-medium"
               )}
             >
@@ -310,7 +310,7 @@ export function QuicklinksClient({
           {/* Galaxy Sidebar */}
           <div className="w-64 shrink-0">
             <div className="sticky top-24 space-y-2">
-              <p className="text-xs font-medium text-slate-500 uppercase tracking-wider px-3 mb-3">
+              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider px-3 mb-3">
                 Galaxies
               </p>
               {galaxies.map((galaxy) => (
@@ -321,8 +321,8 @@ export function QuicklinksClient({
                     "w-full flex items-center gap-3 p-3 rounded-xl text-left",
                     "transition-all group",
                     selectedGalaxyId === galaxy.id
-                      ? "bg-white/5 border border-white/10"
-                      : "hover:bg-white/[0.02] border border-transparent"
+                      ? "bg-muted border border-border"
+                      : "hover:bg-muted/40 border border-transparent"
                   )}
                 >
                   <button
@@ -334,11 +334,11 @@ export function QuicklinksClient({
                     <div className="flex-1 min-w-0">
                       <p className={cn(
                         "text-sm font-medium truncate",
-                        selectedGalaxyId === galaxy.id ? "text-white" : "text-slate-300"
+                        selectedGalaxyId === galaxy.id ? "text-foreground" : "text-foreground"
                       )}>
                         {galaxy.name}
                       </p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-muted-foreground">
                         {galaxy.links.length} {galaxy.links.length === 1 ? "link" : "links"}
                       </p>
                     </div>
@@ -347,9 +347,9 @@ export function QuicklinksClient({
                     <DropdownMenuTrigger asChild>
                       <button
                         type="button"
-                        className="p-1 rounded-lg opacity-0 group-hover:opacity-100 hover:bg-white/10 transition-all"
+                        className="p-1 rounded-lg opacity-0 group-hover:opacity-100 hover:bg-muted transition-all"
                       >
-                        <MoreHorizontal className="w-4 h-4 text-slate-400" />
+                        <MoreHorizontal className="w-4 h-4 text-muted-foreground" />
                       </button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="orbit-panel">
@@ -360,7 +360,7 @@ export function QuicklinksClient({
                       <DropdownMenuSeparator />
                       <DropdownMenuItem
                         onClick={() => handleDeleteGalaxy(galaxy.id)}
-                        className="gap-2 text-rose-400 focus:text-rose-400"
+                        className="gap-2 text-rose-600 dark:text-rose-400 focus:text-rose-600 dark:text-rose-400"
                       >
                         <Trash2 className="w-4 h-4" />
                         Delete
@@ -372,9 +372,9 @@ export function QuicklinksClient({
 
               {galaxies.length === 0 && (
                 <div className="text-center py-8">
-                  <Rocket className="w-8 h-8 text-slate-500 mx-auto mb-2" />
-                  <p className="text-sm text-slate-400">No galaxies yet</p>
-                  <p className="text-xs text-slate-500">Create one to get started</p>
+                  <Rocket className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+                  <p className="text-sm text-muted-foreground">No galaxies yet</p>
+                  <p className="text-xs text-muted-foreground">Create one to get started</p>
                 </div>
               )}
             </div>
@@ -387,7 +387,7 @@ export function QuicklinksClient({
                 <div className="flex items-center justify-between mb-6">
                   <div className="flex items-center gap-3">
                     <span className="text-2xl">{selectedGalaxy.icon || "🌌"}</span>
-                    <h2 className="text-lg font-semibold text-white">{selectedGalaxy.name}</h2>
+                    <h2 className="text-lg font-semibold text-foreground">{selectedGalaxy.name}</h2>
                   </div>
                   <button
                     onClick={() => {
@@ -400,7 +400,7 @@ export function QuicklinksClient({
                     }}
                     className={cn(
                       "flex items-center gap-2 px-4 py-2 rounded-xl",
-                      "bg-cyan-500/10 text-cyan-400 border border-cyan-500/20",
+                      "bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border border-cyan-500/20",
                       "hover:bg-cyan-500/20 transition-all font-medium"
                     )}
                   >
@@ -431,11 +431,11 @@ export function QuicklinksClient({
                       animate={{ opacity: 1 }}
                       className="col-span-full flex flex-col items-center justify-center py-16 text-center"
                     >
-                      <div className="w-16 h-16 rounded-2xl bg-white/5 flex items-center justify-center mb-4">
-                        <Star className="w-8 h-8 text-slate-500" />
+                      <div className="w-16 h-16 rounded-2xl bg-muted flex items-center justify-center mb-4">
+                        <Star className="w-8 h-8 text-muted-foreground" />
                       </div>
-                      <p className="text-slate-300 font-medium mb-1">No links yet</p>
-                      <p className="text-sm text-slate-500 mb-4">
+                      <p className="text-foreground font-medium mb-1">No links yet</p>
+                      <p className="text-sm text-muted-foreground mb-4">
                         Add your first link to this galaxy
                       </p>
                     </motion.div>
@@ -445,10 +445,10 @@ export function QuicklinksClient({
             ) : (
               <div className="flex flex-col items-center justify-center py-32 text-center">
                 <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-violet-500/10 to-purple-500/10 flex items-center justify-center mb-6">
-                  <Globe className="w-10 h-10 text-violet-400" />
+                  <Globe className="w-10 h-10 text-violet-600 dark:text-violet-400" />
                 </div>
-                <p className="text-xl text-slate-300 font-medium mb-2">Welcome to Galaxy Quicklinks</p>
-                <p className="text-slate-500 max-w-md mb-6">
+                <p className="text-xl text-foreground font-medium mb-2">Welcome to Galaxy Quicklinks</p>
+                <p className="text-muted-foreground max-w-md mb-6">
                   Organize your favorite links into galaxies for quick access from anywhere in Orbit
                 </p>
                 <button
@@ -499,8 +499,8 @@ export function QuicklinksClient({
                       "w-10 h-10 rounded-lg text-lg flex items-center justify-center",
                       "transition-all",
                       newGalaxyIcon === emoji
-                        ? "bg-white/10 ring-2 ring-cyan-400"
-                        : "bg-white/5 hover:bg-white/10"
+                        ? "bg-muted ring-2 ring-cyan-400"
+                        : "bg-muted hover:bg-muted"
                     )}
                   >
                     {emoji}
@@ -528,7 +528,7 @@ export function QuicklinksClient({
           <DialogFooter>
             <button
               onClick={() => setShowNewGalaxyDialog(false)}
-              className="px-4 py-2 rounded-xl text-slate-400 hover:text-white transition-colors"
+              className="px-4 py-2 rounded-xl text-muted-foreground hover:text-foreground transition-colors"
             >
               Cancel
             </button>
@@ -574,8 +574,8 @@ export function QuicklinksClient({
                       "w-10 h-10 rounded-lg text-lg flex items-center justify-center",
                       "transition-all",
                       newGalaxyIcon === emoji
-                        ? "bg-white/10 ring-2 ring-cyan-400"
-                        : "bg-white/5 hover:bg-white/10"
+                        ? "bg-muted ring-2 ring-cyan-400"
+                        : "bg-muted hover:bg-muted"
                     )}
                   >
                     {emoji}
@@ -587,7 +587,7 @@ export function QuicklinksClient({
           <DialogFooter>
             <button
               onClick={() => setEditingGalaxy(null)}
-              className="px-4 py-2 rounded-xl text-slate-400 hover:text-white transition-colors"
+              className="px-4 py-2 rounded-xl text-muted-foreground hover:text-foreground transition-colors"
             >
               Cancel
             </button>
@@ -646,7 +646,7 @@ export function QuicklinksClient({
               />
             </div>
             {linkFormError && (
-              <p className="rounded-lg bg-rose-500/10 px-3 py-2 text-sm text-rose-400">
+              <p className="rounded-lg bg-rose-500/10 px-3 py-2 text-sm text-rose-600 dark:text-rose-400">
                 {linkFormError}
               </p>
             )}
@@ -662,8 +662,8 @@ export function QuicklinksClient({
                       "w-10 h-10 rounded-lg text-lg flex items-center justify-center",
                       "transition-all",
                       newLinkEmoji === emoji
-                        ? "bg-white/10 ring-2 ring-cyan-400"
-                        : "bg-white/5 hover:bg-white/10"
+                        ? "bg-muted ring-2 ring-cyan-400"
+                        : "bg-muted hover:bg-muted"
                     )}
                   >
                     {emoji}
@@ -676,7 +676,7 @@ export function QuicklinksClient({
             <button
               type="button"
               onClick={() => setShowNewLinkDialog(false)}
-              className="px-4 py-2 rounded-xl text-slate-400 hover:text-white transition-colors"
+              className="px-4 py-2 rounded-xl text-muted-foreground hover:text-foreground transition-colors"
             >
               Cancel
             </button>
@@ -732,8 +732,8 @@ export function QuicklinksClient({
                       "w-10 h-10 rounded-lg text-lg flex items-center justify-center",
                       "transition-all",
                       newLinkEmoji === emoji
-                        ? "bg-white/10 ring-2 ring-cyan-400"
-                        : "bg-white/5 hover:bg-white/10"
+                        ? "bg-muted ring-2 ring-cyan-400"
+                        : "bg-muted hover:bg-muted"
                     )}
                   >
                     {emoji}
@@ -745,7 +745,7 @@ export function QuicklinksClient({
           <DialogFooter>
             <button
               onClick={() => setEditingLink(null)}
-              className="px-4 py-2 rounded-xl text-slate-400 hover:text-white transition-colors"
+              className="px-4 py-2 rounded-xl text-muted-foreground hover:text-foreground transition-colors"
             >
               Cancel
             </button>
@@ -813,28 +813,28 @@ function PlanetTile({ link, index, onEdit, onDelete, onTogglePin, onClick }: Pla
         {/* Pin indicator */}
         {link.is_pinned && (
           <div className="absolute top-3 right-3">
-            <Pin className="w-3 h-3 text-cyan-400" />
+            <Pin className="w-3 h-3 text-cyan-700 dark:text-cyan-400" />
           </div>
         )}
 
         {/* Icon */}
-        <div className="w-12 h-12 rounded-xl bg-white/5 flex items-center justify-center mb-3">
+        <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center mb-3">
           {link.emoji ? (
             <span className="text-2xl">{link.emoji}</span>
           ) : link.icon_url ? (
             <img src={link.icon_url} alt="" className="w-6 h-6" />
           ) : (
-            <ExternalLink className="w-6 h-6 text-slate-400" />
+            <ExternalLink className="w-6 h-6 text-muted-foreground" />
           )}
         </div>
 
         {/* Label */}
-        <p className="text-sm font-medium text-white truncate mb-1">{link.label}</p>
-        <p className="text-xs text-slate-500 truncate">{new URL(link.url).hostname}</p>
+        <p className="text-sm font-medium text-foreground truncate mb-1">{link.label}</p>
+        <p className="text-xs text-muted-foreground truncate">{new URL(link.url).hostname}</p>
 
         {/* Visit count */}
         {link.visit_count > 0 && (
-          <p className="text-xs text-slate-600 mt-2">
+          <p className="text-xs text-muted-foreground mt-2">
             {link.visit_count} {link.visit_count === 1 ? "visit" : "visits"}
           </p>
         )}
@@ -846,9 +846,9 @@ function PlanetTile({ link, index, onEdit, onDelete, onTogglePin, onClick }: Pla
           <DropdownMenuTrigger asChild>
             <button
               onClick={(e) => e.preventDefault()}
-              className="p-1.5 rounded-lg bg-slate-900/80 backdrop-blur hover:bg-slate-800 transition-colors"
+              className="p-1.5 rounded-lg bg-background/90 border border-border backdrop-blur hover:bg-muted transition-colors"
             >
-              <MoreHorizontal className="w-4 h-4 text-slate-400" />
+              <MoreHorizontal className="w-4 h-4 text-muted-foreground" />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="orbit-panel">
@@ -870,7 +870,7 @@ function PlanetTile({ link, index, onEdit, onDelete, onTogglePin, onClick }: Pla
               Edit
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={onDelete} className="gap-2 text-rose-400 focus:text-rose-400">
+            <DropdownMenuItem onClick={onDelete} className="gap-2 text-rose-600 dark:text-rose-400 focus:text-rose-600 dark:text-rose-400">
               <Trash2 className="w-4 h-4" />
               Delete
             </DropdownMenuItem>

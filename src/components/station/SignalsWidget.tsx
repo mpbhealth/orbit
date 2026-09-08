@@ -63,7 +63,7 @@ export function SignalsWidget({ workspaceId, className }: SignalsWidgetProps) {
         return {
           bg: "bg-rose-500/10",
           border: "border-rose-500/30",
-          text: "text-rose-400",
+          text: "text-rose-600 dark:text-rose-400",
           icon: "text-rose-500",
           glow: "shadow-rose-500/20",
         };
@@ -71,7 +71,7 @@ export function SignalsWidget({ workspaceId, className }: SignalsWidgetProps) {
         return {
           bg: "bg-amber-500/10",
           border: "border-amber-500/30",
-          text: "text-amber-400",
+          text: "text-amber-600 dark:text-amber-400",
           icon: "text-amber-500",
           glow: "shadow-amber-500/20",
         };
@@ -79,7 +79,7 @@ export function SignalsWidget({ workspaceId, className }: SignalsWidgetProps) {
         return {
           bg: "bg-cyan-500/10",
           border: "border-cyan-500/30",
-          text: "text-cyan-400",
+          text: "text-cyan-700 dark:text-cyan-400",
           icon: "text-cyan-500",
           glow: "shadow-cyan-500/20",
         };
@@ -88,19 +88,19 @@ export function SignalsWidget({ workspaceId, className }: SignalsWidgetProps) {
 
   if (isLoading && signals.length === 0) {
     return (
-      <div className={cn("rounded-2xl border border-white/10 bg-white/[0.02] p-6", className)}>
+      <div className={cn("rounded-2xl border border-border bg-muted/40 p-6", className)}>
         <div className="flex items-center gap-3 mb-4">
           <div className="w-8 h-8 rounded-lg bg-violet-500/10 flex items-center justify-center">
-            <Zap className="w-4 h-4 text-violet-400" />
+            <Zap className="w-4 h-4 text-violet-600 dark:text-violet-400" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-white">Live Signals</h3>
-            <p className="text-xs text-slate-500">Loading...</p>
+            <h3 className="text-sm font-semibold text-foreground">Live Signals</h3>
+            <p className="text-xs text-muted-foreground">Loading...</p>
           </div>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[...Array(4)].map((_, i) => (
-            <div key={i} className="h-20 rounded-xl bg-white/5 animate-pulse" />
+            <div key={i} className="h-20 rounded-xl bg-muted animate-pulse" />
           ))}
         </div>
       </div>
@@ -109,22 +109,22 @@ export function SignalsWidget({ workspaceId, className }: SignalsWidgetProps) {
 
   if (signals.length === 0) {
     return (
-      <div className={cn("rounded-2xl border border-white/10 bg-white/[0.02] p-6", className)}>
+      <div className={cn("rounded-2xl border border-border bg-muted/40 p-6", className)}>
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-violet-500/10 flex items-center justify-center">
-              <Zap className="w-4 h-4 text-violet-400" />
+              <Zap className="w-4 h-4 text-violet-600 dark:text-violet-400" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-white">Live Signals</h3>
-              <p className="text-xs text-slate-500">Real-time system metrics</p>
+              <h3 className="text-sm font-semibold text-foreground">Live Signals</h3>
+              <p className="text-xs text-muted-foreground">Real-time system metrics</p>
             </div>
           </div>
         </div>
         <div className="text-center py-6">
-          <Zap className="w-8 h-8 text-slate-600 mx-auto mb-2" />
-          <p className="text-sm text-slate-400">No signals yet</p>
-          <p className="text-xs text-slate-500 mt-1">
+          <Zap className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+          <p className="text-sm text-muted-foreground">No signals yet</p>
+          <p className="text-xs text-muted-foreground mt-1">
             Enable integrations to see live data
           </p>
         </div>
@@ -133,16 +133,16 @@ export function SignalsWidget({ workspaceId, className }: SignalsWidgetProps) {
   }
 
   return (
-    <div className={cn("rounded-2xl border border-white/10 bg-white/[0.02] p-6", className)}>
+    <div className={cn("rounded-2xl border border-border bg-muted/40 p-6", className)}>
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-lg bg-violet-500/10 flex items-center justify-center">
-            <Zap className="w-4 h-4 text-violet-400" />
+            <Zap className="w-4 h-4 text-violet-600 dark:text-violet-400" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-white">Live Signals</h3>
-            <p className="text-xs text-slate-500">
+            <h3 className="text-sm font-semibold text-foreground">Live Signals</h3>
+            <p className="text-xs text-muted-foreground">
               Updated {lastRefresh.toLocaleTimeString()}
             </p>
           </div>
@@ -151,7 +151,7 @@ export function SignalsWidget({ workspaceId, className }: SignalsWidgetProps) {
           onClick={handleRefresh}
           disabled={isLoading}
           className={cn(
-            "p-2 rounded-lg text-slate-500 hover:text-white hover:bg-white/5 transition-colors",
+            "p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors",
             isLoading && "animate-spin"
           )}
         >
@@ -191,7 +191,7 @@ export function SignalsWidget({ workspaceId, className }: SignalsWidgetProps) {
               <p className={cn("text-2xl font-bold", styles.text)}>
                 {signal.value ?? 0}
               </p>
-              <p className="text-xs text-slate-400 mt-1 truncate">
+              <p className="text-xs text-muted-foreground mt-1 truncate">
                 {signal.label || signal.signal_key.replace(/_/g, " ")}
               </p>
             </motion.a>
@@ -229,7 +229,7 @@ export function SignalsStrip({ workspaceId }: { workspaceId: string }) {
       {criticalSignals.map(signal => (
         <span
           key={signal.id}
-          className="px-2 py-1 rounded-full text-xs font-medium bg-rose-500/20 text-rose-400 border border-rose-500/30"
+          className="px-2 py-1 rounded-full text-xs font-medium bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/30"
         >
           {signal.label}: {signal.value}
         </span>
@@ -237,7 +237,7 @@ export function SignalsStrip({ workspaceId }: { workspaceId: string }) {
       {warningSignals.map(signal => (
         <span
           key={signal.id}
-          className="px-2 py-1 rounded-full text-xs font-medium bg-amber-500/20 text-amber-400 border border-amber-500/30"
+          className="px-2 py-1 rounded-full text-xs font-medium bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30"
         >
           {signal.label}: {signal.value}
         </span>

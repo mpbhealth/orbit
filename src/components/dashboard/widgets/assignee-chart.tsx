@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, Tooltip } from "recharts";
+import { SizedChart } from "@/components/charts/sized-chart";
 import { Loader2 } from "lucide-react";
 import { getItemsByAssigneeAction } from "@/lib/actions/dashboards";
 
@@ -42,7 +43,7 @@ export function AssigneeChart({ workspaceId, boardId }: AssigneeChartProps) {
   }
 
   return (
-    <ResponsiveContainer width="100%" height={200}>
+    <SizedChart height={200}>
       <BarChart data={data} layout="vertical" margin={{ left: 80 }}>
         <XAxis type="number" allowDecimals={false} />
         <YAxis 
@@ -60,7 +61,7 @@ export function AssigneeChart({ workspaceId, boardId }: AssigneeChartProps) {
         />
         <Bar dataKey="count" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
       </BarChart>
-    </ResponsiveContainer>
+    </SizedChart>
   );
 }
 

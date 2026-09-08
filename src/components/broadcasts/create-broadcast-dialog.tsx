@@ -51,10 +51,10 @@ const priorityOptions: {
   icon: React.ElementType;
   color: string;
 }[] = [
-  { value: "info", label: "Info", icon: Megaphone, color: "text-cyan-400" },
-  { value: "warning", label: "Warning", icon: AlertTriangle, color: "text-amber-400" },
-  { value: "critical", label: "Critical", icon: AlertOctagon, color: "text-rose-400" },
-  { value: "celebration", label: "Celebration", icon: PartyPopper, color: "text-violet-400" },
+  { value: "info", label: "Info", icon: Megaphone, color: "text-cyan-700 dark:text-cyan-400" },
+  { value: "warning", label: "Warning", icon: AlertTriangle, color: "text-amber-600 dark:text-amber-400" },
+  { value: "critical", label: "Critical", icon: AlertOctagon, color: "text-rose-600 dark:text-rose-400" },
+  { value: "celebration", label: "Celebration", icon: PartyPopper, color: "text-violet-600 dark:text-violet-400" },
 ];
 
 const roleOptions = [
@@ -170,7 +170,7 @@ export function CreateBroadcastDialog({
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Megaphone className="h-5 w-5 text-violet-400" />
+            <Megaphone className="h-5 w-5 text-violet-600 dark:text-violet-400" />
             {isEditing ? "Edit Broadcast" : "Create Broadcast"}
           </DialogTitle>
           <DialogDescription>
@@ -357,7 +357,7 @@ export function CreateBroadcastDialog({
                 <div
                   className={cn(
                     "w-10 h-10 rounded-xl flex items-center justify-center",
-                    "bg-white/5 border border-white/10"
+                    "bg-muted border border-border"
                   )}
                 >
                   <PriorityIcon className={cn("w-5 h-5", selectedPriority.color)} />
@@ -371,12 +371,12 @@ export function CreateBroadcastDialog({
                   </p>
                   <div className="flex items-center gap-4 mt-3">
                     {actionUrl && (
-                      <span className="text-xs px-3 py-1 rounded-lg bg-white/5 border border-white/10">
+                      <span className="text-xs px-3 py-1 rounded-lg bg-muted border border-border">
                         {actionLabel || "Learn more"}
                       </span>
                     )}
                     {requiresAcknowledgement && (
-                      <span className="text-xs px-3 py-1 rounded-lg bg-white/10 border border-white/10">
+                      <span className="text-xs px-3 py-1 rounded-lg bg-muted border border-border">
                         Acknowledge
                       </span>
                     )}

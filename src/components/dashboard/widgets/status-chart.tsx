@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from "recharts";
+import { PieChart, Pie, Cell, Legend, Tooltip } from "recharts";
+import { SizedChart } from "@/components/charts/sized-chart";
 import { Loader2 } from "lucide-react";
 import { getItemsByStatusAction } from "@/lib/actions/dashboards";
 
@@ -58,7 +59,7 @@ export function StatusChart({ workspaceId, boardId }: StatusChartProps) {
   }));
 
   return (
-    <ResponsiveContainer width="100%" height={200}>
+    <SizedChart height={200}>
       <PieChart>
         <Pie
           data={chartData}
@@ -87,7 +88,7 @@ export function StatusChart({ workspaceId, boardId }: StatusChartProps) {
           formatter={(value) => <span className="text-xs">{value}</span>}
         />
       </PieChart>
-    </ResponsiveContainer>
+    </SizedChart>
   );
 }
 

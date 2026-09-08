@@ -69,7 +69,7 @@ function DeadlineCountdown({ deadline }: { deadline: string }) {
 
   if (timeLeft.isPast) {
     return (
-      <span className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-rose-500/20 text-rose-400 text-xs font-medium">
+      <span className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-medium">
         <AlertOctagon className="w-3 h-3" />
         Deadline passed
       </span>
@@ -78,7 +78,7 @@ function DeadlineCountdown({ deadline }: { deadline: string }) {
 
   if (timeLeft.days > 7) {
     return (
-      <span className="flex items-center gap-1.5 text-xs text-slate-400">
+      <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <Clock className="w-3 h-3" />
         Due {formatDistanceToNow(new Date(deadline), { addSuffix: true })}
       </span>
@@ -86,10 +86,10 @@ function DeadlineCountdown({ deadline }: { deadline: string }) {
   }
 
   const urgencyClass = timeLeft.isUrgent
-    ? "bg-rose-500/20 text-rose-400"
+    ? "bg-rose-500/20 text-rose-600 dark:text-rose-400"
     : timeLeft.days < 3
-    ? "bg-amber-500/20 text-amber-400"
-    : "bg-slate-500/20 text-slate-300";
+    ? "bg-amber-500/20 text-amber-600 dark:text-amber-400"
+    : "bg-slate-500/20 text-foreground";
 
   return (
     <span className={cn(
@@ -116,28 +116,28 @@ const priorityConfig: Record<BroadcastPriority, {
     icon: Megaphone,
     bgGradient: "from-cyan-500/10 via-transparent to-cyan-500/5",
     borderColor: "border-cyan-500/30",
-    textColor: "text-cyan-400",
+    textColor: "text-cyan-700 dark:text-cyan-400",
     glowColor: "shadow-cyan-500/20",
   },
   warning: {
     icon: AlertTriangle,
     bgGradient: "from-amber-500/10 via-transparent to-amber-500/5",
     borderColor: "border-amber-500/30",
-    textColor: "text-amber-400",
+    textColor: "text-amber-600 dark:text-amber-400",
     glowColor: "shadow-amber-500/20",
   },
   critical: {
     icon: AlertOctagon,
     bgGradient: "from-rose-500/10 via-transparent to-rose-500/5",
     borderColor: "border-rose-500/30",
-    textColor: "text-rose-400",
+    textColor: "text-rose-600 dark:text-rose-400",
     glowColor: "shadow-rose-500/20",
   },
   celebration: {
     icon: PartyPopper,
     bgGradient: "from-violet-500/10 via-transparent to-violet-500/5",
     borderColor: "border-violet-500/30",
-    textColor: "text-violet-400",
+    textColor: "text-violet-600 dark:text-violet-400",
     glowColor: "shadow-violet-500/20",
   },
 };
@@ -204,7 +204,7 @@ export function BroadcastBanner({
           {/* Icon */}
           <div className={cn(
             "flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center",
-            "bg-white/5 border border-white/10"
+            "bg-muted border border-border"
           )}>
             <Icon className={cn("w-5 h-5", config.textColor)} />
           </div>
@@ -216,7 +216,7 @@ export function BroadcastBanner({
                 <h4 className={cn("text-sm font-semibold", config.textColor)}>
                   {currentBroadcast.title}
                 </h4>
-                <p className="text-sm text-slate-300 mt-1 line-clamp-2">
+                <p className="text-sm text-foreground mt-1 line-clamp-2">
                   {currentBroadcast.body}
                 </p>
               </div>
@@ -225,7 +225,7 @@ export function BroadcastBanner({
               {!currentBroadcast.requires_acknowledgement && (
                 <button
                   onClick={handleDismiss}
-                  className="flex-shrink-0 p-1 rounded-lg text-slate-500 hover:text-white hover:bg-white/10 transition-colors"
+                  className="flex-shrink-0 p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -234,7 +234,7 @@ export function BroadcastBanner({
 
             {/* Meta & Actions */}
             <div className="flex items-center justify-between mt-3">
-              <div className="flex items-center gap-3 text-xs text-slate-500">
+              <div className="flex items-center gap-3 text-xs text-muted-foreground">
                 <span>
                   {formatDistanceToNow(new Date(currentBroadcast.created_at), { addSuffix: true })}
                 </span>
@@ -242,13 +242,13 @@ export function BroadcastBanner({
                   <DeadlineCountdown deadline={currentBroadcast.acknowledgement_deadline} />
                 )}
                 {currentBroadcast.expires_at && !currentBroadcast.acknowledgement_deadline && (
-                  <span className="flex items-center gap-1 text-slate-400">
+                  <span className="flex items-center gap-1 text-muted-foreground">
                     <Clock className="w-3 h-3" />
                     Expires {formatDistanceToNow(new Date(currentBroadcast.expires_at), { addSuffix: true })}
                   </span>
                 )}
                 {activeBroadcasts.length > 1 && (
-                  <span className="text-slate-600">
+                  <span className="text-muted-foreground">
                     {currentIndex + 1} of {activeBroadcasts.length}
                   </span>
                 )}
@@ -262,7 +262,7 @@ export function BroadcastBanner({
                     rel="noopener noreferrer"
                     className={cn(
                       "inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium",
-                      "bg-white/5 hover:bg-white/10 text-white transition-colors"
+                      "bg-muted hover:bg-muted text-foreground transition-colors"
                     )}
                   >
                     {currentBroadcast.action_label || "Learn more"}
@@ -277,7 +277,7 @@ export function BroadcastBanner({
                     className={cn(
                       "h-7 text-xs font-medium",
                       config.textColor,
-                      "bg-white/10 hover:bg-white/20 border",
+                      "bg-muted hover:bg-muted border",
                       config.borderColor
                     )}
                   >
@@ -292,7 +292,7 @@ export function BroadcastBanner({
 
         {/* Progress indicator for multiple broadcasts */}
         {activeBroadcasts.length > 1 && (
-          <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-white/5">
+          <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-muted">
             <motion.div
               className={cn("h-full", config.textColor.replace("text-", "bg-"))}
               initial={{ width: "0%" }}
@@ -315,8 +315,8 @@ export function BroadcastConsole() {
     <div className="orbit-panel p-4">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
-          <Megaphone className="w-4 h-4 text-violet-400" />
-          <h4 className="text-sm font-semibold text-white">Broadcast Console</h4>
+          <Megaphone className="w-4 h-4 text-violet-600 dark:text-violet-400" />
+          <h4 className="text-sm font-semibold text-foreground">Broadcast Console</h4>
         </div>
         <Button
           size="sm"
@@ -329,22 +329,22 @@ export function BroadcastConsole() {
       </div>
 
       <div className="space-y-2">
-        <div className="flex items-center justify-between p-3 rounded-lg bg-white/[0.02] border border-white/5">
+        <div className="flex items-center justify-between p-3 rounded-lg bg-muted/40 border border-border">
           <div>
-            <p className="text-sm font-medium text-white">Active Broadcasts</p>
-            <p className="text-xs text-slate-400">2 broadcasts running</p>
+            <p className="text-sm font-medium text-foreground">Active Broadcasts</p>
+            <p className="text-xs text-muted-foreground">2 broadcasts running</p>
           </div>
-          <ChevronRight className="w-4 h-4 text-slate-500" />
+          <ChevronRight className="w-4 h-4 text-muted-foreground" />
         </div>
 
         <div className="grid grid-cols-2 gap-2">
-          <div className="p-3 rounded-lg bg-white/[0.02] text-center">
-            <p className="text-lg font-bold text-cyan-400">156</p>
-            <p className="text-xs text-slate-400">Views today</p>
+          <div className="p-3 rounded-lg bg-muted/40 text-center">
+            <p className="text-lg font-bold text-cyan-700 dark:text-cyan-400">156</p>
+            <p className="text-xs text-muted-foreground">Views today</p>
           </div>
-          <div className="p-3 rounded-lg bg-white/[0.02] text-center">
-            <p className="text-lg font-bold text-emerald-400">89%</p>
-            <p className="text-xs text-slate-400">Acknowledged</p>
+          <div className="p-3 rounded-lg bg-muted/40 text-center">
+            <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400">89%</p>
+            <p className="text-xs text-muted-foreground">Acknowledged</p>
           </div>
         </div>
       </div>

@@ -85,11 +85,11 @@ export function MissionBriefingWidget({ workspaceId }: MissionBriefingWidgetProp
       {/* Greeting */}
       <div className="flex items-center gap-3 mb-4">
         <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400/20 to-orange-500/20 flex items-center justify-center">
-          <TimeIcon className="w-5 h-5 text-amber-400" />
+          <TimeIcon className="w-5 h-5 text-amber-600 dark:text-amber-400" />
         </div>
         <div>
-          <h3 className="text-lg font-semibold text-white">{greeting}</h3>
-          <p className="text-sm text-slate-400">
+          <h3 className="text-lg font-semibold text-foreground">{greeting}</h3>
+          <p className="text-sm text-muted-foreground">
             {new Date().toLocaleDateString("en-US", {
               weekday: "long",
               month: "long",
@@ -147,11 +147,11 @@ interface StatCardProps {
 
 function StatCard({ icon: Icon, label, value, color, isLoading, highlight }: StatCardProps) {
   const colors = {
-    cyan: "from-cyan-500/10 to-cyan-500/5 text-cyan-400",
-    rose: "from-rose-500/10 to-rose-500/5 text-rose-400",
-    emerald: "from-emerald-500/10 to-emerald-500/5 text-emerald-400",
-    amber: "from-amber-500/10 to-amber-500/5 text-amber-400",
-    violet: "from-violet-500/10 to-violet-500/5 text-violet-400",
+    cyan: "from-cyan-500/10 to-cyan-500/5 text-cyan-700 dark:text-cyan-400",
+    rose: "from-rose-500/10 to-rose-500/5 text-rose-600 dark:text-rose-400",
+    emerald: "from-emerald-500/10 to-emerald-500/5 text-emerald-600 dark:text-emerald-400",
+    amber: "from-amber-500/10 to-amber-500/5 text-amber-600 dark:text-amber-400",
+    violet: "from-violet-500/10 to-violet-500/5 text-violet-600 dark:text-violet-400",
   };
 
   return (
@@ -161,18 +161,18 @@ function StatCard({ icon: Icon, label, value, color, isLoading, highlight }: Sta
       className={cn(
         "relative p-3 rounded-xl bg-gradient-to-br",
         colors[color],
-        "border border-white/5",
+        "border border-border",
         highlight && "ring-1 ring-current"
       )}
     >
       <div className="flex items-center gap-2 mb-2">
         <Icon className="w-4 h-4" />
-        <span className="text-xs text-slate-400">{label}</span>
+        <span className="text-xs text-muted-foreground">{label}</span>
       </div>
       {isLoading ? (
-        <div className="w-8 h-6 bg-white/10 rounded animate-pulse" />
+        <div className="w-8 h-6 bg-muted rounded animate-pulse" />
       ) : (
-        <span className="text-2xl font-bold text-white">{value}</span>
+        <span className="text-2xl font-bold text-foreground">{value}</span>
       )}
     </motion.div>
   );

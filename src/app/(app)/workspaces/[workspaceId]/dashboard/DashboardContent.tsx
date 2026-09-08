@@ -35,7 +35,6 @@ import {
   subDays,
 } from "date-fns";
 import {
-  ResponsiveContainer,
   BarChart,
   Bar,
   XAxis,
@@ -45,11 +44,10 @@ import {
   PieChart as RechartsPie,
   Pie,
   Cell,
-  LineChart,
-  Line,
   AreaChart,
   Area,
 } from "recharts";
+import { SizedChart } from "@/components/charts/sized-chart";
 
 interface Board {
   id: string;
@@ -328,27 +326,25 @@ export function DashboardContent({ workspaceId, initialData }: DashboardContentP
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="h-[200px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <RechartsPie>
-                    <Pie
-                      data={statusDistribution}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={50}
-                      outerRadius={80}
-                      paddingAngle={2}
-                      dataKey="value"
-                    >
-                      {statusDistribution.map((entry, index) => (
-                        <Cell key={index} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip />
-                    <Legend />
-                  </RechartsPie>
-                </ResponsiveContainer>
-              </div>
+              <SizedChart height={200}>
+                <RechartsPie>
+                  <Pie
+                    data={statusDistribution}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={50}
+                    outerRadius={80}
+                    paddingAngle={2}
+                    dataKey="value"
+                  >
+                    {statusDistribution.map((entry, index) => (
+                      <Cell key={index} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                  <Legend />
+                </RechartsPie>
+              </SizedChart>
             </CardContent>
           </Card>
 
@@ -361,33 +357,31 @@ export function DashboardContent({ workspaceId, initialData }: DashboardContentP
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="h-[200px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={activityOverTime}>
-                    <XAxis dataKey="date" tick={{ fontSize: 12 }} />
-                    <YAxis tick={{ fontSize: 12 }} />
-                    <Tooltip />
-                    <Area
-                      type="monotone"
-                      dataKey="created"
-                      stackId="1"
-                      stroke="#10b981"
-                      fill="#10b981"
-                      fillOpacity={0.5}
-                      name="Created"
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="updated"
-                      stackId="2"
-                      stroke="#0ea5e9"
-                      fill="#0ea5e9"
-                      fillOpacity={0.5}
-                      name="Updated"
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
+              <SizedChart height={200}>
+                <AreaChart data={activityOverTime}>
+                  <XAxis dataKey="date" tick={{ fontSize: 12 }} />
+                  <YAxis tick={{ fontSize: 12 }} />
+                  <Tooltip />
+                  <Area
+                    type="monotone"
+                    dataKey="created"
+                    stackId="1"
+                    stroke="#10b981"
+                    fill="#10b981"
+                    fillOpacity={0.5}
+                    name="Created"
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="updated"
+                    stackId="2"
+                    stroke="#0ea5e9"
+                    fill="#0ea5e9"
+                    fillOpacity={0.5}
+                    name="Updated"
+                  />
+                </AreaChart>
+              </SizedChart>
             </CardContent>
           </Card>
         </div>
@@ -403,21 +397,19 @@ export function DashboardContent({ workspaceId, initialData }: DashboardContentP
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="h-[250px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={itemsByBoard} layout="vertical">
-                    <XAxis type="number" tick={{ fontSize: 12 }} />
-                    <YAxis
-                      type="category"
-                      dataKey="name"
-                      tick={{ fontSize: 12 }}
-                      width={100}
-                    />
-                    <Tooltip />
-                    <Bar dataKey="items" fill="#0ea5e9" radius={[0, 4, 4, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
+              <SizedChart height={250}>
+                <BarChart data={itemsByBoard} layout="vertical">
+                  <XAxis type="number" tick={{ fontSize: 12 }} />
+                  <YAxis
+                    type="category"
+                    dataKey="name"
+                    tick={{ fontSize: 12 }}
+                    width={100}
+                  />
+                  <Tooltip />
+                  <Bar dataKey="items" fill="#0ea5e9" radius={[0, 4, 4, 0]} />
+                </BarChart>
+              </SizedChart>
             </CardContent>
           </Card>
 

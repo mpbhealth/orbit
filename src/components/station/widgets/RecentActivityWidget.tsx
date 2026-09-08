@@ -88,13 +88,13 @@ export function RecentActivityWidget({ workspaceId }: RecentActivityWidgetProps)
   const getActivityColor = (action: string) => {
     switch (action) {
       case "created":
-        return "bg-emerald-500/10 text-emerald-400";
+        return "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400";
       case "updated":
-        return "bg-cyan-500/10 text-cyan-400";
+        return "bg-cyan-500/10 text-cyan-700 dark:text-cyan-400";
       case "deleted":
-        return "bg-rose-500/10 text-rose-400";
+        return "bg-rose-500/10 text-rose-600 dark:text-rose-400";
       default:
-        return "bg-white/10 text-slate-400";
+        return "bg-muted text-muted-foreground";
     }
   };
 
@@ -109,10 +109,10 @@ export function RecentActivityWidget({ workspaceId }: RecentActivityWidgetProps)
       <div className="space-y-3">
         {[1, 2, 3].map((i) => (
           <div key={i} className="flex items-center gap-3 animate-pulse">
-            <div className="w-8 h-8 rounded-lg bg-white/10" />
+            <div className="w-8 h-8 rounded-lg bg-muted" />
             <div className="flex-1 space-y-2">
-              <div className="h-4 w-3/4 bg-white/10 rounded" />
-              <div className="h-3 w-1/4 bg-white/10 rounded" />
+              <div className="h-4 w-3/4 bg-muted rounded" />
+              <div className="h-3 w-1/4 bg-muted rounded" />
             </div>
           </div>
         ))}
@@ -124,10 +124,10 @@ export function RecentActivityWidget({ workspaceId }: RecentActivityWidgetProps)
     return (
       <div className="flex flex-col items-center justify-center h-full text-center py-8">
         <div className="w-12 h-12 rounded-full bg-slate-500/10 flex items-center justify-center mb-3">
-          <Clock className="w-6 h-6 text-slate-400" />
+          <Clock className="w-6 h-6 text-muted-foreground" />
         </div>
-        <p className="text-slate-300 font-medium">No recent activity</p>
-        <p className="text-sm text-slate-500">Activity will appear here</p>
+        <p className="text-foreground font-medium">No recent activity</p>
+        <p className="text-sm text-muted-foreground">Activity will appear here</p>
       </div>
     );
   }
@@ -144,16 +144,16 @@ export function RecentActivityWidget({ workspaceId }: RecentActivityWidgetProps)
             initial={{ opacity: 0, x: -10 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: index * 0.05 }}
-            className="flex items-start gap-3 p-2 rounded-lg hover:bg-white/[0.02] transition-colors"
+            className="flex items-start gap-3 p-2 rounded-lg hover:bg-muted/40 transition-colors"
           >
             <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center shrink-0", colorClass)}>
               <Icon className="w-4 h-4" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm text-slate-300 truncate">
+              <p className="text-sm text-foreground truncate">
                 {getActivityLabel(activity)}
               </p>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-muted-foreground">
                 {formatDistanceToNow(new Date(activity.created_at), { addSuffix: true })}
               </p>
             </div>

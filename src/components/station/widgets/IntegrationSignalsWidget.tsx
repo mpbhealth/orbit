@@ -40,7 +40,7 @@ export function IntegrationSignalsWidget({ workspaceId }: IntegrationSignalsWidg
     <div className="orbit-panel p-4">
       <div className="mb-4 flex items-center gap-2">
         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-500/10">
-          <Plug className="h-4 w-4 text-violet-400" />
+          <Plug className="h-4 w-4 text-violet-600 dark:text-violet-400" />
         </div>
         <div>
           <h4 className="text-sm font-medium">Integrations</h4>
@@ -62,10 +62,10 @@ export function IntegrationSignalsWidget({ workspaceId }: IntegrationSignalsWidg
               status === "success" ? CheckCircle : status === "error" ? XCircle : status === "disabled" ? AlertTriangle : RefreshCw;
             const color =
               status === "success"
-                ? "text-emerald-400 bg-emerald-500/10"
+                ? "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10"
                 : status === "error"
-                  ? "text-rose-400 bg-rose-500/10"
-                  : "text-slate-400 bg-slate-500/10";
+                  ? "text-rose-600 dark:text-rose-400 bg-rose-500/10"
+                  : "text-muted-foreground bg-slate-500/10";
             return (
               <motion.div
                 key={integration.id}

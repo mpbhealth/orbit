@@ -1,5 +1,4 @@
-@import url("https://api.fontshare.com/v2/css?f[]=satoshi@400,500,600,700,900&display=swap");
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap");
+@import url("https://api.fontshare.com/v2/css?f[]=satoshi@500,600,700&display=swap");
 
 @tailwind base;
 @tailwind components;
@@ -71,7 +70,7 @@
     --popover-foreground: 210 40% 98%;
 
     --primary: 29 100% 50%;          /* brand orange #FF7A00 */
-    --primary-foreground: 0 0% 100%;
+    --primary-foreground: 240 8% 8%; /* ink on orange so button labels stay readable */
 
     --secondary: 46 100% 50%;        /* solar yellow #FFC300 */
     --secondary-foreground: 240 8% 5%;
@@ -80,7 +79,7 @@
     --muted-foreground: 215 16% 78%;
 
     --accent: 29 100% 50%;
-    --accent-foreground: 0 0% 100%;
+    --accent-foreground: 240 8% 8%;
 
     --destructive: 346 87% 60%;
     --destructive-foreground: 210 40% 98%;
@@ -109,21 +108,27 @@
   * {
     @apply border-border;
   }
+  :root {
+    color-scheme: light;
+  }
+  .dark {
+    color-scheme: dark;
+  }
   body {
     @apply bg-background text-foreground;
     font-feature-settings: "rlig" 1, "calt" 1;
-    font-family: Inter, system-ui, sans-serif;
+    font-family: var(--font-inter), system-ui, sans-serif;
   }
   h1, h2, h3, h4, h5, h6 {
-    font-family: Satoshi, "Inter Tight", system-ui, sans-serif;
+    font-family: Satoshi, var(--font-inter-tight), system-ui, sans-serif;
   }
   code, kbd, pre {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: var(--font-jetbrains), ui-monospace, monospace;
   }
 }
 
 .aryx-wordmark {
-  font-family: Satoshi, "Inter Tight", system-ui, sans-serif;
+  font-family: Satoshi, var(--font-inter-tight), system-ui, sans-serif;
   letter-spacing: 0.18em;
   background: linear-gradient(135deg, #FF5A1F 0%, #FF7A00 52%, #FFC300 100%);
   -webkit-background-clip: text;
