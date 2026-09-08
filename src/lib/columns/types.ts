@@ -40,7 +40,11 @@ export type ColumnIconName =
   | "phone"
   | "file"
   | "rating"
-  | "timeline";
+  | "timeline"
+  | "hour"
+  | "week"
+  | "location"
+  | "formula";
 
 export interface ColumnTypeDefinition {
   type: ColumnType;
@@ -74,4 +78,8 @@ export const PLATFORM_COLUMN_TYPES: ColumnType[] = [
   "file",
   "rating",
   "timeline",
+  "hour",
+  "week",
+  "location",
+  "formula",
 ];

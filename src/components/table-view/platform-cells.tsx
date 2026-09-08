@@ -374,15 +374,19 @@ export function FileCell({
         <div className="space-y-1">
           {files.map((file, index) => (
             <div key={`${file.url}-${index}`} className="flex items-center gap-2">
-              <a
-                href={file.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex-1 truncate text-sm text-primary hover:underline"
-                onClick={(e) => e.stopPropagation()}
-              >
-                {file.name}
-              </a>
+              {file.url ? (
+                <a
+                  href={file.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 truncate text-sm text-primary hover:underline"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {file.name}
+                </a>
+              ) : (
+                <span className="flex-1 truncate text-sm">{file.name}</span>
+              )}
               {canEdit && (
                 <Button
                   type="button"
@@ -419,7 +423,7 @@ export function FileCell({
               size="sm"
               className="w-full"
               onClick={() => {
-                if (!url.trim()) return;
+                if (!url.trim() && !name.trim()) return;
                 onSave([
                   ...files,
                   { name: name.trim() || url.trim(), url: url.trim() },
@@ -435,5 +439,107 @@ export function FileCell({
         )}
       </PopoverContent>
     </Popover>
+  );
+}
+
+export function HourCell({
+  value,
+  canEdit,
+  onSave,
+}: {
+  value?: string;
+  canEdit: boolean;
+  onSave: (value: string) => void;
+}) {
+  if (!canEdit) {
+    return <span className={cn("text-sm", !value && "text-muted-foreground")}>{value || "-"}</span>;
+  }
+
+  return (
+    <Input
+      type="time"
+      value={value || ""}
+      onChange={(event) => onSave(event.target.value)}
+      className="h-7 text-sm border-0 bg-transparent px-1"
+    />
+  );
+}
+
+export function WeekCell({
+  value,
+  canEdit,
+  onSave,
+}: {
+  value?: string;
+  canEdit: boolean;
+  onSave: (value: string) => void;
+}) {
+  if (!canEdit) {
+    return <span className={cn("text-sm", !value && "text-muted-foreground")}>{value || "-"}</span>;
+  }
+
+  return (
+    <Input
+      type="week"
+      value={value || ""}
+      onChange={(event) => onSave(event.target.value)}
+      className="h-7 text-sm border-0 bg-transparent px-1"
+    />
+  );
+}
+
+export function LocationCell({
+  text,
+  canEdit,
+  onSave,
+}: {
+  text?: string;
+  canEdit: boolean;
+  onSave: (text: string) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(text || "");
+
+  if (editing && canEdit) {
+    return (
+      <Input
+        value={draft}
+        autoFocus
+        onChange={(event) => setDraft(event.target.value)}
+        onBlur={() => {
+          onSave(draft);
+          setEditing(false);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            onSave(draft);
+            setEditing(false);
+          }
+          if (event.key === "Escape") setEditing(false);
+        }}
+        className="h-7 text-sm"
+      />
+    );
+  }
+
+  return (
+    <span
+      onClick={() => canEdit && setEditing(true)}
+      className={cn(
+        "text-sm truncate block",
+        canEdit && "cursor-text hover:bg-muted/50 rounded px-1 -mx-1",
+        !text && "text-muted-foreground"
+      )}
+    >
+      {text || "-"}
+    </span>
+  );
+}
+
+export function FormulaCell({ value }: { value?: string }) {
+  return (
+    <span className={cn("text-sm truncate block", !value && "text-muted-foreground")} title="Imported formula snapshot">
+      {value || "-"}
+    </span>
   );
 }

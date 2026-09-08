@@ -300,16 +300,21 @@ export async function duplicateBoardAction(
 export async function createGroup(
   boardId: string,
   name: string,
-  position: number
+  position: number,
+  color?: string
 ): Promise<ActionResult<{ id: string }>> {
-  const supabase = await createClient();
+  const access = await requireBoardAccess(boardId);
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
 
-  const { data, error } = await supabase
+  const { data, error } = await access.supabase
     .from("board_groups")
     .insert({
       board_id: boardId,
       name,
       position,
+      color: color || null,
     })
     .select("id")
     .single();
@@ -330,8 +335,20 @@ export async function updateGroup(
   data: { name?: string; position?: number; color?: string }
 ): Promise<ActionResult> {
   const supabase = await createClient();
+  const { data: group } = await supabase
+    .from("board_groups")
+    .select("board_id")
+    .eq("id", groupId)
+    .maybeSingle();
+  if (!group) {
+    return { success: false, error: "Forbidden" };
+  }
+  const access = await requireBoardAccess(group.board_id);
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
 
-  const { error } = await supabase
+  const { error } = await access.supabase
     .from("board_groups")
     .update(data)
     .eq("id", groupId);

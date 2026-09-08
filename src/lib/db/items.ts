@@ -2,6 +2,37 @@ import { createClient } from "@/lib/supabase/server";
 import type { ItemCell, Profile } from "@/types/database.types";
 import type { ItemWithCells } from "@/types/app.types";
 
+async function loadItemBadges(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  itemIds: string[]
+): Promise<{ blocked: Set<string>; minutes: Record<string, number> }> {
+  const blocked = new Set<string>();
+  const minutes: Record<string, number> = {};
+  if (itemIds.length === 0) return { blocked, minutes };
+
+  const [{ data: deps }, { data: entries }] = await Promise.all([
+    supabase
+      .from("item_dependencies")
+      .select("target_item_id, type")
+      .in("target_item_id", itemIds)
+      .eq("type", "blocks"),
+    supabase
+      .from("time_entries")
+      .select("item_id, duration_minutes, is_running")
+      .in("item_id", itemIds),
+  ]);
+
+  for (const dep of deps || []) {
+    blocked.add(dep.target_item_id);
+  }
+  for (const entry of entries || []) {
+    if (entry.is_running) continue;
+    minutes[entry.item_id] = (minutes[entry.item_id] || 0) + (entry.duration_minutes || 0);
+  }
+
+  return { blocked, minutes };
+}
+
 /**
  * Get all items for a board with their cells (excludes soft-deleted)
  * By default, only returns top-level items (parent_id is null)
@@ -91,11 +122,15 @@ export async function getBoardItems(
     }
   });
 
+  const badges = await loadItemBadges(supabase, itemIds);
+
   return items.map((item) => ({
     ...item,
     cells: cellsByItem[item.id] || {},
     assignee: item.assignee_id ? assigneesMap[item.assignee_id] || null : null,
     subitemCount: subitemCountByParent[item.id] || 0,
+    isBlocked: badges.blocked.has(item.id),
+    totalTimeMinutes: badges.minutes[item.id] || 0,
   }));
 }
 
@@ -247,10 +282,14 @@ export async function getItem(itemId: string): Promise<ItemWithCells | null> {
     cellsMap[cell.column_id] = cell;
   });
 
+  const badges = await loadItemBadges(supabase, [itemId]);
+
   return {
     ...item,
     cells: cellsMap,
     assignee,
+    isBlocked: badges.blocked.has(itemId),
+    totalTimeMinutes: badges.minutes[itemId] || 0,
   };
 }
 

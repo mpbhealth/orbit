@@ -69,6 +69,14 @@ export default async function BoardsPage({ params }: BoardsPageProps) {
             >
               Recycle bin
             </Link>
+            {canCreate && (
+              <Link
+                href={`/workspaces/${workspaceId}/import`}
+                className="text-sm text-muted-foreground hover:text-foreground"
+              >
+                Import
+              </Link>
+            )}
             {canCreate && <CreateFolderDialog workspaceId={workspaceId} />}
             {canCreate && <CreateBoardDialog workspaceId={workspaceId} folders={folders} />}
           </div>

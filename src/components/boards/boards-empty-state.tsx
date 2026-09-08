@@ -1,8 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { LayoutGrid } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
+import { Button } from "@/components/ui/button";
 import { CreateBoardDialog } from "./create-board-dialog";
+import { workspacePath } from "@/lib/nav";
 import type { BoardFolder } from "@/types/database.types";
 
 interface BoardsEmptyStateProps {
@@ -25,8 +28,11 @@ export function BoardsEmptyState({ canCreate, workspaceId, folders = [] }: Board
         learnHref="/learn/boards.table"
       />
       {canCreate && (
-        <div className="mt-6">
+        <div className="mt-6 flex items-center gap-2">
           <CreateBoardDialog workspaceId={workspaceId} folders={folders} />
+          <Button asChild variant="outline">
+            <Link href={workspacePath(workspaceId, "import")}>Import from Monday</Link>
+          </Button>
         </div>
       )}
     </div>

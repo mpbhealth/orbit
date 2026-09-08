@@ -28,10 +28,14 @@ import type { BoardColumn, Profile, Json } from "@/types/database.types";
 import {
   EmailCell,
   FileCell,
+  FormulaCell,
+  HourCell,
+  LocationCell,
   LongTextCell,
   PhoneCell,
   RatingCell,
   TimelineCell,
+  WeekCell,
 } from "./platform-cells";
 
 interface InlineCellProps {
@@ -39,9 +43,10 @@ interface InlineCellProps {
   column: BoardColumn;
   members: Profile[];
   canEdit: boolean;
+  variant?: "table" | "drawer";
 }
 
-export function InlineCell({ item, column, members, canEdit }: InlineCellProps) {
+export function InlineCell({ item, column, members, canEdit, variant = "table" }: InlineCellProps) {
   const cellData = item.cells[column.id];
   const value = cellData?.value as CellValue | undefined;
   const [isEditing, setIsEditing] = useState(false);
@@ -185,6 +190,36 @@ export function InlineCell({ item, column, members, canEdit }: InlineCellProps) 
           />
         );
 
+      case "hour":
+        return (
+          <HourCell
+            value={(value as { value?: string })?.value}
+            canEdit={canEdit}
+            onSave={(v) => handleSave({ value: v })}
+          />
+        );
+
+      case "week":
+        return (
+          <WeekCell
+            value={(value as { value?: string })?.value}
+            canEdit={canEdit}
+            onSave={(v) => handleSave({ value: v })}
+          />
+        );
+
+      case "location":
+        return (
+          <LocationCell
+            text={(value as { text?: string })?.text}
+            canEdit={canEdit}
+            onSave={(text) => handleSave({ text })}
+          />
+        );
+
+      case "formula":
+        return <FormulaCell value={(value as { value?: string })?.value} />;
+
       case "date":
         return (
           <DateCell
@@ -247,7 +282,13 @@ export function InlineCell({ item, column, members, canEdit }: InlineCellProps) 
   };
 
   return (
-    <div className="w-40 shrink-0 px-3 py-2 border-r inline-edit-cell">
+    <div
+      className={
+        variant === "drawer"
+          ? "w-full inline-edit-cell"
+          : "w-40 shrink-0 px-3 py-2 border-r inline-edit-cell"
+      }
+    >
       {renderCell()}
     </div>
   );
@@ -410,7 +451,7 @@ function StatusCell({
         </SelectValue>
       </SelectTrigger>
       <SelectContent>
-        {options.map((option) => (
+        {options.filter((option) => option.id).map((option) => (
           <SelectItem key={option.id} value={option.id}>
             <Badge
               style={{

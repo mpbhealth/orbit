@@ -127,6 +127,7 @@ const nextConfig = {
       },
     ],
   },
+  serverExternalPackages: ["exceljs", "jszip"],
   experimental: {
     serverActions: {
       bodySizeLimit: "10mb",

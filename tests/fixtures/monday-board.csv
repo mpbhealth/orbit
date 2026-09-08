@@ -1,0 +1,4 @@
+Name,Group,Status,Person,Date,Files,Dependencies,Time tracking,Updates
+Kickoff,To Do,Working on it,Learn E2E,2026-09-15,brief.pdf|https://example.com/brief.pdf,Design pass,90,Ready for review
+Design pass,To Do,Stuck,Learn E2E,2026-09-20,,,60,
+Subtask copy,To Do,Done,,,https://example.com/note.txt,,30,

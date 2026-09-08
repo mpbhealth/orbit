@@ -23,6 +23,9 @@ export function displayCellText(
     case "email":
     case "phone":
     case "date":
+    case "hour":
+    case "week":
+    case "formula":
       return record.value == null ? "" : String(record.value);
     case "number":
     case "rating":
@@ -72,6 +75,8 @@ export function displayCellText(
       if (start && end) return `${start} / ${end}`;
       return start || end;
     }
+    case "location":
+      return record.text ? String(record.text) : record.value ? String(record.value) : "";
     default:
       return "";
   }
@@ -154,6 +159,14 @@ export function csvTextToCellJson(
         });
       return validateCellValue(type, { files }, config);
     }
+    case "hour":
+      return validateCellValue(type, { value: text }, config);
+    case "week":
+      return validateCellValue(type, { value: normalizeWeek(text) }, config);
+    case "location":
+      return validateCellValue(type, { text }, config);
+    case "formula":
+      return validateCellValue(type, { value: text }, config);
     default:
       return { ok: false, error: "Unsupported column type" };
   }
@@ -203,6 +216,18 @@ function parseTimelineRange(text: string): { start?: string; end?: string } | nu
 
   const single = parseFlexibleDate(text);
   return single ? { start: single } : null;
+}
+
+function normalizeWeek(text: string): string {
+  const trimmed = text.trim();
+  if (/^\d{4}-W\d{2}$/.test(trimmed)) return trimmed;
+  const date = parseFlexibleDate(trimmed);
+  if (!date) return trimmed;
+  const parsed = new Date(`${date}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) return trimmed;
+  const jan1 = new Date(parsed.getFullYear(), 0, 1);
+  const week = Math.ceil(((parsed.getTime() - jan1.getTime()) / 86400000 + jan1.getDay() + 1) / 7);
+  return `${parsed.getFullYear()}-W${String(week).padStart(2, "0")}`;
 }
 
 export function parseFlexibleDate(text: string): string | null {

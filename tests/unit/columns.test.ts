@@ -19,7 +19,7 @@ describe("column registry", () => {
   it("includes the legacy eight types and seven platform types", () => {
     const types = listColumnTypes().map((definition) => definition.type);
     expect(types).toEqual([...LEGACY_COLUMN_TYPES, ...PLATFORM_COLUMN_TYPES]);
-    expect(types).toHaveLength(15);
+    expect(types).toHaveLength(19);
   });
 
   it("lists new types in the add dialog when the flag is on", () => {

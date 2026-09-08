@@ -52,6 +52,18 @@ export async function createComment(formData: FormData): Promise<ActionResult<{ 
     await createMentionNotifications(itemId, data.id, user.id, mentions);
   }
 
+  if (access.workspaceId) {
+    const admin = await createAdminClient();
+    await admin.from("activity_log").insert({
+      workspace_id: access.workspaceId,
+      actor_id: user.id,
+      entity_type: "comment",
+      entity_id: itemId,
+      action: "created",
+      diff: [{ field: "comment", old: null, new: body }],
+    });
+  }
+
   revalidatePath("/", "layout");
   void dispatchWorkspaceEvent({
     type: "comment_added",

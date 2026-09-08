@@ -73,6 +73,8 @@ export function ItemComments({
         body: body.trim(),
         created_at: new Date().toISOString(),
         deleted_at: null,
+        external_source: null,
+        external_id: null,
         author: {
           id: user?.id || "",
           full_name: user?.user_metadata?.full_name || "You",

@@ -189,6 +189,42 @@ const DEFINITIONS: ColumnTypeDefinition[] = [
     sortable: true,
     filterOperators: DATE_FILTERS,
   },
+  {
+    type: "hour",
+    label: "Hour",
+    description: "Time of day",
+    icon: "hour",
+    platform: true,
+    sortable: true,
+    filterOperators: TEXT_FILTERS,
+  },
+  {
+    type: "week",
+    label: "Week",
+    description: "ISO week",
+    icon: "week",
+    platform: true,
+    sortable: true,
+    filterOperators: DATE_FILTERS,
+  },
+  {
+    type: "location",
+    label: "Location",
+    description: "Place name and coordinates",
+    icon: "location",
+    platform: true,
+    sortable: true,
+    filterOperators: TEXT_FILTERS,
+  },
+  {
+    type: "formula",
+    label: "Formula",
+    description: "Imported snapshot (not live)",
+    icon: "formula",
+    platform: true,
+    sortable: true,
+    filterOperators: TEXT_FILTERS,
+  },
 ];
 
 const BY_TYPE = new Map<ColumnType, ColumnTypeDefinition>(

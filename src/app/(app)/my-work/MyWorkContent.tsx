@@ -24,6 +24,7 @@ import { format, isToday, isPast, isTomorrow, isThisWeek, addDays } from "date-f
 import { FeatureTip } from "@/components/learn/FeatureTip";
 import { HelpBeacon } from "@/components/learn/HelpBeacon";
 import { useHelpOptional } from "@/providers/help-provider";
+import { isCompletedStatus } from "@/lib/columns";
 
 interface MyWorkItem {
   id: string;
@@ -56,6 +57,7 @@ interface Notification {
 interface StatusCell {
   item_id: string;
   value: any;
+  column?: { config?: unknown; type?: string };
 }
 
 interface MyWorkContentProps {
@@ -86,8 +88,14 @@ export function MyWorkContent({ initialData, userId }: MyWorkContentProps) {
   const statusMap = useMemo(() => {
     const map = new Map<string, string>();
     initialData.statusCells.forEach((cell) => {
-      if (cell.value && typeof cell.value === "string") {
-        map.set(cell.item_id, cell.value.toLowerCase());
+      const column = Array.isArray(cell.column) ? cell.column[0] : cell.column;
+      const config = column?.config;
+      if (isCompletedStatus(cell.value, config)) {
+        map.set(cell.item_id, "done");
+        return;
+      }
+      if (cell.value) {
+        map.set(cell.item_id, "open");
       }
     });
     return map;

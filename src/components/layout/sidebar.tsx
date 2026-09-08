@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   Zap,
   FileStack,
+  Upload,
   Eye,
   User,
   MessageSquare,
@@ -137,6 +138,12 @@ export function Sidebar() {
       href: ws("templates"),
       label: "Templates",
       icon: FileStack,
+      requiresWorkspace: true,
+    },
+    {
+      href: ws("import"),
+      label: "Import",
+      icon: Upload,
       requiresWorkspace: true,
     },
   ];

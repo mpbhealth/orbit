@@ -28,6 +28,7 @@ import { useSupabaseClient, useUser } from "@/providers/supabase-provider";
 import { formatRelativeTime } from "@/lib/utils/dates";
 import { cn } from "@/lib/utils/cn";
 import type { TimeEntryWithUser } from "@/types/app.types";
+import { updateEstimatedTime } from "@/lib/actions/items";
 
 interface TimeTrackerProps {
   itemId: string;
@@ -101,6 +102,10 @@ export function TimeTracker({
   const [manualDuration, setManualDuration] = useState("");
   const [manualDescription, setManualDescription] = useState("");
   const [isAddingEntry, setIsAddingEntry] = useState(false);
+  const [estimateDraft, setEstimateDraft] = useState(
+    estimatedMinutes ? formatDuration(estimatedMinutes) : ""
+  );
+  const [savingEstimate, setSavingEstimate] = useState(false);
 
   // Calculate total logged time
   const totalMinutes = entries.reduce(
@@ -323,13 +328,38 @@ export function TimeTracker({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Clock className="h-4 w-4 text-muted-foreground" />
-          <span className="text-sm font-medium">
+          <span className="text-sm font-medium" data-testid="time-logged">
             {formatDuration(totalWithRunning)} logged
           </span>
-          {estimatedMinutes && (
-            <span className="text-sm text-muted-foreground">
-              / {formatDuration(estimatedMinutes)} estimated
-            </span>
+          {canEdit ? (
+            <form
+              className="flex items-center gap-2"
+              onSubmit={async (event) => {
+                event.preventDefault();
+                const minutes = parseDuration(estimateDraft);
+                setSavingEstimate(true);
+                await updateEstimatedTime(itemId, minutes);
+                setSavingEstimate(false);
+              }}
+            >
+              <span className="text-sm text-muted-foreground">/</span>
+              <Input
+                value={estimateDraft}
+                onChange={(event) => setEstimateDraft(event.target.value)}
+                placeholder="Estimate"
+                className="h-7 w-24 text-xs"
+                aria-label="Estimated time"
+              />
+              <Button type="submit" size="sm" variant="ghost" className="h-7 px-2" disabled={savingEstimate}>
+                Save
+              </Button>
+            </form>
+          ) : (
+            estimatedMinutes != null && (
+              <span className="text-sm text-muted-foreground">
+                / {formatDuration(estimatedMinutes)} estimated
+              </span>
+            )
           )}
         </div>
       </div>

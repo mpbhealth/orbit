@@ -1,13 +1,17 @@
 import {
   AlignLeft,
   Calendar,
+  CalendarDays,
   CalendarRange,
   CheckSquare,
+  Clock,
+  FunctionSquare,
   Hash,
   Link,
   ListFilter,
   ListTodo,
   Mail,
+  MapPin,
   Paperclip,
   Phone,
   Star,
@@ -34,6 +38,10 @@ const ICONS: Record<ColumnIconName, LucideIcon> = {
   file: Paperclip,
   rating: Star,
   timeline: CalendarRange,
+  hour: Clock,
+  week: CalendarDays,
+  location: MapPin,
+  formula: FunctionSquare,
 };
 
 export function getColumnTypeIcon(name: ColumnIconName | string): LucideIcon {

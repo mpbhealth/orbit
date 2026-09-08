@@ -160,6 +160,8 @@ export interface Database {
           visibility: "workspace" | "private" | "shareable";
           color: string | null;
           icon: string | null;
+          external_source: string | null;
+          external_id: string | null;
         };
         Insert: {
           id?: string;
@@ -173,6 +175,8 @@ export interface Database {
           visibility?: "workspace" | "private" | "shareable";
           color?: string | null;
           icon?: string | null;
+          external_source?: string | null;
+          external_id?: string | null;
         };
         Update: {
           id?: string;
@@ -186,6 +190,41 @@ export interface Database {
           visibility?: "workspace" | "private" | "shareable";
           color?: string | null;
           icon?: string | null;
+          external_source?: string | null;
+          external_id?: string | null;
+        };
+        Relationships: [];
+      };
+      import_jobs: {
+        Row: {
+          id: string;
+          workspace_id: string;
+          source: string;
+          status: "preview" | "committing" | "done" | "failed";
+          stats: Json;
+          created_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          workspace_id: string;
+          source?: string;
+          status?: "preview" | "committing" | "done" | "failed";
+          stats?: Json;
+          created_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          workspace_id?: string;
+          source?: string;
+          status?: "preview" | "committing" | "done" | "failed";
+          stats?: Json;
+          created_by?: string;
+          created_at?: string;
+          updated_at?: string;
         };
         Relationships: [];
       };
@@ -282,7 +321,7 @@ export interface Database {
           board_id: string;
           key: string;
           name: string;
-          type: "text" | "number" | "status" | "date" | "person" | "checkbox" | "tags" | "link" | "long_text" | "dropdown" | "email" | "phone" | "file" | "rating" | "timeline";
+          type: "text" | "number" | "status" | "date" | "person" | "checkbox" | "tags" | "link" | "long_text" | "dropdown" | "email" | "phone" | "file" | "rating" | "timeline" | "hour" | "week" | "location" | "formula";
           config: Json;
           position: number;
           created_at: string;
@@ -292,7 +331,7 @@ export interface Database {
           board_id: string;
           key: string;
           name: string;
-          type: "text" | "number" | "status" | "date" | "person" | "checkbox" | "tags" | "link" | "long_text" | "dropdown" | "email" | "phone" | "file" | "rating" | "timeline";
+          type: "text" | "number" | "status" | "date" | "person" | "checkbox" | "tags" | "link" | "long_text" | "dropdown" | "email" | "phone" | "file" | "rating" | "timeline" | "hour" | "week" | "location" | "formula";
           config?: Json;
           position: number;
           created_at?: string;
@@ -302,7 +341,7 @@ export interface Database {
           board_id?: string;
           key?: string;
           name?: string;
-          type?: "text" | "number" | "status" | "date" | "person" | "checkbox" | "tags" | "link" | "long_text" | "dropdown" | "email" | "phone" | "file" | "rating" | "timeline";
+          type?: "text" | "number" | "status" | "date" | "person" | "checkbox" | "tags" | "link" | "long_text" | "dropdown" | "email" | "phone" | "file" | "rating" | "timeline" | "hour" | "week" | "location" | "formula";
           config?: Json;
           position?: number;
           created_at?: string;
@@ -326,6 +365,8 @@ export interface Database {
           updated_at: string;
           deleted_at: string | null;
           version: number;
+          external_source: string | null;
+          external_id: string | null;
         };
         Insert: {
           id?: string;
@@ -343,6 +384,8 @@ export interface Database {
           updated_at?: string;
           deleted_at?: string | null;
           version?: number;
+          external_source?: string | null;
+          external_id?: string | null;
         };
         Update: {
           id?: string;
@@ -360,6 +403,8 @@ export interface Database {
           updated_at?: string;
           deleted_at?: string | null;
           version?: number;
+          external_source?: string | null;
+          external_id?: string | null;
         };
         Relationships: [];
       };
@@ -398,6 +443,8 @@ export interface Database {
           body: string;
           created_at: string;
           deleted_at: string | null;
+          external_source: string | null;
+          external_id: string | null;
         };
         Insert: {
           id?: string;
@@ -406,6 +453,8 @@ export interface Database {
           body: string;
           created_at?: string;
           deleted_at?: string | null;
+          external_source?: string | null;
+          external_id?: string | null;
         };
         Update: {
           id?: string;
@@ -414,6 +463,8 @@ export interface Database {
           body?: string;
           created_at?: string;
           deleted_at?: string | null;
+          external_source?: string | null;
+          external_id?: string | null;
         };
         Relationships: [];
       };
@@ -1881,7 +1932,7 @@ export interface Database {
       workspace_role: "owner" | "admin" | "member" | "viewer";
       board_role: "admin" | "member" | "viewer";
       membership_status: "active" | "pending" | "inactive";
-      column_type: "text" | "number" | "status" | "date" | "person" | "checkbox" | "tags" | "link" | "long_text" | "dropdown" | "email" | "phone" | "file" | "rating" | "timeline";
+      column_type: "text" | "number" | "status" | "date" | "person" | "checkbox" | "tags" | "link" | "long_text" | "dropdown" | "email" | "phone" | "file" | "rating" | "timeline" | "hour" | "week" | "location" | "formula";
       board_visibility: "workspace" | "private" | "shareable";
       notification_type: "mention" | "assignment" | "status_change" | "due_soon" | "comment";
       entity_type: "item" | "cell" | "comment" | "attachment" | "member" | "board" | "group";
@@ -2004,6 +2055,7 @@ export type Profile = Tables<"profiles">;
 export type Workspace = Tables<"workspaces">;
 export type WorkspaceMembership = Tables<"workspace_memberships">;
 export type Board = Tables<"boards">;
+export type ImportJob = Tables<"import_jobs">;
 export type BoardFolder = Tables<"board_folders">;
 export type BoardVisibility = Database["public"]["Enums"]["board_visibility"];
 export type BoardMembership = Tables<"board_memberships">;

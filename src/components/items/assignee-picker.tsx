@@ -27,8 +27,8 @@ export function AssigneePicker({
 
   return (
     <Select
-      value={value || ""}
-      onValueChange={(v) => onChange(v || null)}
+      value={value || "__unassigned__"}
+      onValueChange={(v) => onChange(v === "__unassigned__" ? null : v)}
       disabled={disabled}
     >
       <SelectTrigger className="h-9">
@@ -47,7 +47,7 @@ export function AssigneePicker({
         </SelectValue>
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value="">Unassigned</SelectItem>
+        <SelectItem value="__unassigned__">Unassigned</SelectItem>
         {members.map((member) => (
           <SelectItem key={member.id} value={member.id}>
             <div className="flex items-center gap-2">

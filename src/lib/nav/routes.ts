@@ -86,6 +86,7 @@ export const WORKSPACE_PAGES = [
   "automations",
   "calendar",
   "templates",
+  "import",
   "webhooks",
   "settings",
   "admin/broadcasts",

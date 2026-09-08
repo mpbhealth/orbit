@@ -8,6 +8,18 @@ import type { Json } from "@/types/database.types";
 import { parseColumnType, validateCellValue } from "@/lib/columns";
 import { requireBoardAccess, requireItemAccess, requireUser, requireWorkspaceMember } from "@/lib/auth/tenant";
 import { dispatchWorkspaceEvent } from "@/lib/events/dispatch";
+import { notifyAssignment } from "@/lib/actions/notifications";
+import {
+  cellValueForAssignee,
+  cellValueForDate,
+  cellValueForTimeline,
+  kernelPatchFromCell,
+  pickAssigneeColumn,
+  pickDueColumn,
+  pickStartColumn,
+  pickTimelineColumn,
+  type KernelColumn,
+} from "@/lib/items/kernel-sync";
 
 // ============================================================================
 // VALIDATION SCHEMAS
@@ -76,6 +88,11 @@ export async function createItem(formData: FormData): Promise<ActionResult<{ id:
   }
 
   revalidatePath("/", "layout");
+  if (access.workspaceId) {
+    await writeItemActivity(access.workspaceId, user.id, data.id, "created", [
+      { field: "name", old: null, new: name },
+    ]);
+  }
   void dispatchWorkspaceEvent({
     type: "item_created",
     workspaceId: access.workspaceId,
@@ -133,7 +150,19 @@ export async function updateItem(
     return { success: false, error: error.message };
   }
 
+  if (access.boardId) {
+    await syncKernelCells(access.supabase, access.boardId, itemId, user.id, data);
+  }
+  if (access.workspaceId) {
+    await writeItemActivity(access.workspaceId, user.id, itemId, "updated", [
+      { field: "item", old: null, new: data },
+    ]);
+  }
+
   revalidatePath("/", "layout");
+  if (data.assignee_id) {
+    void notifyAssignment(itemId, data.assignee_id, user.id);
+  }
   if (data.assignee_id !== undefined) {
     void dispatchWorkspaceEvent({
       type: "assignee_changed",
@@ -346,6 +375,23 @@ export async function updateCell(
     return { success: false, error: error.message };
   }
 
+  const { data: columns } = await supabase
+    .from("board_columns")
+    .select("id, type, key, name")
+    .eq("board_id", access.boardId);
+  const kernelColumns = (columns || []) as KernelColumn[];
+  const patch = kernelPatchForColumn(kernelColumns, columnId, validated.value);
+  if (Object.keys(patch).length > 0) {
+    await supabase.from("board_items").update(patch).eq("id", itemId);
+    if (patch.assignee_id) {
+      void notifyAssignment(itemId, patch.assignee_id, user.id);
+    }
+  }
+
+  await writeItemActivity(access.workspaceId, user.id, itemId, "updated", [
+    { field: "cell", old: null, new: { columnId, value: validated.value } },
+  ]);
+
   revalidatePath("/", "layout");
   void dispatchWorkspaceEvent({
     type: parsedType.value === "status" ? "status_changed" : "cell_updated",
@@ -404,7 +450,20 @@ export async function logActivity(
     throw new Error(access.error);
   }
 
-  await access.supabase.from("activity_log").insert({
+  await writeItemActivity(workspaceId, actorId, entityId, action, diff, entityType);
+}
+
+async function writeItemActivity(
+  workspaceId: string | undefined,
+  actorId: string,
+  entityId: string,
+  action: "created" | "updated" | "deleted",
+  diff: Array<{ field: string; old: unknown; new: unknown }>,
+  entityType: "item" | "cell" | "comment" | "attachment" | "member" | "board" | "group" = "item"
+): Promise<void> {
+  if (!workspaceId) return;
+  const admin = await createAdminClient();
+  await admin.from("activity_log").insert({
     workspace_id: workspaceId,
     actor_id: actorId,
     entity_type: entityType,
@@ -412,6 +471,112 @@ export async function logActivity(
     action,
     diff: diff as unknown as Json,
   });
+}
+
+function kernelPatchForColumn(
+  columns: KernelColumn[],
+  columnId: string,
+  value: Json
+) {
+  const column = columns.find((entry) => entry.id === columnId);
+  if (!column) return {};
+  const assignee = pickAssigneeColumn(columns);
+  const due = pickDueColumn(columns);
+  const start = pickStartColumn(columns);
+  const timeline = pickTimelineColumn(columns);
+
+  if (assignee?.id === columnId || due?.id === columnId || start?.id === columnId || timeline?.id === columnId) {
+    return kernelPatchFromCell(column, value);
+  }
+  return {};
+}
+
+async function syncKernelCells(
+  supabase: Awaited<ReturnType<typeof createAdminClient>>,
+  boardId: string,
+  itemId: string,
+  userId: string,
+  data: {
+    assignee_id?: string | null;
+    due_date?: string | null;
+    start_date?: string | null;
+  }
+) {
+  const { data: columns } = await supabase
+    .from("board_columns")
+    .select("id, type, key, name")
+    .eq("board_id", boardId);
+  const kernelColumns = (columns || []) as KernelColumn[];
+  const rows: Array<{ item_id: string; column_id: string; value: Json; updated_by: string }> = [];
+
+  if (data.assignee_id !== undefined) {
+    const column = pickAssigneeColumn(kernelColumns);
+    if (column) {
+      rows.push({
+        item_id: itemId,
+        column_id: column.id,
+        value: cellValueForAssignee(data.assignee_id) as Json,
+        updated_by: userId,
+      });
+    }
+  }
+
+  if (data.due_date !== undefined) {
+    const due = pickDueColumn(kernelColumns);
+    const timeline = pickTimelineColumn(kernelColumns);
+    if (due) {
+      rows.push({
+        item_id: itemId,
+        column_id: due.id,
+        value: cellValueForDate(data.due_date) as Json,
+        updated_by: userId,
+      });
+    } else if (timeline) {
+      const { data: existing } = await supabase
+        .from("item_cells")
+        .select("value")
+        .eq("item_id", itemId)
+        .eq("column_id", timeline.id)
+        .maybeSingle();
+      const current = (existing?.value || {}) as { start?: string; end?: string };
+      rows.push({
+        item_id: itemId,
+        column_id: timeline.id,
+        value: cellValueForTimeline(data.start_date ?? current.start ?? null, data.due_date) as Json,
+        updated_by: userId,
+      });
+    }
+  }
+
+  if (data.start_date !== undefined) {
+    const start = pickStartColumn(kernelColumns);
+    const timeline = pickTimelineColumn(kernelColumns);
+    if (start) {
+      rows.push({
+        item_id: itemId,
+        column_id: start.id,
+        value: cellValueForDate(data.start_date) as Json,
+        updated_by: userId,
+      });
+    } else if (timeline) {
+      const { data: existing } = await supabase
+        .from("item_cells")
+        .select("value")
+        .eq("item_id", itemId)
+        .eq("column_id", timeline.id)
+        .maybeSingle();
+      const current = (existing?.value || {}) as { start?: string; end?: string };
+      rows.push({
+        item_id: itemId,
+        column_id: timeline.id,
+        value: cellValueForTimeline(data.start_date, data.due_date ?? current.end ?? null) as Json,
+        updated_by: userId,
+      });
+    }
+  }
+
+  if (rows.length === 0) return;
+  await supabase.from("item_cells").upsert(rows, { onConflict: "item_id,column_id" });
 }
 
 // ============================================================================

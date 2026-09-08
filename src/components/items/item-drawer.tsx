@@ -17,6 +17,7 @@ import { AssigneePicker } from "./assignee-picker";
 import { SubitemList } from "./subitem-list";
 import { DependencyPicker } from "./dependency-picker";
 import { TimeTracker } from "./time-tracker";
+import { InlineCell } from "@/components/table-view/inline-cell";
 import { ChecklistOnVisit } from "@/components/learn/ChecklistOnVisit";
 import { updateItem } from "@/lib/actions/items";
 import { formatDate, isOverdue, isDueSoon } from "@/lib/utils/dates";
@@ -59,54 +60,88 @@ export function ItemDrawer({
     const fetchData = async () => {
       setIsLoading(true);
 
+      const fallbackProfile = (userId: string): Profile =>
+        members.find((member) => member.id === userId) || {
+          id: userId,
+          full_name: "Imported",
+          avatar_url: null,
+          is_super_admin: false,
+          created_at: item.created_at,
+        };
+
       const [commentsRes, attachmentsRes, activityRes] = await Promise.all([
         supabase
           .from("item_comments")
-          .select(`
-            *,
-            author:profiles!item_comments_user_id_fkey (
-              id,
-              full_name,
-              avatar_url
-            )
-          `)
+          .select("*")
           .eq("item_id", item.id)
+          .is("deleted_at", null)
           .order("created_at", { ascending: true }),
         supabase
           .from("item_attachments")
           .select("*")
           .eq("item_id", item.id)
+          .is("deleted_at", null)
           .order("created_at", { ascending: false }),
         supabase
           .from("activity_log")
-          .select(`
-            *,
-            actor:profiles!activity_log_actor_id_fkey (
-              id,
-              full_name,
-              avatar_url
-            )
-          `)
+          .select("*")
           .eq("entity_id", item.id)
           .order("created_at", { ascending: false })
           .limit(50),
       ]);
 
       if (commentsRes.data) {
-        setComments(commentsRes.data as unknown as CommentWithAuthor[]);
+        setComments(
+          commentsRes.data.map((comment) => ({
+            ...comment,
+            author: fallbackProfile(comment.user_id),
+          }))
+        );
       }
-      if (attachmentsRes.data) {
-        setAttachments(attachmentsRes.data.map(a => ({ ...a, url: '' })));
-      }
+
+      const cellFiles = columns
+        .filter((column) => column.type === "file")
+        .flatMap((column) => {
+          const value = item.cells[column.id]?.value as
+            | { files?: Array<{ name: string; url: string }> }
+            | undefined;
+          return value?.files ?? [];
+        });
+
+      const fromStorage = (attachmentsRes.data || []).map((attachment) => ({
+        ...attachment,
+        url: "",
+      }));
+      const fromCells = cellFiles
+        .filter((file) => !fromStorage.some((attachment) => attachment.file_name === file.name))
+        .map((file, index) => ({
+          id: `cell-file-${index}`,
+          item_id: item.id,
+          storage_path: "",
+          file_name: file.name,
+          mime_type: "text/plain",
+          size: 0,
+          created_by: item.created_by,
+          created_at: item.created_at,
+          deleted_at: null,
+          url: file.url,
+        }));
+      setAttachments([...fromStorage, ...fromCells]);
+
       if (activityRes.data) {
-        setActivity(activityRes.data as unknown as ActivityLogWithActor[]);
+        setActivity(
+          activityRes.data.map((entry) => ({
+            ...entry,
+            actor: fallbackProfile(entry.actor_id),
+          }))
+        );
       }
 
       setIsLoading(false);
     };
 
     fetchData();
-  }, [item.id, supabase]);
+  }, [item.id, item.cells, item.created_at, item.created_by, columns, members, supabase]);
 
   const handleNameSave = async () => {
     if (name.trim() !== item.name && canEdit) {
@@ -298,6 +333,27 @@ export function ItemDrawer({
                     canEdit={canEdit}
                   />
                 </div>
+
+                {columns.length > 0 && (
+                  <>
+                    <Separator />
+                    <div className="space-y-3">
+                      <h3 className="text-sm font-medium">Columns</h3>
+                      {columns.map((column) => (
+                        <div key={column.id} className="space-y-1">
+                          <label className="text-xs text-muted-foreground">{column.name}</label>
+                          <InlineCell
+                            item={item}
+                            column={column}
+                            members={members}
+                            canEdit={canEdit}
+                            variant="drawer"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
               </div>
             </ScrollArea>
           </TabsContent>

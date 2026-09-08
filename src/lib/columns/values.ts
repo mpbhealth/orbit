@@ -23,6 +23,9 @@ export function comparableCellValue(type: ColumnType, value: unknown): unknown {
     case "email":
     case "phone":
     case "date":
+    case "hour":
+    case "week":
+    case "formula":
       return record.value == null ? null : String(record.value);
     case "number":
     case "rating": {
@@ -53,6 +56,8 @@ export function comparableCellValue(type: ColumnType, value: unknown): unknown {
     }
     case "timeline":
       return record.start ? String(record.start) : record.end ? String(record.end) : null;
+    case "location":
+      return record.text ? String(record.text) : record.value ? String(record.value) : null;
     default:
       return null;
   }

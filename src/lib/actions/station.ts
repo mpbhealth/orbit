@@ -8,6 +8,7 @@ import { getWorkspaceMembers } from "@/lib/db/items";
 import { getSignals } from "@/lib/actions/orbit-connect";
 import { workloadFromItems } from "@/lib/views/apply";
 import { APP, boardPath } from "@/lib/nav";
+import { isCompletedStatus, statusTextFromCell } from "@/lib/columns";
 import type { ItemWithCells } from "@/types/app.types";
 import type { Json } from "@/types/database.types";
 import { 
@@ -728,10 +729,12 @@ export async function generateMissionBriefing(
         name,
         workspace_id
       ),
-      item_cells!inner (
+      item_cells (
         value,
-        board_columns!inner (
-          key
+        board_columns (
+          key,
+          type,
+          config
         )
       )
     `)
@@ -755,13 +758,23 @@ export async function generateMissionBriefing(
 
   // Process tasks
   const taskItems = (tasks || []).map((t: any) => {
-    const statusCell = t.item_cells?.find((c: any) => c.board_columns?.key === "status");
+    const statusCell = t.item_cells?.find((c: any) => {
+      const column = Array.isArray(c.board_columns) ? c.board_columns[0] : c.board_columns;
+      return column?.key === "status" || column?.type === "status";
+    });
+    const column = statusCell
+      ? Array.isArray(statusCell.board_columns)
+        ? statusCell.board_columns[0]
+        : statusCell.board_columns
+      : null;
     return {
       id: t.id,
       name: t.name,
       board_name: t.boards?.name || t.boards?.[0]?.name || "Unknown Board",
       due_date: t.due_date,
-      status: (statusCell?.value as string) || "todo",
+      status: isCompletedStatus(statusCell?.value, column?.config)
+        ? "done"
+        : statusTextFromCell(statusCell?.value, column?.config) || "todo",
     };
   });
 
@@ -1033,7 +1046,7 @@ type StationItemRow = {
   boards: { id: string; name: string; workspace_id: string } | { id: string; name: string; workspace_id: string }[] | null;
   item_cells?: Array<{
     value: Json;
-    board_columns: { key: string; type: string } | { key: string; type: string }[] | null;
+    board_columns: { key: string; type: string; config?: Json } | { key: string; type: string; config?: Json }[] | null;
   }>;
 };
 
@@ -1059,19 +1072,18 @@ function asWorkloadItem(row: StationItemRow): ItemWithCells {
     updated_at: row.updated_at,
     deleted_at: row.deleted_at,
     version: row.version,
+    external_source: null,
+    external_id: null,
     cells: {},
   };
 }
 
-function isPendingStatus(value: unknown): boolean {
-  if (!value || typeof value !== "object") return false;
-  const record = value as Record<string, unknown>;
-  const haystack = `${record.optionId ?? ""} ${record.id ?? ""} ${record.label ?? ""} ${record.value ?? ""}`.toLowerCase();
-  if (["done", "complete", "completed", "closed"].some((token) => haystack.includes(token))) {
-    return false;
-  }
+function isPendingStatus(value: unknown, config?: unknown): boolean {
+  if (isCompletedStatus(value, config)) return false;
+  const text = statusTextFromCell(value, config);
+  if (!text) return false;
   return ["pending", "todo", "to do", "to_do", "in_progress", "in progress", "waiting"].some(
-    (token) => haystack.includes(token)
+    (token) => text.includes(token)
   );
 }
 
@@ -1079,7 +1091,7 @@ function itemHasPendingStatus(row: StationItemRow): boolean {
   return (row.item_cells ?? []).some((cell) => {
     const column = firstRelation(cell.board_columns);
     if (column?.type !== "status" && column?.key !== "status") return false;
-    return isPendingStatus(cell.value);
+    return isPendingStatus(cell.value, column?.config);
   });
 }
 

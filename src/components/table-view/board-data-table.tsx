@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { TableRow } from "./table-row";
+import { GroupHeader } from "./group-header";
 import { ColumnHeader } from "./column-header";
 import { AddColumnDialog } from "./add-column-dialog";
 import { BulkActionToolbar } from "./bulk-action-toolbar";
@@ -224,28 +225,31 @@ export function BoardDataTable({
     switch (row.type) {
       case 'group-header':
         return (
-          <button
+          <div
             key={`group-${row.groupId}`}
-            onClick={() => toggleGroup(row.groupId)}
             className="flex items-center w-full px-3 py-2 bg-muted/30 hover:bg-muted/50 transition-colors border-b"
             style={style}
           >
-            <div className="w-9">
+            <button
+              type="button"
+              onClick={() => toggleGroup(row.groupId)}
+              className="w-9 shrink-0"
+              aria-label={collapsedGroups.has(row.groupId) ? "Expand group" : "Collapse group"}
+            >
               {collapsedGroups.has(row.groupId) ? (
                 <ChevronRight className="h-4 w-4" />
               ) : (
                 <ChevronDown className="h-4 w-4" />
               )}
-            </div>
-            <div
-              className="h-3 w-3 rounded-full mr-3"
-              style={{ backgroundColor: row.group.color || "#6b7280" }}
+            </button>
+            <GroupHeader
+              group={row.group}
+              itemCount={row.itemCount}
+              canEdit={canEdit}
+              boardId={board.id}
+              nextPosition={board.groups.length}
             />
-            <span className="font-medium text-sm">{row.group.name}</span>
-            <span className="ml-2 text-xs text-muted-foreground">
-              ({row.itemCount} items)
-            </span>
-          </button>
+          </div>
         );
 
       case 'item':

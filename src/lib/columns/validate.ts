@@ -50,6 +50,9 @@ export function isClearCellValue(type: ColumnType, value: unknown): boolean {
     case "email":
     case "phone":
     case "date":
+    case "hour":
+    case "week":
+    case "formula":
       return record.value == null || record.value === "";
     case "number":
     case "rating":
@@ -69,6 +72,8 @@ export function isClearCellValue(type: ColumnType, value: unknown): boolean {
       return !Array.isArray(record.files) || record.files.length === 0;
     case "timeline":
       return !record.start && !record.end;
+    case "location":
+      return !record.text && record.lat == null && record.lng == null;
     default:
       return false;
   }
@@ -235,12 +240,51 @@ export function validateCellValue(
         }
         const url = String(row.url ?? "").trim();
         const name = String(row.name ?? "").trim() || url;
-        if (!isHttpUrl(url)) {
+        if (!name) {
+          return { ok: false, error: "Each file needs a name" };
+        }
+        if (url && !isHttpUrl(url)) {
           return { ok: false, error: "Each file needs a valid http(s) URL" };
         }
         parsed.push({ name, url });
       }
       return { ok: true, value: { files: parsed } };
+    }
+    case "hour": {
+      const hour = String(record.value ?? "").trim();
+      if (!/^\d{1,2}:\d{2}$/.test(hour)) {
+        return { ok: false, error: "Enter a time as HH:MM" };
+      }
+      const [h, m] = hour.split(":").map(Number);
+      if (h > 23 || m > 59) {
+        return { ok: false, error: "Enter a valid time" };
+      }
+      return { ok: true, value: { value: `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}` } };
+    }
+    case "week": {
+      const week = String(record.value ?? "").trim();
+      if (!/^\d{4}-W\d{2}$/.test(week)) {
+        return { ok: false, error: "Enter a week as YYYY-Www" };
+      }
+      return { ok: true, value: { value: week } };
+    }
+    case "location": {
+      const text = String(record.text ?? record.value ?? "").trim();
+      if (!text) {
+        return { ok: false, error: "Enter a location" };
+      }
+      const lat = record.lat == null || record.lat === "" ? undefined : Number(record.lat);
+      const lng = record.lng == null || record.lng === "" ? undefined : Number(record.lng);
+      if (lat != null && !Number.isFinite(lat)) {
+        return { ok: false, error: "Latitude must be a number" };
+      }
+      if (lng != null && !Number.isFinite(lng)) {
+        return { ok: false, error: "Longitude must be a number" };
+      }
+      return { ok: true, value: { text, lat, lng } };
+    }
+    case "formula": {
+      return { ok: true, value: { value: String(record.value ?? "") } };
     }
     default:
       return { ok: false, error: "Unsupported column type" };

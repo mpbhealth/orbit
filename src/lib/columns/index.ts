@@ -26,3 +26,4 @@ export {
   type ValidationResult,
 } from "./validate";
 export { comparableCellValue } from "./values";
+export { isCompletedStatus, isPendingStatusText, statusTextFromCell } from "./status";
