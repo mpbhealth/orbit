@@ -10,8 +10,6 @@ import { createAdminClient, createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/actions/workspaces";
 import { buildStoragePath, FILE_OWNER_TYPES, type FileOwnerType } from "./path";
 
-export { buildStoragePath, FILE_OWNER_TYPES, type FileOwnerType } from "./path";
-
 const MAX_BYTES = 50 * 1024 * 1024;
 
 export type IngestedFile = {
