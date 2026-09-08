@@ -142,7 +142,7 @@ export function SignalsWidget({ workspaceId, className }: SignalsWidgetProps) {
           </div>
           <div>
             <h3 className="text-sm font-semibold text-foreground">Live Signals</h3>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-muted-foreground" suppressHydrationWarning>
               Updated {lastRefresh.toLocaleTimeString()}
             </p>
           </div>

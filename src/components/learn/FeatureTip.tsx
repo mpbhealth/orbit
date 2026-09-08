@@ -21,16 +21,18 @@ export function FeatureTip({
   const help = useHelpOptional();
   const tip = getTip(tipId);
   const [mounted, setMounted] = useState(false);
+  const registerTip = help?.registerTip;
+  const unregisterTip = help?.unregisterTip;
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
   useEffect(() => {
-    if (!help || !tip) return;
-    help.registerTip(tipId);
-    return () => help.unregisterTip(tipId);
-  }, [help, tip, tipId]);
+    if (!registerTip || !tip) return;
+    registerTip(tipId);
+    return () => unregisterTip?.(tipId);
+  }, [registerTip, unregisterTip, tip, tipId]);
 
   const visible = Boolean(
     mounted && help && tip && help.isTipActive(tipId)

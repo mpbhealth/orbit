@@ -69,30 +69,45 @@ export function HelpProvider({
     }));
   }, []);
 
+  const updateChecklist = useCallback(async (itemId: string, done: boolean) => {
+    apply(await updateChecklistAction(itemId, done));
+  }, [apply]);
+
+  const completeLesson = useCallback(
+    async (lessonId: string, version = 1) => {
+      apply(await completeLessonAction(lessonId, version, currentWorkspace?.id));
+    },
+    [apply, currentWorkspace?.id]
+  );
+
+  const completeTour = useCallback(
+    async (tourId: string, options?: { skipped?: boolean }) => {
+      apply(
+        await completeTourAction(tourId, {
+          skipped: options?.skipped,
+          workspaceId: currentWorkspace?.id,
+        })
+      );
+      setStartTourId(null);
+    },
+    [apply, currentWorkspace?.id]
+  );
+
+  const startTour = useCallback((tourId: string) => setStartTourId(tourId), []);
+  const clearStartTour = useCallback(() => setStartTourId(null), []);
+
   const value = useMemo<HelpContextValue>(
     () => ({
       state,
       startTourId,
-      startTour: (tourId) => setStartTourId(tourId),
-      clearStartTour: () => setStartTourId(null),
-      completeLesson: async (lessonId, version = 1) => {
-        apply(await completeLessonAction(lessonId, version, currentWorkspace?.id));
-      },
-      completeTour: async (tourId, options) => {
-        apply(
-          await completeTourAction(tourId, {
-            skipped: options?.skipped,
-            workspaceId: currentWorkspace?.id,
-          })
-        );
-        setStartTourId(null);
-      },
+      startTour,
+      clearStartTour,
+      completeLesson,
+      completeTour,
       dismissTip,
       registerTip,
       unregisterTip,
-      updateChecklist: async (itemId, done) => {
-        apply(await updateChecklistAction(itemId, done));
-      },
+      updateChecklist,
       isLessonComplete: (lessonId) => state.completed_lessons.includes(lessonId),
       isLessonUpdated: (lessonId, version) => {
         const stored = state.completed_lesson_versions[lessonId];
@@ -102,7 +117,19 @@ export function HelpProvider({
       isTipDismissed: (tipId) => state.dismissed_tips.includes(tipId),
       isTipActive: (tipId) => firstMountedTip(mountedTips, state.dismissed_tips) === tipId,
     }),
-    [apply, currentWorkspace?.id, dismissTip, mountedTips, registerTip, startTourId, state, unregisterTip]
+    [
+      clearStartTour,
+      completeLesson,
+      completeTour,
+      dismissTip,
+      mountedTips,
+      registerTip,
+      startTour,
+      startTourId,
+      state,
+      unregisterTip,
+      updateChecklist,
+    ]
   );
 
   return <HelpContext.Provider value={value}>{children}</HelpContext.Provider>;

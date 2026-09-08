@@ -74,15 +74,16 @@ type FilterTab = "all" | "today" | "overdue" | "upcoming" | "completed" | "menti
 export function MyWorkContent({ initialData, userId }: MyWorkContentProps) {
   const router = useRouter();
   const help = useHelpOptional();
+  const updateChecklist = help?.updateChecklist;
+  const myWorkDone = Boolean(help?.state.checklist.mywork);
   const [activeTab, setActiveTab] = useState<FilterTab>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState<"due_date" | "updated_at" | "name">("due_date");
 
   useEffect(() => {
-    if (help && !help.state.checklist.mywork) {
-      void help.updateChecklist("mywork", true);
-    }
-  }, [help]);
+    if (!updateChecklist || myWorkDone) return;
+    void updateChecklist("mywork", true);
+  }, [myWorkDone, updateChecklist]);
 
   // Create a map of item statuses
   const statusMap = useMemo(() => {

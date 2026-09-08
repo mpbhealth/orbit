@@ -235,7 +235,7 @@ export function BroadcastBanner({
             {/* Meta & Actions */}
             <div className="flex items-center justify-between mt-3">
               <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                <span>
+                <span suppressHydrationWarning>
                   {formatDistanceToNow(new Date(currentBroadcast.created_at), { addSuffix: true })}
                 </span>
                 {currentBroadcast.acknowledgement_deadline && (
@@ -244,7 +244,10 @@ export function BroadcastBanner({
                 {currentBroadcast.expires_at && !currentBroadcast.acknowledgement_deadline && (
                   <span className="flex items-center gap-1 text-muted-foreground">
                     <Clock className="w-3 h-3" />
-                    Expires {formatDistanceToNow(new Date(currentBroadcast.expires_at), { addSuffix: true })}
+                    Expires{" "}
+                    <span suppressHydrationWarning>
+                      {formatDistanceToNow(new Date(currentBroadcast.expires_at), { addSuffix: true })}
+                    </span>
                   </span>
                 )}
                 {activeBroadcasts.length > 1 && (

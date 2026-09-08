@@ -19,14 +19,22 @@ export function MissionBriefingWidget({ workspaceId }: MissionBriefingWidgetProp
     completedToday: 0,
     mentions: 0,
   });
-  const [greeting, setGreeting] = useState("");
+  const [greeting, setGreeting] = useState("Welcome");
+  const [todayLabel, setTodayLabel] = useState("Today");
+  const [isNight, setIsNight] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const hour = new Date().getHours();
-    if (hour < 12) setGreeting("Good morning");
-    else if (hour < 17) setGreeting("Good afternoon");
-    else setGreeting("Good evening");
+    setGreeting(hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening");
+    setIsNight(hour >= 18 || hour < 6);
+    setTodayLabel(
+      new Date().toLocaleDateString("en-US", {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+      })
+    );
   }, []);
 
   useEffect(() => {
@@ -78,7 +86,7 @@ export function MissionBriefingWidget({ workspaceId }: MissionBriefingWidgetProp
     loadStats();
   }, [supabase, workspaceId]);
 
-  const TimeIcon = new Date().getHours() >= 18 || new Date().getHours() < 6 ? Moon : Sun;
+  const TimeIcon = isNight ? Moon : Sun;
 
   return (
     <div className="h-full flex flex-col">
@@ -89,12 +97,8 @@ export function MissionBriefingWidget({ workspaceId }: MissionBriefingWidgetProp
         </div>
         <div>
           <h3 className="text-lg font-semibold text-foreground">{greeting}</h3>
-          <p className="text-sm text-muted-foreground">
-            {new Date().toLocaleDateString("en-US", {
-              weekday: "long",
-              month: "long",
-              day: "numeric",
-            })}
+          <p className="text-sm text-muted-foreground" suppressHydrationWarning>
+            {todayLabel}
           </p>
         </div>
       </div>

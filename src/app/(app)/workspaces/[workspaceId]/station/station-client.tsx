@@ -53,17 +53,16 @@ export function StationClient({
   }, [searchParams]);
 
   const welcomeStarted = useRef(false);
+  const startTour = help.startTour;
+  const onboardingDone = Boolean(help.state.onboarding_completed_at);
+  const welcomeTourDone = help.isTourComplete("welcome.station-dock");
   useEffect(() => {
     if (welcomeStarted.current) return;
-    if (
-      help.state.onboarding_completed_at &&
-      !help.isTourComplete("welcome.station-dock") &&
-      !searchParams.get("tour")
-    ) {
+    if (onboardingDone && !welcomeTourDone && !searchParams.get("tour")) {
       welcomeStarted.current = true;
-      help.startTour("welcome.station-dock");
+      startTour("welcome.station-dock");
     }
-  }, [help, searchParams]);
+  }, [onboardingDone, searchParams, startTour, welcomeTourDone]);
 
   const handleRefreshBriefing = useCallback(async () => {
     const newBriefing = await generateMissionBriefing(workspaceId, station.id);

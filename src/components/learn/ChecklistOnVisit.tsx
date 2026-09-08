@@ -5,12 +5,13 @@ import { useHelpOptional } from "@/providers/help-provider";
 
 export function ChecklistOnVisit({ itemId }: { itemId: string }) {
   const help = useHelpOptional();
+  const updateChecklist = help?.updateChecklist;
+  const alreadyDone = Boolean(help?.state.checklist[itemId]);
 
   useEffect(() => {
-    if (help && !help.state.checklist[itemId]) {
-      void help.updateChecklist(itemId, true);
-    }
-  }, [help, itemId]);
+    if (!updateChecklist || alreadyDone) return;
+    void updateChecklist(itemId, true);
+  }, [alreadyDone, itemId, updateChecklist]);
 
   return null;
 }

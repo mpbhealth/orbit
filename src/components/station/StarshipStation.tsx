@@ -66,10 +66,24 @@ export function StarshipStation({
   
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [showWelcome, setShowWelcome] = useState(true);
+  const [greeting, setGreeting] = useState("Welcome");
+  const [todayLabel, setTodayLabel] = useState("Today");
 
   useEffect(() => {
     const timer = setTimeout(() => setShowWelcome(false), 3000);
     return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    const hour = new Date().getHours();
+    setGreeting(hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening");
+    setTodayLabel(
+      new Date().toLocaleDateString("en-US", {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+      })
+    );
   }, []);
 
   const toggleZone = (zone: StationZone) => {
@@ -80,13 +94,6 @@ export function StarshipStation({
     setIsRefreshing(true);
     await onRefreshBriefing?.();
     setTimeout(() => setIsRefreshing(false), 1000);
-  };
-
-  const getGreeting = () => {
-    const hour = new Date().getHours();
-    if (hour < 12) return "Good morning";
-    if (hour < 17) return "Good afternoon";
-    return "Good evening";
   };
 
   return (
@@ -117,7 +124,7 @@ export function StarshipStation({
                   <Rocket className="w-8 h-8 text-primary" />
                 </motion.div>
                 <h1 className="text-3xl font-bold text-foreground mb-2">
-                  {getGreeting()}, Commander
+                  {greeting}, Commander
                 </h1>
                 <p className="text-muted-foreground">
                   Your Starship Command Station is ready
@@ -147,12 +154,8 @@ export function StarshipStation({
                     : `${station.role_template.charAt(0).toUpperCase() + station.role_template.slice(1)} Station`
                   }
                 </h2>
-                <p className="text-sm text-muted-foreground">
-                  {new Date().toLocaleDateString("en-US", { 
-                    weekday: "long", 
-                    month: "long", 
-                    day: "numeric" 
-                  })}
+                <p className="text-sm text-muted-foreground" suppressHydrationWarning>
+                  {todayLabel}
                 </p>
               </div>
             </div>
