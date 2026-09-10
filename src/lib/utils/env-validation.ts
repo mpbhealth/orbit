@@ -24,14 +24,16 @@ const ENV_VARS: EnvVarConfig[] = [
   {
     name: "NEXT_PUBLIC_SUPABASE_ANON_KEY",
     required: true,
-    description: "Supabase anonymous/public key (JWT token)",
-    validate: (v) => v.startsWith("eyJ") && v.length > 50,
+    description: "Supabase anon or publishable key",
+    validate: (v) =>
+      (v.startsWith("eyJ") && v.length > 50) || v.startsWith("sb_publishable_"),
   },
   {
     name: "SUPABASE_SERVICE_ROLE_KEY",
     required: false,
-    description: "Supabase service role key (for server-side admin operations)",
-    validate: (v) => v.startsWith("eyJ") && v.length > 50,
+    description: "Supabase service role or secret key (server-only)",
+    validate: (v) =>
+      (v.startsWith("eyJ") && v.length > 50) || v.startsWith("sb_secret_"),
   },
   {
     name: "NEXT_PUBLIC_APP_URL",
