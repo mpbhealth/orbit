@@ -217,7 +217,6 @@ export type WorkspaceInvitationRow = {
   email: string;
   role: WorkspaceMembership["role"];
   status: "pending" | "accepted" | "revoked" | "expired";
-  token: string;
   accounts_invite_id: string | null;
   invited_by: string | null;
   expires_at: string;
@@ -273,7 +272,7 @@ export async function getWorkspaceInvitations(
   const { data, error } = await supabase
     .from("workspace_invitations")
     .select(
-      "id, workspace_id, email, role, status, token, accounts_invite_id, invited_by, expires_at, created_at"
+      "id, workspace_id, email, role, status, accounts_invite_id, invited_by, expires_at, created_at"
     )
     .eq("workspace_id", workspaceId)
     .eq("status", "pending")

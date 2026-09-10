@@ -3,21 +3,24 @@ import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { activatePendingInvitesForEmail } from "@/lib/accounts/activate";
 import { redeemAccountsSsoTicket } from "@/lib/accounts/orgs";
 import { findAuthUserByEmail } from "@/lib/auth/find-user";
+import { safeInternalPath } from "@/lib/auth/safe-path";
+
+function isSsoTicket(ticket: string): boolean {
+  return ticket.length >= 8 && ticket.length <= 2048 && !/\s/.test(ticket);
+}
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const ticket = searchParams.get("ticket");
-  const next = searchParams.get("next") || "/home";
+  const next = safeInternalPath(searchParams.get("next"));
 
-  if (!ticket) {
+  if (!ticket || !isSsoTicket(ticket)) {
     return NextResponse.redirect(`${origin}/login?error=missing_sso_ticket`);
   }
 
   const redeemed = await redeemAccountsSsoTicket(ticket);
   if ("error" in redeemed) {
-    return NextResponse.redirect(
-      `${origin}/login?error=${encodeURIComponent(redeemed.error)}`
-    );
+    return NextResponse.redirect(`${origin}/login?error=sso_failed`);
   }
 
   const found = await findAuthUserByEmail(redeemed.email);
@@ -63,12 +66,9 @@ export async function GET(request: Request) {
     accountsOrgId: redeemed.org_id,
   });
 
-  const dest =
-    activated.workspaceIds[0]
-      ? `/workspaces/${activated.workspaceIds[0]}`
-      : next.startsWith("/")
-        ? next
-        : "/home";
+  const dest = activated.workspaceIds[0]
+    ? `/workspaces/${activated.workspaceIds[0]}`
+    : next;
 
   return NextResponse.redirect(`${origin}${dest}`);
 }

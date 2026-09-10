@@ -1,4 +1,5 @@
-import { createAccountsAdmin, tryCreateAccountsAdmin } from "./client";
+import { tryCreateAccountsAdmin } from "./client";
+import { publicAccountsError } from "./errors";
 
 export type SyncedAccountsOrg = {
   accounts_org_id: string;
@@ -14,7 +15,7 @@ export async function listSyncedAccountsOrgs(): Promise<SyncedAccountsOrg[]> {
 
   const { data, error } = await admin.rpc("list_synced_enrollflow_orgs");
   if (error || !data) {
-    console.error("list_synced_enrollflow_orgs", error);
+    console.error("list_synced_enrollflow_orgs");
     return [];
   }
 
@@ -24,7 +25,7 @@ export async function listSyncedAccountsOrgs(): Promise<SyncedAccountsOrg[]> {
 export async function grantOrbitLicense(accountsOrgId: string): Promise<{ ok: boolean; error?: string }> {
   const admin = tryCreateAccountsAdmin();
   if (!admin) {
-    return { ok: false, error: "ARYX Accounts is not configured." };
+    return { ok: false, error: publicAccountsError("not configured") };
   }
 
   const { error } = await admin.rpc("grant_trial", {
@@ -33,7 +34,8 @@ export async function grantOrbitLicense(accountsOrgId: string): Promise<{ ok: bo
   });
 
   if (error) {
-    return { ok: false, error: error.message };
+    console.error("grant_trial");
+    return { ok: false, error: publicAccountsError(error.message) };
   }
   return { ok: true };
 }
@@ -45,7 +47,10 @@ export async function createAccountsOrgInvitation(input: {
   email: string;
   role: AccountsInviteRole;
 }): Promise<{ id: string; token: string; expires_at: string } | { error: string }> {
-  const admin = createAccountsAdmin();
+  const admin = tryCreateAccountsAdmin();
+  if (!admin) {
+    return { error: publicAccountsError("not configured") };
+  }
   const email = input.email.trim().toLowerCase();
 
   const { data: existing } = await admin
@@ -61,7 +66,8 @@ export async function createAccountsOrgInvitation(input: {
       p_invite: existing.id,
     });
     if (resendError) {
-      return { error: resendError.message };
+      console.error("resend_org_invitation");
+      return { error: publicAccountsError(resendError.message) };
     }
     const row = Array.isArray(resent) ? resent[0] : resent;
     return {
@@ -83,7 +89,8 @@ export async function createAccountsOrgInvitation(input: {
     .single();
 
   if (error || !data) {
-    return { error: error?.message || "Failed to create Accounts invitation" };
+    console.error("create_org_invitation");
+    return { error: publicAccountsError(error?.message) };
   }
 
   return data;
@@ -91,10 +98,13 @@ export async function createAccountsOrgInvitation(input: {
 
 export async function revokeAccountsOrgInvitation(inviteId: string): Promise<{ error?: string }> {
   const admin = tryCreateAccountsAdmin();
-  if (!admin) return { error: "ARYX Accounts is not configured." };
+  if (!admin) return { error: publicAccountsError("not configured") };
 
   const { error } = await admin.rpc("revoke_org_invitation", { p_invite: inviteId });
-  if (error) return { error: error.message };
+  if (error) {
+    console.error("revoke_org_invitation");
+    return { error: publicAccountsError(error.message) };
+  }
   return {};
 }
 
@@ -109,7 +119,7 @@ export async function redeemAccountsSsoTicket(ticket: string): Promise<{
 } | { error: string }> {
   const admin = tryCreateAccountsAdmin();
   if (!admin) {
-    return { error: "ARYX Accounts is not configured." };
+    return { error: publicAccountsError("not configured") };
   }
 
   const { data, error } = await admin.rpc("redeem_sso_ticket", {
@@ -118,7 +128,8 @@ export async function redeemAccountsSsoTicket(ticket: string): Promise<{
   });
 
   if (error) {
-    return { error: error.message };
+    console.error("redeem_sso_ticket");
+    return { error: publicAccountsError(error.message) };
   }
 
   const row = Array.isArray(data) ? data[0] : data;

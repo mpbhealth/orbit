@@ -1,13 +1,31 @@
+const DEFAULT_ACCOUNTS_URL = "https://accounts.aryx.pro";
+
+export function resolveAccountsPublicUrl(raw: string | undefined): string {
+  const value = (raw || DEFAULT_ACCOUNTS_URL).replace(/\/$/, "");
+  try {
+    const parsed = new URL(value);
+    const local = parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1";
+    if (local) {
+      return parsed.protocol === "http:" || parsed.protocol === "https:"
+        ? value
+        : DEFAULT_ACCOUNTS_URL;
+    }
+    if (parsed.protocol !== "https:") return DEFAULT_ACCOUNTS_URL;
+    if (parsed.hostname !== "accounts.aryx.pro") return DEFAULT_ACCOUNTS_URL;
+    return value;
+  } catch {
+    return DEFAULT_ACCOUNTS_URL;
+  }
+}
+
 export function accountsUrl(): string {
-  return (
-    process.env.NEXT_PUBLIC_ACCOUNTS_URL ||
-    process.env.ACCOUNTS_URL ||
-    "https://accounts.aryx.pro"
-  ).replace(/\/$/, "");
+  return resolveAccountsPublicUrl(
+    process.env.NEXT_PUBLIC_ACCOUNTS_URL || process.env.ACCOUNTS_URL
+  );
 }
 
 export function accountsInviteUrl(token: string): string {
-  return `${accountsUrl()}/invite/${token}`;
+  return `${accountsUrl()}/invite/${encodeURIComponent(token)}`;
 }
 
 export function accountsLoginUrl(returnTo: string): string {
@@ -17,8 +35,19 @@ export function accountsLoginUrl(returnTo: string): string {
   return next.toString();
 }
 
+export function isAllowedAccountsAdminUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    const local = parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost";
+    if (local) return parsed.protocol === "http:" || parsed.protocol === "https:";
+    return parsed.protocol === "https:" && parsed.hostname.endsWith(".supabase.co");
+  } catch {
+    return false;
+  }
+}
+
 export function accountsConfigured(): boolean {
-  return Boolean(
-    process.env.ACCOUNTS_SUPABASE_URL && process.env.ACCOUNTS_SERVICE_ROLE_KEY
-  );
+  const url = process.env.ACCOUNTS_SUPABASE_URL;
+  const key = process.env.ACCOUNTS_SERVICE_ROLE_KEY;
+  return Boolean(url && key && isAllowedAccountsAdminUrl(url));
 }

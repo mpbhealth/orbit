@@ -76,7 +76,28 @@ const ENV_VARS: EnvVarConfig[] = [
     required: false,
     description: "Inbound webhook secret for the Orbit Support source",
   },
+  {
+    name: "NEXT_PUBLIC_ACCOUNTS_URL",
+    required: false,
+    description: "Public ARYX Accounts URL",
+    validate: (v) => v.startsWith("https://") || v.includes("localhost"),
+  },
+  {
+    name: "ACCOUNTS_SUPABASE_URL",
+    required: false,
+    description: "ARYX Accounts Supabase URL (server-only)",
+    validate: (v) => v.startsWith("https://") && v.includes("supabase"),
+  },
+  {
+    name: "ACCOUNTS_SERVICE_ROLE_KEY",
+    required: false,
+    description: "ARYX Accounts service role (server-only, never NEXT_PUBLIC_)",
+  },
 ];
+
+function isSecretEnvName(name: string): boolean {
+  return /KEY|SECRET|TOKEN|PASSWORD/i.test(name);
+}
 
 export type ValidationResult = {
   valid: boolean;
@@ -118,7 +139,9 @@ export function validateEnvironment(): ValidationResult {
     if (envVar.validate && !envVar.validate(value)) {
       result.valid = false;
       result.errors.push(
-        `❌ Invalid format: ${envVar.name}\n   ${envVar.description}\n   Got: ${value.substring(0, 30)}...`
+        `❌ Invalid format: ${envVar.name}\n   ${envVar.description}\n   Got: ${
+          isSecretEnvName(envVar.name) ? "[redacted]" : `${value.substring(0, 30)}...`
+        }`
       );
       continue;
     }
@@ -186,6 +209,7 @@ export function getEnvSummary(): Record<string, string> {
     appUrl: process.env.NEXT_PUBLIC_APP_URL || "not set",
     hasAnonKey: !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ? "yes" : "no",
     hasServiceKey: !!process.env.SUPABASE_SERVICE_ROLE_KEY ? "yes" : "no",
+    hasAccountsServiceKey: !!process.env.ACCOUNTS_SERVICE_ROLE_KEY ? "yes" : "no",
     hasGeminiKey: !!process.env.GOOGLE_GEMINI_API_KEY ? "yes" : "no",
     hasOpenAIKey: !!process.env.OPENAI_API_KEY ? "yes" : "no",
     nodeEnv: process.env.NODE_ENV || "development",

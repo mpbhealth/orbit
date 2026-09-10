@@ -36,8 +36,8 @@ export default async function SettingsPage(props: SettingsPageProps) {
     canManage ? getHelpAnalytics(workspaceId) : Promise.resolve(null),
     getInboxSetup(workspaceId),
     listMailAccounts(workspaceId),
-    getWorkspaceInvitations(workspaceId),
-    canManage ? listWorkspaceAccountsOrgs() : Promise.resolve([]),
+    canManage ? getWorkspaceInvitations(workspaceId) : Promise.resolve([]),
+    canManage ? listWorkspaceAccountsOrgs(workspaceId) : Promise.resolve([]),
     getUser(),
   ]);
 

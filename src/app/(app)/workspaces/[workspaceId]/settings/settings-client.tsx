@@ -242,8 +242,8 @@ export function SettingsClient({
                   </p>
                   {accountsOrgs.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
-                      No EnrollFlow-linked Accounts orgs are available. Set
-                      ACCOUNTS_SUPABASE_URL and ACCOUNTS_SERVICE_ROLE_KEY, then sync Accounts.
+                      No EnrollFlow-linked Accounts orgs are available. Ask an
+                      Orbit host admin to connect ARYX Accounts.
                     </p>
                   ) : (
                     <Select

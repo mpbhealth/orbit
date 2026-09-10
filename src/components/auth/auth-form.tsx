@@ -9,6 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Loader2, Mail, Lock, User, ArrowRight, Sparkles, Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { login, signup, type AuthResult } from "@/lib/actions/auth";
+import { accountsLoginUrl } from "@/lib/accounts/config";
 
 interface AuthFormProps {
   mode: "login" | "signup";
@@ -242,9 +243,7 @@ export function AuthForm({ mode }: AuthFormProps) {
 
   useEffect(() => {
     setMounted(true);
-    const base = process.env.NEXT_PUBLIC_ACCOUNTS_URL || "https://accounts.aryx.pro";
-    const returnTo = `${window.location.origin}/auth/sso`;
-    setAccountsHref(`${base}/login?app=orbit&return_to=${encodeURIComponent(returnTo)}`);
+    setAccountsHref(accountsLoginUrl(`${window.location.origin}/auth/sso`));
     const params = new URLSearchParams(window.location.search);
     setRedirectTo(params.get("redirect") || params.get("next") || "/home");
   }, []);

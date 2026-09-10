@@ -220,7 +220,11 @@ export async function deleteWorkspace(workspaceId: string): Promise<ActionResult
   return { success: true };
 }
 
-export async function listWorkspaceAccountsOrgs(): Promise<SyncedAccountsOrg[]> {
+export async function listWorkspaceAccountsOrgs(
+  workspaceId: string
+): Promise<SyncedAccountsOrg[]> {
+  const access = await requireWorkspaceMember(workspaceId, { minRole: "admin" });
+  if (!access.ok) return [];
   return listSyncedAccountsOrgs();
 }
 
@@ -488,7 +492,6 @@ export async function inviteMemberByEmail(input: {
     accounts_invite_id: accountsInvite.id,
     invited_by: access.user.id,
     expires_at: accountsInvite.expires_at,
-    token: accountsInvite.token,
   };
 
   const { data: invitation, error: inviteError } = pendingInvite
@@ -625,7 +628,6 @@ export async function resendWorkspaceInvitation(
     .from("workspace_invitations")
     .update({
       accounts_invite_id: accountsInvite.id,
-      token: accountsInvite.token,
       expires_at: accountsInvite.expires_at,
     })
     .eq("id", invitation.id);
