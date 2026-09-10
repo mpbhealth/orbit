@@ -17,7 +17,9 @@ export function readSupportIntakeConfig(
 ): SupportIntakeConfig | null {
   const sourceId = env.SUPPORT_INTAKE_SOURCE_ID?.trim();
   const secret = env.SUPPORT_INTAKE_SECRET?.trim();
-  if (!sourceId || !secret) return null;
+  if (!sourceId || !secret) {
+    return null;
+  }
   return {
     url: env.SUPPORT_INTAKE_URL?.trim() || SUPPORT_INTAKE_DEFAULT_URL,
     sourceId,
@@ -40,14 +42,24 @@ export function supportTicketFromMetadata(metadata: unknown): SupportTicketRef |
   };
 }
 
+export function boardLooksLikeSoftwareSupport(input: {
+  externalSource?: string | null;
+  columnKeys?: string[];
+}): boolean {
+  if (input.externalSource === ARYX_SUPPORT_SOURCE) return true;
+  const keys = new Set((input.columnKeys ?? []).map((key) => key.toLowerCase()));
+  return keys.has("request_type") && keys.has("support_ticket");
+}
+
 export function shouldOpenSupportTicket(input: {
   externalSource?: string | null;
+  columnKeys?: string[];
   assigneeId?: string | null;
   existingTicket?: SupportTicketRef | null;
   guestCreated?: boolean;
 }): boolean {
   return (
-    input.externalSource === ARYX_SUPPORT_SOURCE &&
+    boardLooksLikeSoftwareSupport(input) &&
     Boolean(input.assigneeId) &&
     !input.existingTicket &&
     !input.guestCreated

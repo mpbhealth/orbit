@@ -5,6 +5,7 @@ import {
   softwareDevelopmentTemplateJson,
 } from "@/lib/support/software-dev-template";
 import {
+  boardLooksLikeSoftwareSupport,
   buildSoftwareSupportPayload,
   mergeSupportTicketMetadata,
   optionLabel,
@@ -44,6 +45,22 @@ describe("software support first-assign gate", () => {
         assigneeId: "user-1",
       })
     ).toBe(false);
+    expect(
+      boardLooksLikeSoftwareSupport({
+        columnKeys: ["request_type", "support_ticket", "person"],
+      })
+    ).toBe(true);
+    expect(
+      boardLooksLikeSoftwareSupport({
+        columnKeys: ["status", "assignee", "due_date"],
+      })
+    ).toBe(false);
+    expect(
+      shouldOpenSupportTicket({
+        columnKeys: ["request_type", "support_ticket"],
+        assigneeId: "user-1",
+      })
+    ).toBe(true);
     expect(
       shouldOpenSupportTicket({
         externalSource: ARYX_SUPPORT_SOURCE,

@@ -197,7 +197,7 @@ export async function updateItem(
   revalidatePath("/", "layout");
   if (data.assignee_id) {
     void notifyAssignment(itemId, data.assignee_id, user.id);
-    void syncSoftwareSupportTicket(itemId);
+    await syncSoftwareSupportTicket(itemId);
   }
   if (data.assignee_id !== undefined) {
     void dispatchWorkspaceEvent({
@@ -506,7 +506,7 @@ export async function updateCell(
         newValue: patch.assignee_id,
       });
       if (patch.assignee_id) {
-        void syncSoftwareSupportTicket(itemId);
+        await syncSoftwareSupportTicket(itemId);
       }
     }
   }

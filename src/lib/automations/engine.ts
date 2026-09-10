@@ -266,7 +266,7 @@ async function executeAction(
             userId: context.userId,
             newValue: action.config.userId,
           });
-          void syncSoftwareSupportTicket(context.itemId);
+          await syncSoftwareSupportTicket(context.itemId);
         }
         return { type: "action_executed", data: { action: "assign_user" }, timestamp };
 

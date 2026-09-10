@@ -1,7 +1,12 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { boardPath } from "@/lib/nav";
 import type { Json } from "@/types/database.types";
-import { SOFTWARE_DEV_COLUMN, type SoftwareSupportPayload, type SupportTicketRef } from "./constants";
+import {
+  ARYX_SUPPORT_SOURCE,
+  SOFTWARE_DEV_COLUMN,
+  type SoftwareSupportPayload,
+  type SupportTicketRef,
+} from "./constants";
 import {
   buildSoftwareSupportPayload,
   mergeSupportTicketMetadata,
@@ -35,7 +40,10 @@ export async function syncSoftwareSupportTicket(itemId: string): Promise<void> {
 
 async function syncSoftwareSupportTicketInner(itemId: string): Promise<void> {
   const config = readSupportIntakeConfig();
-  if (!config) return;
+  if (!config) {
+    console.warn("[syncSoftwareSupportTicket] skipped: SUPPORT_INTAKE_SOURCE_ID / SECRET not set");
+    return;
+  }
 
   const admin = await createAdminClient();
   const { data: item } = await admin
@@ -44,7 +52,7 @@ async function syncSoftwareSupportTicketInner(itemId: string): Promise<void> {
     .eq("id", itemId)
     .is("deleted_at", null)
     .maybeSingle();
-  if (!item) return;
+  if (!item?.assignee_id) return;
 
   const { data: board } = await admin
     .from("boards")
@@ -54,20 +62,12 @@ async function syncSoftwareSupportTicketInner(itemId: string): Promise<void> {
   if (!board) return;
 
   const existingTicket = supportTicketFromMetadata(item.metadata);
+  if (existingTicket) return;
+
   const guestCreated = item.created_by
     ? await isAcceptedBoardGuest(admin, item.board_id, item.created_by)
     : false;
-
-  if (
-    !shouldOpenSupportTicket({
-      externalSource: board.external_source,
-      assigneeId: item.assignee_id,
-      existingTicket,
-      guestCreated,
-    })
-  ) {
-    return;
-  }
+  if (guestCreated) return;
 
   const [{ data: columns }, { data: cells }] = await Promise.all([
     admin
@@ -78,6 +78,24 @@ async function syncSoftwareSupportTicketInner(itemId: string): Promise<void> {
   ]);
 
   const typedColumns = (columns || []) as SupportColumn[];
+  if (
+    !shouldOpenSupportTicket({
+      externalSource: board.external_source,
+      columnKeys: typedColumns.map((column) => column.key),
+      assigneeId: item.assignee_id,
+      existingTicket,
+      guestCreated,
+    })
+  ) {
+    return;
+  }
+
+  if (board.external_source !== ARYX_SUPPORT_SOURCE) {
+    await admin
+      .from("boards")
+      .update({ external_source: ARYX_SUPPORT_SOURCE })
+      .eq("id", board.id);
+  }
   const cellsByColumn = new Map((cells || []).map((cell) => [cell.column_id, cell.value]));
   const cellFor = (...needles: string[]) => {
     const column = findSupportColumn(typedColumns, ...needles);
