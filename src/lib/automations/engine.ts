@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/server";
+import { syncSoftwareSupportTicket } from "@/lib/support/sync-software-ticket";
 import type { Json } from "@/types/database.types";
 
 // ============================================================================
@@ -234,6 +235,12 @@ async function executeAction(
     switch (action.type) {
       case "assign_user":
         if (context.itemId && action.config.userId) {
+          const { data: assignedItem } = await adminClient
+            .from("board_items")
+            .select("board_id")
+            .eq("id", context.itemId)
+            .maybeSingle();
+
           await adminClient
             .from("board_items")
             .update({ assignee_id: action.config.userId })
@@ -249,6 +256,17 @@ async function executeAction(
               assignedBy: "automation",
             },
           });
+
+          const { dispatchWorkspaceEvent } = await import("@/lib/events/dispatch");
+          void dispatchWorkspaceEvent({
+            type: "assignee_changed",
+            workspaceId,
+            boardId: assignedItem?.board_id,
+            itemId: context.itemId,
+            userId: context.userId,
+            newValue: action.config.userId,
+          });
+          void syncSoftwareSupportTicket(context.itemId);
         }
         return { type: "action_executed", data: { action: "assign_user" }, timestamp };
 

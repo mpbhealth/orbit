@@ -13,6 +13,7 @@ import { getColumnRestrictionsForColumn } from "@/lib/db/permissions";
 import { columnAccess } from "@/lib/permissions/columns";
 import { guestWriteBlocked, requireBoardAccess, requireItemAccess, requireUser, requireWorkspaceMember } from "@/lib/auth/tenant";
 import { dispatchWorkspaceEvent } from "@/lib/events/dispatch";
+import { syncSoftwareSupportTicket } from "@/lib/support/sync-software-ticket";
 import { notifyAssignment } from "@/lib/actions/notifications";
 import {
   cellValueForAssignee,
@@ -196,6 +197,7 @@ export async function updateItem(
   revalidatePath("/", "layout");
   if (data.assignee_id) {
     void notifyAssignment(itemId, data.assignee_id, user.id);
+    void syncSoftwareSupportTicket(itemId);
   }
   if (data.assignee_id !== undefined) {
     void dispatchWorkspaceEvent({
@@ -493,6 +495,19 @@ export async function updateCell(
       .eq("id", itemId);
     if (patch.assignee_id) {
       void notifyAssignment(itemId, patch.assignee_id, user.id);
+    }
+    if (patch.assignee_id !== undefined) {
+      void dispatchWorkspaceEvent({
+        type: "assignee_changed",
+        workspaceId: access.workspaceId,
+        boardId: access.boardId,
+        itemId,
+        userId: user.id,
+        newValue: patch.assignee_id,
+      });
+      if (patch.assignee_id) {
+        void syncSoftwareSupportTicket(itemId);
+      }
     }
   }
 

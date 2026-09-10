@@ -66,7 +66,13 @@ export function TemplateEditor({ workspaceId, template }: TemplateEditorProps) {
   const [isSaving, setIsSaving] = useState(false);
   const columnTypes = listAddableColumnTypes();
 
-  const json: TemplateJson = { groups, columns, sampleItems };
+  const json: TemplateJson = {
+    groups,
+    columns,
+    sampleItems,
+    kind: initial.kind,
+    external_source: initial.external_source,
+  };
 
   const handleSave = async () => {
     setIsSaving(true);

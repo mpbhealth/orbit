@@ -24,6 +24,8 @@ export interface TemplateJson {
   groups: TemplateGroup[];
   columns: TemplateColumn[];
   sampleItems?: TemplateSampleItem[];
+  kind?: string;
+  external_source?: string;
 }
 
 /**
@@ -35,6 +37,9 @@ export function parseTemplateJson(json: Json): TemplateJson {
     groups: (parsed.groups as TemplateGroup[]) || [],
     columns: (parsed.columns as TemplateColumn[]) || [],
     sampleItems: parsed.sampleItems as TemplateSampleItem[] | undefined,
+    kind: typeof parsed.kind === "string" ? parsed.kind : undefined,
+    external_source:
+      typeof parsed.external_source === "string" ? parsed.external_source : undefined,
   };
 }
 
@@ -76,6 +81,10 @@ export function buildTemplateUpdate(input: {
       groups,
       columns,
       sampleItems: sampleItems.length > 0 ? sampleItems : undefined,
+      ...(input.json.kind ? { kind: input.json.kind } : {}),
+      ...(input.json.external_source
+        ? { external_source: input.json.external_source }
+        : {}),
     },
   };
 }

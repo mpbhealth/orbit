@@ -1,9 +1,11 @@
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { getWorkspaceWithRole } from "@/lib/db/workspaces";
 import { getWorkspaceTemplates } from "@/lib/db/templates";
 import { Header } from "@/components/layout/header";
 import { TemplateGalleryClient } from "./template-gallery-client";
 import { canManageWorkspace } from "@/lib/utils/permissions";
+import { requireUser } from "@/lib/auth/tenant";
+import { ensureSoftwareDevelopmentTemplate } from "@/lib/support/ensure-template";
 
 interface TemplatesPageProps {
   params: Promise<{ workspaceId: string }>;
@@ -17,6 +19,11 @@ export default async function TemplatesPage(props: TemplatesPageProps) {
 
   if (!workspace) {
     notFound();
+  }
+
+  const auth = await requireUser();
+  if (auth.ok) {
+    await ensureSoftwareDevelopmentTemplate(workspaceId, auth.user.id);
   }
 
   const templates = await getWorkspaceTemplates(workspaceId);

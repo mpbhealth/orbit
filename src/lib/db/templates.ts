@@ -1,4 +1,6 @@
 import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { ARYX_SUPPORT_SOURCE } from "@/lib/support/constants";
+import { isSoftwareDevelopmentTemplate } from "@/lib/support/software-dev-template";
 import type { BoardTemplate, BoardColumn, BoardGroup, Json } from "@/types/database.types";
 
 export interface TemplateGroup {
@@ -25,6 +27,8 @@ export interface TemplateJson {
   groups: TemplateGroup[];
   columns: TemplateColumn[];
   sampleItems?: TemplateSampleItem[];
+  kind?: string;
+  external_source?: string;
 }
 
 /**
@@ -283,6 +287,18 @@ export async function createBoardFromTemplate(
     return { success: false, error: error.message };
   }
 
+  const { data: template } = await adminClient
+    .from("board_templates")
+    .select("name, template_json")
+    .eq("id", templateId)
+    .maybeSingle();
+  if (data && isSoftwareDevelopmentTemplate(template?.template_json, template?.name)) {
+    await adminClient
+      .from("boards")
+      .update({ external_source: ARYX_SUPPORT_SOURCE })
+      .eq("id", data);
+  }
+
   return { success: true, boardId: data };
 }
 
@@ -295,6 +311,9 @@ export function parseTemplateJson(json: Json): TemplateJson {
     groups: (parsed.groups as TemplateGroup[]) || [],
     columns: (parsed.columns as TemplateColumn[]) || [],
     sampleItems: parsed.sampleItems as TemplateSampleItem[] | undefined,
+    kind: typeof parsed.kind === "string" ? parsed.kind : undefined,
+    external_source:
+      typeof parsed.external_source === "string" ? parsed.external_source : undefined,
   };
 }
 

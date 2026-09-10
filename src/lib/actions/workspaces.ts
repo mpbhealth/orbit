@@ -24,6 +24,7 @@ import {
   isWorkspaceRole,
 } from "@/lib/utils/permissions";
 import type { WorkspaceRole } from "@/lib/utils/permissions";
+import { ensureSoftwareDevelopmentTemplate } from "@/lib/support/ensure-template";
 
 // ============================================================================
 // VALIDATION SCHEMAS
@@ -120,6 +121,8 @@ export async function createWorkspace(formData: FormData): Promise<ActionResult<
     entity_id: data.id,
     metadata: { name: result.data.name },
   });
+
+  await ensureSoftwareDevelopmentTemplate(data.id, user.id);
 
   revalidatePath("/", "layout");
   return { success: true, data: { id: data.id } };

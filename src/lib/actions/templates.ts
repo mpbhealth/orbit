@@ -8,6 +8,9 @@ import { buildTemplateUpdate, type TemplateJson } from "@/lib/utils/templates";
 import { requireWorkspaceMember } from "@/lib/auth/tenant";
 import { getTemplate, updateTemplate } from "@/lib/db/templates";
 import { workspacePath } from "@/lib/nav";
+import { ARYX_SUPPORT_SOURCE } from "@/lib/support/constants";
+import { ensureSoftwareDevelopmentTemplate } from "@/lib/support/ensure-template";
+import { isSoftwareDevelopmentTemplate } from "@/lib/support/software-dev-template";
 
 // Re-export types for convenience
 export type { TemplateGroup, TemplateColumn, TemplateSampleItem, TemplateJson } from "@/lib/utils/templates";
@@ -17,6 +20,12 @@ export type { TemplateGroup, TemplateColumn, TemplateSampleItem, TemplateJson } 
  */
 export async function getWorkspaceTemplatesAction(workspaceId: string): Promise<BoardTemplate[]> {
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (user) {
+    await ensureSoftwareDevelopmentTemplate(workspaceId, user.id);
+  }
 
   const { data, error } = await supabase
     .from("board_templates")
@@ -281,6 +290,19 @@ export async function createBoardFromTemplateAction(
 
   if (error) {
     return { success: false, error: error.message };
+  }
+
+  const { data: template } = await adminClient
+    .from("board_templates")
+    .select("name, template_json")
+    .eq("id", templateId)
+    .maybeSingle();
+
+  if (data && isSoftwareDevelopmentTemplate(template?.template_json, template?.name)) {
+    await adminClient
+      .from("boards")
+      .update({ external_source: ARYX_SUPPORT_SOURCE })
+      .eq("id", data);
   }
 
   revalidatePath("/", "layout");

@@ -60,6 +60,22 @@ const ENV_VARS: EnvVarConfig[] = [
     required: false,
     description: "Server-only key used to encrypt mailbox refresh tokens",
   },
+  {
+    name: "SUPPORT_INTAKE_URL",
+    required: false,
+    description: "ARYX Support external-ticket-intake URL",
+    validate: (v) => v.startsWith("http"),
+  },
+  {
+    name: "SUPPORT_INTAKE_SOURCE_ID",
+    required: false,
+    description: "Inbound source UUID for Orbit in ARYX Support",
+  },
+  {
+    name: "SUPPORT_INTAKE_SECRET",
+    required: false,
+    description: "Inbound webhook secret for the Orbit Support source",
+  },
 ];
 
 export type ValidationResult = {
