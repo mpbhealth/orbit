@@ -37,6 +37,8 @@ const WIDGET_TYPES: { value: WidgetType; label: string; description: string }[] 
   { value: "recent_activity", label: "Recent Activity", description: "Feed of recent actions in the workspace" },
   { value: "time_logged", label: "Time Logged", description: "Time tracked this week vs last week" },
   { value: "team_workload", label: "Team Workload", description: "Team members and their assigned items" },
+  { value: "throughput", label: "Throughput", description: "Items created per week" },
+  { value: "aging", label: "Item Aging", description: "How long items have been open" },
 ];
 
 export function AddWidgetDialog({

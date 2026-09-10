@@ -45,6 +45,7 @@
     --ring: 16 86% 42%;
 
     --radius: 1rem;
+    --work-radius: 0.5rem;
     
     /* ARYX Orbit specific - light mode */
     --orbit-glow: 16 100% 50%;
@@ -58,13 +59,13 @@
   }
 
   .dark {
-    --background: 240 8% 5%;         /* ink #0B0B0D */
+    --background: 234 30% 18%;       /* navy canvas #1C1F3A */
     --foreground: 210 40% 98%;
 
-    --card: 0 0% 10%;                /* graphite #1A1A1A */
+    --card: 234 32% 13%;             /* darker sidebar / chrome */
     --card-foreground: 210 40% 98%;
 
-    --popover: 0 0% 10%;
+    --popover: 234 32% 13%;
     --popover-foreground: 210 40% 98%;
 
     --primary: 29 100% 50%;          /* brand orange #FF7A00 */
@@ -73,7 +74,7 @@
     --secondary: 46 100% 50%;        /* solar yellow #FFC300 */
     --secondary-foreground: 240 8% 5%;
 
-    --muted: 223 20% 16%;
+    --muted: 234 22% 20%;
     --muted-foreground: 215 16% 78%;
 
     --accent: 29 100% 50%;
@@ -94,8 +95,9 @@
     
     /* ARYX Orbit dark specific */
     --orbit-glow: 29 100% 50%;
-    --orbit-surface: 0 0% 5%;
-    --orbit-glass: 0 0% 10% / 0.96;
+    --orbit-surface: 234 32% 12%;
+    --orbit-glass: 234 32% 13% / 0.96;
+    --work-radius: 0.5rem;
     --orbit-text-primary: 210 40% 98%;
     --orbit-text-secondary: 215 16% 78%;
     --orbit-text-tertiary: 215 12% 68%;
@@ -264,6 +266,10 @@
   padding: 1.5rem;
 }
 
+.work-radius {
+  border-radius: var(--work-radius, 0.5rem);
+}
+
 /* Standard Orbit Panel — solid card so text stays readable over aurora */
 .orbit-panel {
   @apply rounded-2xl border;
@@ -282,17 +288,12 @@
     0 0 0 1px rgba(255, 255, 255, 0.06);
 }
 
-/* The Command Dock — blur only on this fixed chrome */
+/* The Command Dock — flat card, no aurora glow */
 .orbit-dock {
   @apply rounded-3xl border;
   border-color: hsl(var(--border));
-  background: hsl(var(--card) / 0.92);
-  backdrop-filter: blur(24px) saturate(160%);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
-  box-shadow: 
-    0 20px 80px rgba(0, 0, 0, 0.65),
-    0 0 0 1px rgba(255, 255, 255, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  background: hsl(var(--card));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
 }
 
 /* Light mode adaptations */
@@ -309,11 +310,9 @@
 }
 
 :root:not(.dark) .orbit-dock {
-  background: hsl(var(--card) / 0.94);
+  background: hsl(var(--card));
   border-color: hsl(var(--border));
-  box-shadow: 
-    0 20px 60px rgba(0, 0, 0, 0.15),
-    0 0 0 1px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
 }
 
 /* === BUTTONS === */
@@ -708,19 +707,7 @@ kbd.orbit-kbd {
 }
 
 .orbit-dock-item::before {
-  content: '';
-  @apply absolute inset-0 rounded-xl opacity-0 transition-opacity duration-300;
-  background: radial-gradient(
-    circle at center,
-    rgba(255, 90, 31, 0.20) 0%,
-    transparent 70%
-  );
-  filter: blur(8px);
-  z-index: -1;
-}
-
-.orbit-dock-item:hover::before {
-  opacity: 1;
+  content: none;
 }
 
 /* Cyan glow */

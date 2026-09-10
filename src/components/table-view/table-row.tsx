@@ -8,13 +8,11 @@ import {
   ChevronRight,
   ChevronDown,
   ListTree,
-  Link2,
   Clock,
   AlertCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
@@ -29,6 +27,8 @@ import {
 } from "@/components/ui/tooltip";
 import { InlineCell } from "./inline-cell";
 import { updateItem, deleteItem } from "@/lib/actions/items";
+import { useBoardView } from "@/components/boards/board-view-context";
+import { rowColorForItem } from "@/lib/views/apply";
 import { cn } from "@/lib/utils/cn";
 import type { ItemWithCells } from "@/types/app.types";
 import type { BoardColumn, Profile } from "@/types/database.types";
@@ -45,6 +45,11 @@ interface TableRowProps {
   hasSubitems?: boolean;
   isSelected?: boolean;
   onSelectionChange?: (itemId: string) => void;
+  itemWidth?: number;
+  columnWidths?: Record<string, number>;
+  groupColor?: string | null;
+  workspaceId?: string;
+  pinOffsets?: Record<string, number>;
 }
 
 export function TableRow({
@@ -59,10 +64,17 @@ export function TableRow({
   hasSubitems = false,
   isSelected = false,
   onSelectionChange,
+  itemWidth = 360,
+  columnWidths,
+  groupColor,
+  workspaceId,
+  pinOffsets,
 }: TableRowProps) {
   const [isEditingName, setIsEditingName] = useState(false);
   const [name, setName] = useState(item.name);
   const [isDeleting, setIsDeleting] = useState(false);
+  const { config, canEditColumn } = useBoardView();
+  const rowColor = rowColorForItem(item, columns, config.colorRules);
 
   const subitemCount = item.subitemCount || 0;
   const showExpandToggle = !isSubitem && (hasSubitems || subitemCount > 0);
@@ -87,9 +99,13 @@ export function TableRow({
         isSubitem && "bg-muted/10",
         isSelected && "bg-primary/5"
       )}
+      style={{
+        ...(groupColor ? { boxShadow: `inset 3px 0 0 ${groupColor}` } : {}),
+        ...(rowColor ? { backgroundColor: `${rowColor}22` } : {}),
+      }}
     >
       {/* Row actions / expand toggle / checkbox */}
-      <div className="w-12 shrink-0 flex items-center justify-center">
+      <div className="w-12 shrink-0 flex items-center justify-center sticky left-0 z-10 bg-card">
         {/* Show checkbox or expand toggle based on context */}
         {onSelectionChange && !isSubitem ? (
           <div className={cn(
@@ -151,10 +167,16 @@ export function TableRow({
       <div
         data-tour="item-drawer-trigger"
         className={cn(
-          "w-80 shrink-0 px-4 py-2 border-r cursor-pointer flex items-center gap-2",
+          "shrink-0 px-4 py-2 border-r cursor-pointer flex items-center gap-2 sticky left-12 z-10 bg-card",
           isSubitem && "pl-8"
         )}
-        onClick={() => canEdit && setIsEditingName(true)}
+        style={{ width: itemWidth }}
+        onClick={() => onItemClick?.(item.id)}
+        onDoubleClick={(event) => {
+          if (!canEdit) return;
+          event.stopPropagation();
+          setIsEditingName(true);
+        }}
       >
         {isEditingName && canEdit ? (
           <Input
@@ -181,36 +203,14 @@ export function TableRow({
             >
               {item.name}
             </span>
-            {onItemClick && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7 shrink-0"
-                aria-label="Open item"
-                data-testid="open-item"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onItemClick(item.id);
-                }}
-              >
-                <ExternalLink className="h-3.5 w-3.5" />
-              </Button>
-            )}
-
-            {/* Indicators */}
             <div className="flex items-center gap-1 shrink-0">
-              {/* Subitem count */}
               {subitemCount > 0 && (
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <Badge
-                      variant="secondary"
-                      className="h-5 px-1.5 text-[10px] gap-0.5"
-                    >
+                    <span className="inline-flex items-center gap-0.5 text-[10px] text-muted-foreground">
                       <ListTree className="h-3 w-3" />
                       {subitemCount}
-                    </Badge>
+                    </span>
                   </TooltipTrigger>
                   <TooltipContent>
                     {subitemCount} subitem{subitemCount > 1 ? "s" : ""}
@@ -222,12 +222,7 @@ export function TableRow({
               {item.isBlocked && (
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <Badge
-                      variant="outline"
-                      className="h-5 px-1 bg-amber-500/10 border-amber-500/30"
-                    >
-                      <AlertCircle className="h-3 w-3 text-amber-500" />
-                    </Badge>
+                    <AlertCircle className="h-3.5 w-3.5 text-amber-500" />
                   </TooltipTrigger>
                   <TooltipContent>Blocked by dependencies</TooltipContent>
                 </Tooltip>
@@ -237,15 +232,12 @@ export function TableRow({
               {item.totalTimeMinutes && item.totalTimeMinutes > 0 && (
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <Badge
-                      variant="secondary"
-                      className="h-5 px-1.5 text-[10px] gap-0.5"
-                    >
+                    <span className="inline-flex items-center gap-0.5 text-[10px] text-muted-foreground">
                       <Clock className="h-3 w-3" />
                       {item.totalTimeMinutes < 60
                         ? `${item.totalTimeMinutes}m`
                         : `${Math.floor(item.totalTimeMinutes / 60)}h`}
-                    </Badge>
+                    </span>
                   </TooltipTrigger>
                   <TooltipContent>
                     {item.totalTimeMinutes} minutes logged
@@ -264,7 +256,11 @@ export function TableRow({
           item={item}
           column={column}
           members={members}
-          canEdit={canEdit}
+          canEdit={canEdit && canEditColumn(column.id)}
+          width={columnWidths?.[column.id]}
+          workspaceId={workspaceId}
+          stickyLeft={pinOffsets?.[column.id]}
+          columns={columns}
         />
       ))}
 

@@ -14,8 +14,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TriggerSelect } from "./trigger-select";
 import { ActionBuilder } from "./action-builder";
+import { ConditionBuilder } from "./condition-builder";
 import { createAutomationAction, updateAutomationAction } from "@/lib/actions/automations";
-import type { AutomationTrigger, AutomationAction } from "@/lib/automations/types";
+import type { AutomationTrigger, AutomationAction, AutomationCondition } from "@/lib/automations/types";
 import type { AutomationRule, BoardColumn, BoardGroup } from "@/types/database.types";
 
 interface RuleBuilderProps {
@@ -52,6 +53,11 @@ export function RuleBuilder({
       ? (existingRule.actions as unknown as AutomationAction[])
       : []
   );
+  const [conditions, setConditions] = useState<AutomationCondition[]>(
+    existingRule?.conditions
+      ? (existingRule.conditions as unknown as AutomationCondition[])
+      : []
+  );
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -72,6 +78,7 @@ export function RuleBuilder({
           name,
           trigger,
           actions,
+          conditions,
         });
         if (!result.success) {
           setError(result.error || "Failed to update automation");
@@ -83,7 +90,8 @@ export function RuleBuilder({
           boardId || null,
           name,
           trigger,
-          actions
+          actions,
+          conditions
         );
         if (!result.success) {
           setError(result.error || "Failed to create automation");
@@ -132,6 +140,15 @@ export function RuleBuilder({
               <TriggerSelect
                 trigger={trigger}
                 onChange={setTrigger}
+                columns={columns}
+              />
+            </div>
+
+            <div className="grid gap-2">
+              <Label>Only if...</Label>
+              <ConditionBuilder
+                conditions={conditions}
+                onChange={setConditions}
                 columns={columns}
               />
             </div>

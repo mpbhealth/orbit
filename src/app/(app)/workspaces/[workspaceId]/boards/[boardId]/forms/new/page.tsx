@@ -37,6 +37,8 @@ export default async function NewFormPage(props: NewFormPageProps) {
             { label: "Forms", href: boardFormsPath(workspaceId, boardId) },
             { label: "New" },
           ]}
+          workspaceId={workspaceId}
+          boardId={boardId}
         />
         <div className="flex-1 flex items-center justify-center">
           <p className="text-muted-foreground">
@@ -56,6 +58,8 @@ export default async function NewFormPage(props: NewFormPageProps) {
           { label: "Forms", href: boardFormsPath(workspaceId, boardId) },
           { label: "New Form" },
         ]}
+        workspaceId={workspaceId}
+        boardId={boardId}
       />
 
       <div className="flex-1 p-6 overflow-auto">

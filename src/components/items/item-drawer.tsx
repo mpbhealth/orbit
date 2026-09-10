@@ -349,6 +349,7 @@ export function ItemDrawer({
                             members={members}
                             canEdit={canEdit}
                             variant="drawer"
+                            columns={columns}
                           />
                         </div>
                       ))}

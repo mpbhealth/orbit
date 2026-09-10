@@ -1,7 +1,9 @@
 import { comparableCellValue } from "@/lib/columns";
+import { evaluateItemFormula } from "@/lib/formulas/item";
 import {
   applyFilters,
   applySorts,
+  type ColorRule,
   type ViewConfig,
 } from "@/lib/views/config";
 import type { ItemWithCells } from "@/types/app.types";
@@ -14,7 +16,36 @@ export function itemComparableValue(
 ): unknown {
   const column = columns.find((entry) => entry.id === columnId);
   if (!column) return null;
+  if (column.type === "formula") {
+    return evaluateItemFormula(item, column, columns);
+  }
   return comparableCellValue(column.type, item.cells[columnId]?.value);
+}
+
+const SEARCHABLE_TYPES = new Set(["text", "long_text", "email", "phone", "link", "formula"]);
+
+function matchesSearch(
+  item: ItemWithCells,
+  query: string,
+  columns: BoardColumn[]
+): boolean {
+  if (item.name.toLowerCase().includes(query)) return true;
+  for (const column of columns) {
+    if (!SEARCHABLE_TYPES.has(column.type)) continue;
+    const value = itemComparableValue(item, column.id, columns);
+    if (value != null && String(value).toLowerCase().includes(query)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function matchesPerson(item: ItemWithCells, userId: string, columns: BoardColumn[]): boolean {
+  if (item.assignee_id === userId) return true;
+  return columns.some((column) => {
+    if (column.type !== "person") return false;
+    return comparableCellValue("person", item.cells[column.id]?.value) === userId;
+  });
 }
 
 export function applyViewToItems(
@@ -25,8 +56,39 @@ export function applyViewToItems(
   const getValue = (item: ItemWithCells, columnId: string) =>
     itemComparableValue(item, columnId, columns);
 
-  const filtered = applyFilters(items, config.filters, getValue);
-  return applySorts(filtered, config.sorts, getValue);
+  let next = applyFilters(items, config.filters, getValue);
+
+  const query = config.search?.trim().toLowerCase();
+  if (query) {
+    next = next.filter((item) => matchesSearch(item, query, columns));
+  }
+
+  if (config.personFilter) {
+    next = next.filter((item) => matchesPerson(item, config.personFilter as string, columns));
+  }
+
+  return applySorts(next, config.sorts, getValue);
+}
+
+export function rowColorForItem(
+  item: ItemWithCells,
+  columns: BoardColumn[],
+  rules?: ColorRule[]
+): string | null {
+  if (!rules?.length) return null;
+  for (const rule of rules) {
+    const value = itemComparableValue(item, rule.columnId, columns);
+    if (rule.operator === "equals" && String(value ?? "") === String(rule.value ?? "")) {
+      return rule.color;
+    }
+    if (rule.operator === "gt" && Number(value) > Number(rule.value)) {
+      return rule.color;
+    }
+    if (rule.operator === "lt" && Number(value) < Number(rule.value)) {
+      return rule.color;
+    }
+  }
+  return null;
 }
 
 export function visibleColumnsForView(

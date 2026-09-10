@@ -356,7 +356,7 @@ function MyWorkItemRow({ item, status, onClick, index }: MyWorkItemRowProps) {
     <button
       onClick={onClick}
       className={cn(
-        "w-full flex items-center gap-4 p-4 rounded-xl text-left",
+        "w-full flex items-center gap-3 p-2.5 rounded-md text-left",
         "border border-border/50 hover:border-border",
         "bg-card hover:bg-accent/50 transition-all group",
         "orbit-stagger"

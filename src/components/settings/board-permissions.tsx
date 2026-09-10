@@ -16,10 +16,10 @@ import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import {
-  getBoardMemberships,
-  upsertBoardMembership,
-  removeBoardMembership,
-} from "@/lib/db/permissions";
+  getBoardMembershipsAction,
+  removeBoardMembershipAction,
+  upsertBoardMembershipAction,
+} from "@/lib/actions/permissions";
 import type { BoardMembership, Profile } from "@/types/database.types";
 
 interface BoardPermissionsProps {
@@ -44,7 +44,7 @@ export function BoardPermissions({
 
   const fetchMemberships = async () => {
     setIsLoading(true);
-    const data = await getBoardMemberships(boardId);
+    const data = await getBoardMembershipsAction(boardId);
     setMemberships(data);
     setIsLoading(false);
   };
@@ -53,7 +53,7 @@ export function BoardPermissions({
     if (!selectedUserId) return;
 
     setIsAdding(true);
-    await upsertBoardMembership(boardId, selectedUserId, {
+    await upsertBoardMembershipAction(boardId, selectedUserId, {
       role: "member",
       can_edit: true,
       can_comment: true,
@@ -72,7 +72,7 @@ export function BoardPermissions({
     const membership = memberships.find((m) => m.user_id === userId);
     if (!membership) return;
 
-    await upsertBoardMembership(boardId, userId, {
+    await upsertBoardMembershipAction(boardId, userId, {
       role: membership.role,
       can_edit: key === "can_edit" ? value : membership.can_edit,
       can_comment: key === "can_comment" ? value : membership.can_comment,
@@ -85,7 +85,7 @@ export function BoardPermissions({
     const membership = memberships.find((m) => m.user_id === userId);
     if (!membership) return;
 
-    await upsertBoardMembership(boardId, userId, {
+    await upsertBoardMembershipAction(boardId, userId, {
       role,
       can_edit: membership.can_edit,
       can_comment: membership.can_comment,
@@ -97,7 +97,7 @@ export function BoardPermissions({
   const handleRemoveMember = async (userId: string) => {
     const confirmed = window.confirm("Remove this member's board-level permissions?");
     if (confirmed) {
-      await removeBoardMembership(boardId, userId);
+      await removeBoardMembershipAction(boardId, userId);
       await fetchMemberships();
     }
   };

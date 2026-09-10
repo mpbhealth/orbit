@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Zap,
   Plus,
@@ -37,6 +37,8 @@ import {
 import { useSupabaseClient } from "@/providers/supabase-provider";
 import { useToast } from "@/lib/hooks/use-toast";
 import { formatDistanceToNow } from "date-fns";
+import { AUTOMATION_RECIPES } from "@/lib/automations/recipes";
+import { createAutomationAction } from "@/lib/actions/automations";
 
 interface AutomationRule {
   id: string;
@@ -105,6 +107,8 @@ export function AutomationsContent({ workspaceId, userId, initialData }: Automat
   const [runs] = useState(initialData.runs);
   const [activeTab, setActiveTab] = useState<"rules" | "history">("rules");
   const [isCreating, setIsCreating] = useState(false);
+  const [recipeBoardId, setRecipeBoardId] = useState(initialData.boards[0]?.id || "");
+  const [installingRecipe, setInstallingRecipe] = useState<string | null>(null);
 
   const toggleRule = async (ruleId: string, enabled: boolean) => {
     const { error } = await supabase
@@ -152,6 +156,35 @@ export function AutomationsContent({ workspaceId, userId, initialData }: Automat
 
   const getRuleRuns = (ruleId: string) => {
     return runs.filter((r) => r.rule_id === ruleId);
+  };
+
+  const installRecipe = async (recipeId: string) => {
+    const recipe = AUTOMATION_RECIPES.find((entry) => entry.id === recipeId);
+    if (!recipe) return;
+    setInstallingRecipe(recipeId);
+    const result = await createAutomationAction(
+      workspaceId,
+      recipeBoardId || null,
+      recipe.name,
+      recipe.trigger,
+      recipe.actions(userId)
+    );
+    setInstallingRecipe(null);
+    if (!result.success) {
+      toast({
+        title: "Could not install recipe",
+        description: result.error || "Try again",
+        variant: "destructive",
+      });
+      return;
+    }
+    const { data } = await supabase
+      .from("automation_rules")
+      .select("*")
+      .eq("id", result.data?.id || "")
+      .single();
+    if (data) setRules((prev) => [data as AutomationRule, ...prev]);
+    toast({ title: "Recipe installed", description: recipe.name });
   };
 
   return (
@@ -260,6 +293,46 @@ export function AutomationsContent({ workspaceId, userId, initialData }: Automat
         <div className="p-6">
           {activeTab === "rules" && (
             <div className="space-y-4 max-w-4xl">
+              <div className="rounded-xl border bg-card p-4 space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-sm font-semibold">Recipes</h2>
+                    <p className="text-xs text-muted-foreground">
+                      Install a real rule into this workspace. Not a storefront.
+                    </p>
+                  </div>
+                  {initialData.boards.length > 0 && (
+                    <select
+                      className="h-8 rounded-md border bg-background px-2 text-sm"
+                      value={recipeBoardId}
+                      onChange={(event) => setRecipeBoardId(event.target.value)}
+                    >
+                      <option value="">All boards</option>
+                      {initialData.boards.map((board) => (
+                        <option key={board.id} value={board.id}>
+                          {board.name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {AUTOMATION_RECIPES.map((recipe) => (
+                    <button
+                      key={recipe.id}
+                      type="button"
+                      className="rounded-lg border p-3 text-left hover:bg-muted/50"
+                      disabled={installingRecipe === recipe.id}
+                      onClick={() => void installRecipe(recipe.id)}
+                    >
+                      <div className="text-sm font-medium">{recipe.name}</div>
+                      <div className="text-xs text-muted-foreground mt-1">
+                        {recipe.description}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
               {rules.length === 0 ? (
                 <div className="text-center py-16 text-muted-foreground">
                   <Zap className="w-12 h-12 mx-auto mb-4 opacity-50" />
@@ -462,7 +535,44 @@ function AutomationBuilder({
   const [boardId, setBoardId] = useState<string>("");
   const [triggerType, setTriggerType] = useState<string>("status_change");
   const [actionType, setActionType] = useState<string>("notify");
+  const [notifyUserId, setNotifyUserId] = useState(userId);
+  const [columnId, setColumnId] = useState("");
+  const [columnValue, setColumnValue] = useState("");
+  const [conditionField, setConditionField] = useState("");
+  const [conditionValue, setConditionValue] = useState("");
+  const [columns, setColumns] = useState<Array<{ id: string; name: string }>>([]);
+  const [members, setMembers] = useState<Array<{ id: string; full_name: string | null }>>([]);
   const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    void supabase
+      .from("workspace_memberships")
+      .select("user_id, profiles(id, full_name)")
+      .eq("workspace_id", workspaceId)
+      .eq("status", "active")
+      .then(({ data }) => {
+        setMembers(
+          (data ?? []).flatMap((row) => {
+            const profile = row.profiles as unknown as { id: string; full_name: string | null } | null;
+            return profile ? [profile] : [];
+          })
+        );
+      });
+  }, [supabase, workspaceId]);
+
+  const loadColumns = async (nextBoardId: string) => {
+    setBoardId(nextBoardId);
+    if (!nextBoardId) {
+      setColumns([]);
+      return;
+    }
+    const { data } = await supabase
+      .from("board_columns")
+      .select("id, name")
+      .eq("board_id", nextBoardId)
+      .order("position");
+    setColumns(data ?? []);
+  };
 
   const handleSubmit = async () => {
     if (!name.trim()) {
@@ -475,33 +585,49 @@ function AutomationBuilder({
     }
 
     setIsLoading(true);
+    const { createAutomationAction } = await import("@/lib/actions/automations");
+    const actionConfig: Record<string, unknown> = {};
+    if (actionType === "notify") {
+      actionConfig.userId = notifyUserId;
+      actionConfig.notifyUserIds = [notifyUserId];
+    }
+    if (actionType === "set_column") {
+      actionConfig.columnId = columnId;
+      actionConfig.columnValue = columnValue;
+      actionConfig.value = columnValue;
+    }
 
-    const { data, error } = await supabase
-      .from("automation_rules")
-      .insert({
-        workspace_id: workspaceId,
-        board_id: boardId || null,
-        name: name.trim(),
-        is_enabled: true,
-        trigger: { type: triggerType, config: {} },
-        conditions: [],
-        actions: [{ type: actionType, config: {} }],
-        created_by: userId,
-      })
-      .select("*")
-      .single();
+    const conditions =
+      conditionField && conditionValue
+        ? [{ field: conditionField, columnId: conditionField, operator: "equals" as const, value: conditionValue }]
+        : [];
+
+    const result = await createAutomationAction(
+      workspaceId,
+      boardId || null,
+      name.trim(),
+      { type: triggerType as "status_change", config: {} },
+      [{ type: actionType as "notify", config: actionConfig }],
+      conditions
+    );
 
     setIsLoading(false);
 
-    if (error) {
+    if (!result.success) {
       toast({
         title: "Error",
-        description: "Failed to create automation",
+        description: result.error || "Failed to create automation",
         variant: "destructive",
       });
-    } else if (data) {
-      onSave(data as AutomationRule);
+      return;
     }
+
+    const { data } = await supabase
+      .from("automation_rules")
+      .select("*")
+      .eq("id", result.data?.id || "")
+      .single();
+    if (data) onSave(data as AutomationRule);
   };
 
   return (
@@ -521,7 +647,7 @@ function AutomationBuilder({
         <label className="text-sm font-medium">Board (optional)</label>
         <select
           value={boardId}
-          onChange={(e) => setBoardId(e.target.value)}
+          onChange={(e) => void loadColumns(e.target.value)}
           className="w-full mt-1 px-3 py-2 rounded-md border bg-background"
         >
           <option value="">All boards</option>
@@ -559,8 +685,70 @@ function AutomationBuilder({
           <option value="set_due_date">Set due date</option>
           <option value="post_comment">Post comment</option>
           <option value="move_group">Move to group</option>
+          <option value="set_column">Set column value</option>
           <option value="send_message">Send message to channel</option>
         </select>
+      </div>
+
+      {actionType === "notify" && (
+        <div>
+          <label className="text-sm font-medium">Notify</label>
+          <select
+            value={notifyUserId}
+            onChange={(e) => setNotifyUserId(e.target.value)}
+            className="w-full mt-1 px-3 py-2 rounded-md border bg-background"
+          >
+            {members.map((member) => (
+              <option key={member.id} value={member.id}>
+                {member.full_name || member.id}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      {actionType === "set_column" && (
+        <div className="space-y-2">
+          <select
+            value={columnId}
+            onChange={(e) => setColumnId(e.target.value)}
+            className="w-full px-3 py-2 rounded-md border bg-background"
+          >
+            <option value="">Select column</option>
+            {columns.map((column) => (
+              <option key={column.id} value={column.id}>
+                {column.name}
+              </option>
+            ))}
+          </select>
+          <input
+            type="text"
+            value={columnValue}
+            onChange={(e) => setColumnValue(e.target.value)}
+            placeholder="Value"
+            className="w-full px-3 py-2 rounded-md border bg-background"
+          />
+        </div>
+      )}
+
+      <div>
+        <label className="text-sm font-medium">Only if (optional)</label>
+        <div className="mt-1 flex gap-2">
+          <input
+            type="text"
+            value={conditionField}
+            onChange={(e) => setConditionField(e.target.value)}
+            placeholder="Field or column id"
+            className="flex-1 px-3 py-2 rounded-md border bg-background"
+          />
+          <input
+            type="text"
+            value={conditionValue}
+            onChange={(e) => setConditionValue(e.target.value)}
+            placeholder="Equals"
+            className="flex-1 px-3 py-2 rounded-md border bg-background"
+          />
+        </div>
       </div>
 
       <div className="pt-4 flex justify-end gap-2">

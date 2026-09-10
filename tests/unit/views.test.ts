@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyViewToItems, statusCountsFromItems, visibleColumnsForView, workloadFromItems } from "@/lib/views/apply";
+import { applyViewToItems, rowColorForItem, statusCountsFromItems, visibleColumnsForView, workloadFromItems } from "@/lib/views/apply";
 import { emptyViewConfig, parseViewConfig } from "@/lib/db/views";
 import type { ItemWithCells } from "@/types/app.types";
 import type { BoardColumn, Profile } from "@/types/database.types";
@@ -252,5 +252,105 @@ describe("parseViewConfig", () => {
       display: "chart",
     });
     expect(config.display).toBe("chart");
+  });
+
+  it("reads column widths, search, and group-by", () => {
+    const config = parseViewConfig({
+      filters: [],
+      sorts: [],
+      hiddenColumns: [],
+      columnOrder: [],
+      columnWidths: { item: 400, "col-status": 200 },
+      search: "ada",
+      groupByColumnId: "col-status",
+      personFilter: "user-1",
+    });
+    expect(config.columnWidths).toEqual({ item: 400, "col-status": 200 });
+    expect(config.search).toBe("ada");
+    expect(config.groupByColumnId).toBe("col-status");
+    expect(config.personFilter).toBe("user-1");
+  });
+
+  it("reads color rules and drops invalid ones", () => {
+    const config = parseViewConfig({
+      filters: [],
+      sorts: [],
+      hiddenColumns: [],
+      columnOrder: [],
+      colorRules: [
+        { columnId: "col-status", operator: "equals", value: "done", color: "#10b981" },
+        { columnId: "bad", operator: "contains", value: "x", color: "#ef4444" },
+      ],
+    });
+    expect(config.colorRules).toEqual([
+      { columnId: "col-status", operator: "equals", value: "done", color: "#10b981" },
+    ]);
+  });
+});
+
+describe("rowColorForItem", () => {
+  it("tints a row when status equals a rule", () => {
+    expect(
+      rowColorForItem(items[1], columns, [
+        { columnId: "col-status", operator: "equals", value: "done", color: "#10b981" },
+      ])
+    ).toBe("#10b981");
+  });
+
+  it("tints a row when a number is greater than the rule", () => {
+    const numberColumn = {
+      id: "col-num",
+      board_id: "board-1",
+      key: "score",
+      name: "Score",
+      type: "number",
+      config: {},
+      position: 2,
+      created_at: "2026-01-01T00:00:00Z",
+    } as BoardColumn;
+    const scored = item("n", {
+      "col-num": {
+        item_id: "n",
+        column_id: "col-num",
+        value: { value: 12 },
+        updated_at: "",
+        updated_by: "user-1",
+        version: 1,
+      },
+    });
+    expect(
+      rowColorForItem(scored, [numberColumn], [
+        { columnId: "col-num", operator: "gt", value: 10, color: "#ef4444" },
+      ])
+    ).toBe("#ef4444");
+  });
+
+  it("returns null when no rule matches", () => {
+    expect(
+      rowColorForItem(items[0], columns, [
+        { columnId: "col-status", operator: "equals", value: "done", color: "#10b981" },
+      ])
+    ).toBeNull();
+  });
+});
+
+describe("applyViewToItems search and person", () => {
+  it("filters by board search across name and email", () => {
+    const result = applyViewToItems(
+      items,
+      { ...emptyViewConfig(), search: "ada" },
+      columns
+    );
+    expect(result.map((row) => row.id)).toEqual(["a"]);
+  });
+
+  it("filters by person assignee", () => {
+    const assigned = [{ ...items[0], assignee_id: "user-9" }, items[1]];
+    const result = applyViewToItems(
+      assigned,
+      { ...emptyViewConfig(), personFilter: "user-9" },
+      columns
+    );
+    expect(result.map((row) => row.id)).toEqual(["a"]);
   });
 });

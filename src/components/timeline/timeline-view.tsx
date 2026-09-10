@@ -36,6 +36,8 @@ import {
 } from "@/components/ui/tooltip";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils/cn";
+import { getBoardBlockEdgesAction, updateCell, updateItem } from "@/lib/actions/items";
+import { criticalPathIds } from "@/lib/gantt/critical-path";
 import type { ItemWithCells, BoardWithGroups } from "@/types/app.types";
 import type { Profile } from "@/types/database.types";
 
@@ -71,6 +73,21 @@ export function TimelineView({
     return startOfWeek(today);
   });
   const scrollRef = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState<Array<{ sourceId: string; targetId: string }>>([]);
+  const [dateDrafts, setDateDrafts] = useState<Record<string, { start: string; due: string }>>({});
+  const dateDraftsRef = useRef(dateDrafts);
+  dateDraftsRef.current = dateDrafts;
+  const [resizing, setResizing] = useState<{
+    itemId: string;
+    edge: "start" | "end";
+    originX: number;
+    start: string;
+    due: string;
+  } | null>(null);
+
+  useEffect(() => {
+    void getBoardBlockEdgesAction(board.id).then(setEdges);
+  }, [board.id]);
 
   // Calculate date range based on items
   const dateRange = useMemo(() => {
@@ -119,10 +136,92 @@ export function TimelineView({
     return cols;
   }, [viewStart, zoomLevel]);
 
-  // Get items with dates
-  const itemsWithDates = useMemo(() => {
-    return items.filter((item) => item.due_date || item.start_date);
-  }, [items]);
+  const datedItems = useMemo(() => {
+    return items
+      .map((item) => {
+        const draft = dateDrafts[item.id];
+        return {
+          ...item,
+          start_date: draft?.start ?? item.start_date,
+          due_date: draft?.due ?? item.due_date,
+        };
+      })
+      .filter((item) => item.due_date || item.start_date);
+  }, [items, dateDrafts]);
+
+  const criticalIds = useMemo(
+    () =>
+      criticalPathIds(
+        datedItems.map((item) => ({
+          id: item.id,
+          start: item.start_date,
+          due: item.due_date,
+        })),
+        edges
+      ),
+    [datedItems, edges]
+  );
+
+  const dateFromDelta = (base: Date, deltaX: number) => {
+    const colWidth = COLUMN_WIDTH[zoomLevel];
+    const days =
+      zoomLevel === "day"
+        ? Math.round(deltaX / colWidth)
+        : zoomLevel === "week"
+          ? Math.round((deltaX / colWidth) * 7)
+          : Math.round((deltaX / colWidth) * 30);
+    return format(addDays(base, days), "yyyy-MM-dd");
+  };
+
+  useEffect(() => {
+    if (!resizing || !canEdit) return;
+    const onMove = (event: PointerEvent) => {
+      const deltaX = event.clientX - resizing.originX;
+      if (resizing.edge === "start") {
+        const nextStart = dateFromDelta(parseISO(resizing.start), deltaX);
+        if (nextStart <= resizing.due) {
+          setDateDrafts((current) => ({
+            ...current,
+            [resizing.itemId]: { start: nextStart, due: resizing.due },
+          }));
+        }
+        return;
+      }
+      const nextDue = dateFromDelta(parseISO(resizing.due), deltaX);
+      if (nextDue >= resizing.start) {
+        setDateDrafts((current) => ({
+          ...current,
+          [resizing.itemId]: { start: resizing.start, due: nextDue },
+        }));
+      }
+    };
+    const onUp = async () => {
+      const draft = dateDraftsRef.current[resizing.itemId] ?? {
+        start: resizing.start,
+        due: resizing.due,
+      };
+      setResizing(null);
+      await updateItem(resizing.itemId, { start_date: draft.start, due_date: draft.due });
+      const timelineColumn = board.columns.find((column) => column.type === "timeline");
+      if (timelineColumn) {
+        await updateCell(resizing.itemId, timelineColumn.id, {
+          start: draft.start,
+          end: draft.due,
+        });
+      }
+      setDateDrafts((current) => {
+        const next = { ...current };
+        delete next[resizing.itemId];
+        return next;
+      });
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp, { once: true });
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+  }, [resizing, canEdit, items, board.columns, zoomLevel]);
 
   // Calculate bar position for an item
   const getBarStyle = (item: ItemWithCells) => {
@@ -243,7 +342,7 @@ export function TimelineView({
             Items
           </div>
           <ScrollArea className="h-[calc(100%-60px)]">
-            {itemsWithDates.map((item, index) => {
+            {datedItems.map((item, index) => {
               const assignee = members.find((m) => m.id === item.assignee_id);
               return (
                 <div
@@ -263,7 +362,7 @@ export function TimelineView({
                 </div>
               );
             })}
-            {itemsWithDates.length === 0 && (
+            {datedItems.length === 0 && (
               <div className="p-4 text-sm text-muted-foreground text-center">
                 No items with dates
               </div>
@@ -295,9 +394,11 @@ export function TimelineView({
             </div>
 
             {/* Item rows */}
-            {itemsWithDates.map((item) => {
+            <div className="relative" style={{ height: datedItems.length * ROW_HEIGHT }}>
+            {datedItems.map((item) => {
               const barStyle = getBarStyle(item);
               const color = getBarColor(item);
+              const onCritical = criticalIds.has(item.id);
 
               return (
                 <div
@@ -316,6 +417,26 @@ export function TimelineView({
                           col.isWeekend && zoomLevel === "day" && "bg-muted/30"
                         )}
                         style={{ width: COLUMN_WIDTH[zoomLevel] }}
+                        onDragOver={(event) => {
+                          if (canEdit) event.preventDefault();
+                        }}
+                        onDrop={async (event) => {
+                          if (!canEdit) return;
+                          event.preventDefault();
+                          const itemId = event.dataTransfer.getData("text/item-id");
+                          if (!itemId) return;
+                          const date = format(col.date, "yyyy-MM-dd");
+                          const dragged = items.find((entry) => entry.id === itemId);
+                          const start =
+                            dragged?.start_date && dragged.start_date <= date
+                              ? dragged.start_date
+                              : date;
+                          await updateItem(itemId, { due_date: date, start_date: start });
+                          const timelineColumn = board.columns.find((column) => column.type === "timeline");
+                          if (timelineColumn) {
+                            await updateCell(itemId, timelineColumn.id, { start, end: date });
+                          }
+                        }}
                       />
                     ))}
                   </div>
@@ -325,18 +446,65 @@ export function TimelineView({
                     <TooltipTrigger asChild>
                       <div
                         className={cn(
-                          "absolute top-2 h-6 rounded cursor-pointer transition-all hover:shadow-md"
+                          "absolute top-2 h-6 rounded cursor-pointer transition-all hover:shadow-md",
+                          onCritical && "ring-2 ring-amber-400"
                         )}
                         style={{
                           left: barStyle.left,
                           width: barStyle.width,
                           backgroundColor: color,
                         }}
+                        draggable={canEdit && !resizing}
+                        onDragStart={(event) => {
+                          event.dataTransfer.setData("text/item-id", item.id);
+                        }}
                         onClick={() => onItemClick?.(item)}
                       >
+                        {canEdit && (
+                          <button
+                            type="button"
+                            aria-label="Resize start"
+                            className="absolute left-0 top-0 h-full w-1.5 cursor-ew-resize rounded-l bg-white/40"
+                            onPointerDown={(event) => {
+                              event.preventDefault();
+                              event.stopPropagation();
+                              const start = item.start_date || item.due_date;
+                              const due = item.due_date || item.start_date;
+                              if (!start || !due) return;
+                              setResizing({
+                                itemId: item.id,
+                                edge: "start",
+                                originX: event.clientX,
+                                start,
+                                due,
+                              });
+                            }}
+                          />
+                        )}
                         <span className="px-2 text-xs text-white font-medium truncate block leading-6">
                           {item.name}
                         </span>
+                        {canEdit && (
+                          <button
+                            type="button"
+                            aria-label="Resize end"
+                            className="absolute right-0 top-0 h-full w-1.5 cursor-ew-resize rounded-r bg-white/40"
+                            onPointerDown={(event) => {
+                              event.preventDefault();
+                              event.stopPropagation();
+                              const start = item.start_date || item.due_date;
+                              const due = item.due_date || item.start_date;
+                              if (!start || !due) return;
+                              setResizing({
+                                itemId: item.id,
+                                edge: "end",
+                                originX: event.clientX,
+                                start,
+                                due,
+                              });
+                            }}
+                          />
+                        )}
                       </div>
                     </TooltipTrigger>
                     <TooltipContent>
@@ -358,6 +526,61 @@ export function TimelineView({
                 </div>
               );
             })}
+            {datedItems.length > 0 && (
+              <svg
+                className="pointer-events-none absolute inset-0"
+                width={totalWidth}
+                height={datedItems.length * ROW_HEIGHT}
+              >
+                <defs>
+                  <marker
+                    id="gantt-arrow"
+                    markerWidth="8"
+                    markerHeight="8"
+                    refX="7"
+                    refY="4"
+                    orient="auto"
+                  >
+                    <path d="M0,0 L8,4 L0,8 Z" className="fill-muted-foreground/70" />
+                  </marker>
+                  <marker
+                    id="gantt-arrow-critical"
+                    markerWidth="8"
+                    markerHeight="8"
+                    refX="7"
+                    refY="4"
+                    orient="auto"
+                  >
+                    <path d="M0,0 L8,4 L0,8 Z" fill="#f59e0b" />
+                  </marker>
+                </defs>
+                {edges.map((edge) => {
+                  const sourceIndex = datedItems.findIndex((item) => item.id === edge.sourceId);
+                  const targetIndex = datedItems.findIndex((item) => item.id === edge.targetId);
+                  if (sourceIndex < 0 || targetIndex < 0) return null;
+                  const source = getBarStyle(datedItems[sourceIndex]);
+                  const target = getBarStyle(datedItems[targetIndex]);
+                  const x1 = source.left + source.width;
+                  const y1 = sourceIndex * ROW_HEIGHT + ROW_HEIGHT / 2;
+                  const x2 = target.left;
+                  const y2 = targetIndex * ROW_HEIGHT + ROW_HEIGHT / 2;
+                  const mid = (x1 + x2) / 2;
+                  const critical = criticalIds.has(edge.sourceId) && criticalIds.has(edge.targetId);
+                  return (
+                    <path
+                      key={`${edge.sourceId}-${edge.targetId}`}
+                      d={`M ${x1} ${y1} C ${mid} ${y1}, ${mid} ${y2}, ${x2} ${y2}`}
+                      fill="none"
+                      stroke={critical ? "#f59e0b" : "currentColor"}
+                      strokeWidth={critical ? 2 : 1.25}
+                      className={critical ? "" : "text-muted-foreground/60"}
+                      markerEnd={critical ? "url(#gantt-arrow-critical)" : "url(#gantt-arrow)"}
+                    />
+                  );
+                })}
+              </svg>
+            )}
+            </div>
           </div>
           <ScrollBar orientation="horizontal" />
         </ScrollArea>
@@ -366,7 +589,8 @@ export function TimelineView({
       {/* Legend */}
       <div className="px-4 py-2 border-t bg-muted/30 text-xs text-muted-foreground">
         <span>
-          {itemsWithDates.length} item{itemsWithDates.length !== 1 ? "s" : ""} with dates
+          {datedItems.length} item{datedItems.length !== 1 ? "s" : ""} with dates
+          {criticalIds.size > 0 ? ` · ${criticalIds.size} on the critical path` : ""}
         </span>
       </div>
     </div>

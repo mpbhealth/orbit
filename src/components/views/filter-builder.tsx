@@ -22,6 +22,8 @@ import type { BoardColumn, Profile } from "@/types/database.types";
 import type { FilterGroup, FilterCondition } from "@/lib/views/config";
 import { filterOperatorsForType, isColumnType, isOptionColumnType } from "@/lib/columns";
 import type { ColumnOption } from "@/lib/columns";
+import { useUser } from "@/providers/supabase-provider";
+import { startOfWeek, endOfWeek, format } from "date-fns";
 
 interface FilterBuilderProps {
   columns: BoardColumn[];
@@ -123,7 +125,7 @@ export function FilterBuilder({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className="gap-2" data-tour="board-filters">
+        <Button variant="ghost" size="sm" className="h-8 gap-2" data-tour="board-filters">
           <Filter className="h-4 w-4" />
           Filter
           {activeFiltersCount > 0 && (
@@ -334,34 +336,11 @@ function FilterValueInput({
   }
 
   if (type === "person") {
-    return (
-      <Select
-        value={typeof value === "string" && value ? value : undefined}
-        onValueChange={onChange}
-      >
-        <SelectTrigger className="flex-1 h-8">
-          <SelectValue placeholder="Person" />
-        </SelectTrigger>
-        <SelectContent>
-          {members.map((member) => (
-            <SelectItem key={member.id} value={member.id}>
-              {member.full_name || "Unknown"}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    );
+    return <PersonFilterValue members={members} value={value} onChange={onChange} />;
   }
 
   if (type === "date" || type === "timeline") {
-    return (
-      <Input
-        type="date"
-        value={String(value || "")}
-        onChange={(e) => onChange(e.target.value)}
-        className="flex-1 h-8"
-      />
-    );
+    return <DateFilterValue value={value} onChange={onChange} />;
   }
 
   if (type === "number" || type === "rating") {
@@ -385,5 +364,74 @@ function FilterValueInput({
       placeholder="Value"
       className="flex-1 h-8"
     />
+  );
+}
+
+function PersonFilterValue({
+  members,
+  value,
+  onChange,
+}: {
+  members: Profile[];
+  value: unknown;
+  onChange: (value: unknown) => void;
+}) {
+  const { user } = useUser();
+  return (
+    <Select
+      value={typeof value === "string" && value ? value : undefined}
+      onValueChange={onChange}
+    >
+      <SelectTrigger className="flex-1 h-8">
+        <SelectValue placeholder="Person" />
+      </SelectTrigger>
+      <SelectContent>
+        {user && <SelectItem value={user.id}>Me</SelectItem>}
+        {members.map((member) => (
+          <SelectItem key={member.id} value={member.id}>
+            {member.full_name || "Unknown"}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+function DateFilterValue({
+  value,
+  onChange,
+}: {
+  value: unknown;
+  onChange: (value: unknown) => void;
+}) {
+  const applyPreset = (preset: string) => {
+    const now = new Date();
+    if (preset === "this_week") {
+      onChange(format(startOfWeek(now), "yyyy-MM-dd"));
+      return;
+    }
+    if (preset === "week_end") {
+      onChange(format(endOfWeek(now), "yyyy-MM-dd"));
+    }
+  };
+
+  return (
+    <div className="flex flex-1 items-center gap-1">
+      <Select onValueChange={applyPreset}>
+        <SelectTrigger className="h-8 w-[110px]">
+          <SelectValue placeholder="Preset" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="this_week">This week</SelectItem>
+          <SelectItem value="week_end">Week end</SelectItem>
+        </SelectContent>
+      </Select>
+      <Input
+        type="date"
+        value={String(value || "")}
+        onChange={(e) => onChange(e.target.value)}
+        className="h-8 flex-1"
+      />
+    </div>
   );
 }

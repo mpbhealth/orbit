@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 
 export async function POST(request: NextRequest) {
   try {
-    const { formId, data } = await request.json();
+    const { formId, data, captchaToken, captchaAnswer } = await request.json();
 
     if (!formId || !data) {
       return NextResponse.json(
@@ -20,7 +20,10 @@ export async function POST(request: NextRequest) {
                       "unknown";
     const userAgent = headersList.get("user-agent") || undefined;
 
-    const result = await submitPublicForm(formId, data, ipAddress, userAgent);
+    const result = await submitPublicForm(formId, data, ipAddress, userAgent, {
+      token: captchaToken,
+      answer: captchaAnswer,
+    });
 
     if (!result.success) {
       return NextResponse.json(

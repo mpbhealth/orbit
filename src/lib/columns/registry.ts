@@ -219,8 +219,35 @@ const DEFINITIONS: ColumnTypeDefinition[] = [
   {
     type: "formula",
     label: "Formula",
-    description: "Imported snapshot (not live)",
+    description: "Live calculation from other columns",
     icon: "formula",
+    platform: true,
+    sortable: true,
+    filterOperators: TEXT_FILTERS,
+  },
+  {
+    type: "connect",
+    label: "Connect",
+    description: "Link an item on another board",
+    icon: "connect",
+    platform: true,
+    sortable: true,
+    filterOperators: TEXT_FILTERS,
+  },
+  {
+    type: "mirror",
+    label: "Mirror",
+    description: "Live value from a connected item",
+    icon: "mirror",
+    platform: true,
+    sortable: true,
+    filterOperators: TEXT_FILTERS,
+  },
+  {
+    type: "doc",
+    label: "Doc",
+    description: "Link to a Workdoc",
+    icon: "doc",
     platform: true,
     sortable: true,
     filterOperators: TEXT_FILTERS,
@@ -288,6 +315,10 @@ export function defaultConfigForType(
       return { maxLength: 4000 };
     case "number":
       return { format: "number" };
+    case "formula":
+      return { expression: "" };
+    case "mirror":
+      return { connectColumnId: "", remoteColumnId: "", remoteBoardId: "" };
     default:
       return {};
   }

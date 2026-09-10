@@ -56,6 +56,8 @@ export interface DockAction {
   mobileNav?: boolean; // Show in mobile bottom nav
 }
 
+const GUEST_DOCK_IDS = new Set(["boards", "my-work", "learn", "search", "inbox"]);
+
 const defaultDockActions: DockAction[] = [
   { id: "station", icon: Home, label: "Station", shortcut: "G S", glow: "cyan", mobileNav: true },
   { id: "quick-add", icon: Plus, label: "Quick Add", shortcut: "N", glow: "emerald", mobileNav: true },
@@ -87,6 +89,10 @@ export function CommandDock() {
   const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [mentionCount, setMentionCount] = useState(0);
   const [dockActions, setDockActions] = useState<DockAction[]>(defaultDockActions);
+  const isGuest = Boolean(currentWorkspace?.isGuest);
+  const visibleDockActions = isGuest
+    ? dockActions.filter((action) => GUEST_DOCK_IDS.has(action.id))
+    : dockActions;
   
   const dockRef = useRef<HTMLDivElement>(null);
 
@@ -186,9 +192,9 @@ export function CommandDock() {
         e.preventDefault();
         const handleSecondKey = (e2: KeyboardEvent) => {
           document.removeEventListener("keydown", handleSecondKey);
-          if (e2.key === "s" && currentWorkspace) {
+          if (e2.key === "s" && currentWorkspace && !currentWorkspace.isGuest) {
             router.push(workspacePath(currentWorkspace.id, "station"));
-          } else if (e2.key === "q" && currentWorkspace) {
+          } else if (e2.key === "q" && currentWorkspace && !currentWorkspace.isGuest) {
             router.push(workspacePath(currentWorkspace.id, "quicklinks"));
           } else if (e2.key === "b" && currentWorkspace) {
             router.push(workspacePath(currentWorkspace.id, "boards"));
@@ -196,9 +202,9 @@ export function CommandDock() {
             router.push(APP.myWork);
           } else if (e2.key === "h") {
             router.push(APP.learn);
-          } else if (e2.key === "d" && currentWorkspace) {
+          } else if (e2.key === "d" && currentWorkspace && !currentWorkspace.isGuest) {
             router.push(workspacePath(currentWorkspace.id, "dashboard"));
-          } else if (e2.key === "a" && currentWorkspace) {
+          } else if (e2.key === "a" && currentWorkspace && !currentWorkspace.isGuest) {
             router.push(workspacePath(currentWorkspace.id, "automations"));
           }
         };
@@ -314,8 +320,8 @@ export function CommandDock() {
 
   // Mobile bottom navigation
   if (isMobile) {
-    const mobileNavActions = dockActions.filter(a => a.mobileNav);
-    const moreActions = dockActions.filter(a => !a.mobileNav);
+    const mobileNavActions = visibleDockActions.filter(a => a.mobileNav);
+    const moreActions = visibleDockActions.filter(a => !a.mobileNav);
 
     return (
       <>
@@ -369,7 +375,7 @@ export function CommandDock() {
           className={cn(
           "fixed bottom-0 left-0 right-0 z-40",
           "flex items-stretch justify-around",
-          "bg-card/95 backdrop-blur-xl border-t",
+          "bg-card border-t",
           "safe-area-bottom"
         )}>
           {mobileNavActions.map((action) => (
@@ -502,12 +508,12 @@ export function CommandDock() {
         >
           <div className={cn(
             "relative flex items-center gap-1 px-3 py-2.5",
-            "orbit-dock orbit-dock-gradient orbit-noise"
+            "orbit-dock border bg-card"
           )}>
-            <div className="absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-cyan-400/30 to-transparent" />
+            <div className="absolute inset-x-4 top-0 h-px bg-border" />
             
             <div className="flex items-center gap-1">
-              {dockActions.map((action, index) => (
+              {visibleDockActions.map((action, index) => (
                 <DockItem
                   key={action.id}
                   action={action}
@@ -560,14 +566,6 @@ interface MobileNavItemProps {
 
 function MobileNavItem({ action, isActive, onClick }: MobileNavItemProps) {
   const Icon = action.icon;
-  
-  const activeColorClass: Record<string, string> = {
-    cyan: "text-cyan-500",
-    violet: "text-violet-500",
-    emerald: "text-emerald-500",
-    amber: "text-amber-500",
-    rose: "text-rose-500",
-  };
 
   return (
     <button
@@ -577,9 +575,7 @@ function MobileNavItem({ action, isActive, onClick }: MobileNavItemProps) {
         "flex-1 py-2 px-1 min-h-[60px]",
         "relative",
         "active:bg-muted/50 transition-colors",
-        isActive 
-          ? action.glow ? activeColorClass[action.glow] : "text-primary"
-          : "text-muted-foreground"
+        isActive ? "text-primary" : "text-muted-foreground"
       )}
     >
       <div className="relative">
@@ -603,13 +599,7 @@ function MobileNavItem({ action, isActive, onClick }: MobileNavItemProps) {
         <motion.div
           layoutId="mobile-nav-indicator"
           className={cn(
-            "absolute top-0 left-1/2 -translate-x-1/2 w-8 h-0.5 rounded-full",
-            action.glow === "cyan" && "bg-cyan-500",
-            action.glow === "violet" && "bg-violet-500",
-            action.glow === "emerald" && "bg-emerald-500",
-            action.glow === "amber" && "bg-amber-500",
-            action.glow === "rose" && "bg-rose-500",
-            !action.glow && "bg-primary"
+            "absolute top-0 left-1/2 -translate-x-1/2 w-8 h-0.5 rounded-full bg-primary"
           )}
         />
       )}
@@ -626,30 +616,6 @@ interface DockItemProps {
 
 function DockItem({ action, isActive, onClick }: DockItemProps) {
   const Icon = action.icon;
-  
-  const glowClasses: Record<string, string> = {
-    cyan: "hover:text-cyan-700 dark:hover:text-cyan-400 hover:bg-cyan-500/10 hover:border-cyan-500/25",
-    violet: "hover:text-violet-700 dark:hover:text-violet-400 hover:bg-violet-500/10 hover:border-violet-500/25",
-    emerald: "hover:text-emerald-700 dark:hover:text-emerald-400 hover:bg-emerald-500/10 hover:border-emerald-500/25",
-    amber: "hover:text-amber-700 dark:hover:text-amber-400 hover:bg-amber-500/10 hover:border-amber-500/25",
-    rose: "hover:text-rose-700 dark:hover:text-rose-400 hover:bg-rose-500/10 hover:border-rose-500/25",
-  };
-
-  const activeClasses: Record<string, string> = {
-    cyan: "text-cyan-700 dark:text-cyan-400 bg-cyan-500/15 border-cyan-500/30 shadow-orbit-glow-cyan",
-    violet: "text-violet-700 dark:text-violet-400 bg-violet-500/15 border-violet-500/30 shadow-orbit-glow-violet",
-    emerald: "text-emerald-700 dark:text-emerald-400 bg-emerald-500/15 border-emerald-500/30 shadow-orbit-glow-emerald",
-    amber: "text-amber-700 dark:text-amber-400 bg-amber-500/15 border-amber-500/30",
-    rose: "text-rose-700 dark:text-rose-400 bg-rose-500/15 border-rose-500/30",
-  };
-
-  const glowEffects: Record<string, string> = {
-    cyan: "orbit-glow-cyan",
-    violet: "orbit-glow-violet",
-    emerald: "orbit-glow-emerald",
-    amber: "orbit-glow-amber",
-    rose: "orbit-glow-rose",
-  };
 
   return (
     <Tooltip>
@@ -663,9 +629,8 @@ function DockItem({ action, isActive, onClick }: DockItemProps) {
             "relative flex items-center justify-center w-11 h-11 rounded-xl",
             "text-muted-foreground border border-transparent",
             "transition-all duration-200",
-            action.glow && glowClasses[action.glow],
-            action.glow && glowEffects[action.glow],
-            isActive && action.glow && activeClasses[action.glow],
+            "hover:text-foreground hover:bg-muted",
+            isActive && "text-foreground bg-muted border-border",
           )}
         >
           <Icon className="w-5 h-5" strokeWidth={1.75} />
@@ -690,15 +655,7 @@ function DockItem({ action, isActive, onClick }: DockItemProps) {
           {isActive && (
             <motion.div
               layoutId="dock-active-indicator"
-              className={cn(
-                "absolute -bottom-1 w-1.5 h-1.5 rounded-full",
-                action.glow === "cyan" && "bg-cyan-400",
-                action.glow === "violet" && "bg-violet-400",
-                action.glow === "emerald" && "bg-emerald-400",
-                action.glow === "amber" && "bg-amber-400",
-                action.glow === "rose" && "bg-rose-400",
-                !action.glow && "bg-primary"
-              )}
+              className="absolute -bottom-1 w-1.5 h-1.5 rounded-full bg-primary"
             />
           )}
         </motion.button>

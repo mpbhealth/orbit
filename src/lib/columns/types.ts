@@ -44,7 +44,10 @@ export type ColumnIconName =
   | "hour"
   | "week"
   | "location"
-  | "formula";
+  | "formula"
+  | "connect"
+  | "mirror"
+  | "doc";
 
 export interface ColumnTypeDefinition {
   type: ColumnType;
@@ -82,4 +85,7 @@ export const PLATFORM_COLUMN_TYPES: ColumnType[] = [
   "week",
   "location",
   "formula",
+  "connect",
+  "mirror",
+  "doc",
 ];

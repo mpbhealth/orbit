@@ -511,6 +511,31 @@ export async function updateColumn(
 }
 
 /**
+ * Persist column order on the board schema
+ */
+export async function reorderBoardColumns(
+  boardId: string,
+  columnIds: string[]
+): Promise<ActionResult> {
+  const access = await requireBoardAccess(boardId);
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
+
+  const updates = columnIds.map((id, index) =>
+    access.supabase.from("board_columns").update({ position: index }).eq("id", id)
+  );
+  const results = await Promise.all(updates);
+  const failed = results.find((result) => result.error);
+  if (failed?.error) {
+    return { success: false, error: failed.error.message };
+  }
+
+  revalidatePath("/", "layout");
+  return { success: true };
+}
+
+/**
  * Delete a column
  */
 export async function deleteColumn(columnId: string): Promise<ActionResult> {

@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { ChevronRight, LayoutGrid, Calendar, Kanban, Menu, GanttChart, PieChart, Users } from "lucide-react";
+import { ChevronRight, LayoutGrid, Calendar, Kanban, Menu, GanttChart, PieChart, Users, ClipboardList } from "lucide-react";
 import { AryxLogo } from "@/components/brand/aryx-logo";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -65,6 +65,12 @@ export function Header({ title, breadcrumbs, boardId, workspaceId }: HeaderProps
           label: "Workload",
           icon: Users,
           active: pathname.includes("/workload"),
+        },
+        {
+          href: `${boardBase}/forms`,
+          label: "Form",
+          icon: ClipboardList,
+          active: pathname.includes("/forms"),
         },
       ]
     : [];
@@ -148,18 +154,18 @@ export function Header({ title, breadcrumbs, boardId, workspaceId }: HeaderProps
             <div
               data-tour="board-views"
               className={cn(
-              "flex items-center rounded-lg border bg-muted/50 p-0.5 sm:p-1 overflow-x-auto max-w-[52vw] sm:max-w-none"
+              "flex items-center overflow-x-auto max-w-[52vw] sm:max-w-none"
             )}>
               {viewLinks.map((link) => (
                 <Link key={link.href} href={link.href}>
                   <Button
-                    variant={link.active ? "secondary" : "ghost"}
+                    variant="ghost"
                     size="sm"
                     className={cn(
-                      "h-8 sm:h-9",
+                      "h-8",
                       "px-2 sm:px-3",
                       "gap-1 sm:gap-2",
-                      link.active && "bg-background shadow-sm"
+                      link.active && "text-foreground font-medium"
                     )}
                   >
                     <link.icon className="h-4 w-4" />

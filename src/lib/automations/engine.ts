@@ -25,6 +25,7 @@ export interface AutomationAction {
   type: "assign_user" | "set_due_date" | "post_comment" | "notify" | "move_group" | "set_column" | "create_subitem" | "send_message";
   config: {
     userId?: string;
+    notifyUserIds?: string[];
     daysFromNow?: number;
     comment?: string;
     channelId?: string;
@@ -32,6 +33,7 @@ export interface AutomationAction {
     groupId?: string;
     columnId?: string;
     columnValue?: string;
+    value?: unknown;
     subitemName?: string;
   };
 }
@@ -114,7 +116,10 @@ export async function evaluateAutomation(
 
       if (item) {
         for (const condition of conditions) {
-          const cellValue = getCellValue(item, condition.field);
+          const cellValue = getCellValue(
+            item,
+            (condition as AutomationCondition & { columnId?: string }).columnId || condition.field
+          );
           if (!evaluateCondition(cellValue, condition.operator, condition.value)) {
             return false;
           }
@@ -269,10 +274,11 @@ async function executeAction(
         return { type: "action_executed", data: { action: "post_comment" }, timestamp };
 
       case "notify":
-        if (action.config.userId) {
+        const notifyUserId = action.config.userId || action.config.notifyUserIds?.[0];
+        if (notifyUserId) {
           await adminClient.from("notifications").insert({
             workspace_id: workspaceId,
-            user_id: action.config.userId,
+            user_id: notifyUserId,
             type: "mention",
             payload: {
               message: action.config.message,
@@ -293,12 +299,17 @@ async function executeAction(
         return { type: "action_executed", data: { action: "move_group" }, timestamp };
 
       case "set_column":
-        if (context.itemId && action.config.columnId && action.config.columnValue) {
+        const rawValue = action.config.columnValue ?? action.config.value;
+        if (context.itemId && action.config.columnId && rawValue != null && rawValue !== "") {
+          const cellValue =
+            typeof rawValue === "object" && rawValue !== null
+              ? rawValue
+              : { value: rawValue, optionId: String(rawValue) };
           await adminClient.from("item_cells").upsert(
             {
               item_id: context.itemId,
               column_id: action.config.columnId,
-              value: action.config.columnValue,
+              value: cellValue as Json,
               updated_by: context.userId || "system",
             },
             { onConflict: "item_id,column_id" }
@@ -379,8 +390,10 @@ function evaluateCondition(value: string, operator: string, expected: string): b
     case "not_contains":
       return !normalizedValue.includes(normalizedExpected);
     case "is_empty":
+    case "isEmpty":
       return !value || value === "";
     case "is_not_empty":
+    case "isNotEmpty":
       return !!value && value !== "";
     default:
       return true;

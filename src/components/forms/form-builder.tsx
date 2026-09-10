@@ -34,10 +34,11 @@ interface FormField {
   id: string;
   key: string;
   label: string;
-  type: "text" | "number" | "date" | "checkbox" | "textarea" | "select";
+  type: "text" | "number" | "date" | "checkbox" | "textarea" | "select" | "email" | "phone";
   column_key?: string;
   required: boolean;
   placeholder?: string;
+  options?: { label: string; value: string }[];
 }
 
 interface FormBuilderProps {
@@ -397,6 +398,9 @@ export function FormBuilder({
                       <SelectItem value="number">Number</SelectItem>
                       <SelectItem value="date">Date</SelectItem>
                       <SelectItem value="checkbox">Checkbox</SelectItem>
+                      <SelectItem value="select">Select / Status</SelectItem>
+                      <SelectItem value="email">Email</SelectItem>
+                      <SelectItem value="phone">Phone</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -405,9 +409,30 @@ export function FormBuilder({
                   <Label>Map to Column</Label>
                   <Select
                     value={field.column_key || ""}
-                    onValueChange={(v) =>
-                      handleUpdateField(field.id, { column_key: v || undefined })
-                    }
+                    onValueChange={(v) => {
+                      const column = columns.find((entry) => entry.key === v);
+                      const options =
+                        column &&
+                        column.config &&
+                        typeof column.config === "object" &&
+                        !Array.isArray(column.config)
+                          ? ((column.config as { options?: Array<{ id: string; label: string }> }).options ?? []).map(
+                              (option) => ({ label: option.label, value: option.id })
+                            )
+                          : undefined;
+                      handleUpdateField(field.id, {
+                        column_key: v || undefined,
+                        options,
+                        type:
+                          column?.type === "status" || column?.type === "dropdown"
+                            ? "select"
+                            : column?.type === "email"
+                              ? "email"
+                              : column?.type === "phone"
+                                ? "phone"
+                                : field.type,
+                      });
+                    }}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="None" />

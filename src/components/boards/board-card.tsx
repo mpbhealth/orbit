@@ -66,8 +66,8 @@ export function BoardCard({ board, workspaceId, folders, canManage }: BoardCardP
     <>
       <div className="relative">
         <Link href={boardPath(workspaceId, board.id)}>
-          <Card className="group cursor-pointer transition-all hover:shadow-md hover:border-primary/50">
-            <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2 pr-12">
+          <Card className="group cursor-pointer rounded-[var(--work-radius)] transition-all hover:shadow-md hover:border-primary/50">
+            <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-1 pt-3 pr-12">
               <div className="flex items-center gap-3 min-w-0">
                 <BoardGlyph color={board.color} icon={board.icon} />
                 <div className="min-w-0">

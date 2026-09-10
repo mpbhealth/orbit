@@ -8,6 +8,11 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { StatusChart } from "./widgets/status-chart";
@@ -16,8 +21,10 @@ import { OverdueCard } from "./widgets/overdue-card";
 import { RecentActivityWidget } from "./widgets/recent-activity";
 import { TimeLoggedCard } from "./widgets/time-logged-card";
 import { WorkloadChart } from "./widgets/workload-chart";
+import { ThroughputChart } from "./widgets/throughput-chart";
+import { AgingChart } from "./widgets/aging-chart";
 import { AddWidgetDialog } from "./add-widget-dialog";
-import { deleteWidgetAction, type WidgetType } from "@/lib/actions/dashboards";
+import { deleteWidgetAction, updateWidgetAction } from "@/lib/actions/dashboards";
 import { cn } from "@/lib/utils/cn";
 import type { DashboardWidget, Board } from "@/types/database.types";
 
@@ -87,6 +94,10 @@ export function WidgetGrid({
         return <TimeLoggedCard workspaceId={workspaceId} boardId={boardId} />;
       case "team_workload":
         return <WorkloadChart workspaceId={workspaceId} boardId={boardId} />;
+      case "throughput":
+        return <ThroughputChart workspaceId={workspaceId} boardId={boardId} />;
+      case "aging":
+        return <AgingChart workspaceId={workspaceId} boardId={boardId} />;
       default:
         return (
           <div className="text-center py-8 text-muted-foreground">
@@ -118,10 +129,35 @@ export function WidgetGrid({
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem disabled>
-                        <Settings className="h-4 w-4 mr-2" />
-                        Configure
-                      </DropdownMenuItem>
+                      <DropdownMenuSub>
+                        <DropdownMenuSubTrigger>
+                          <Settings className="h-4 w-4 mr-2" />
+                          Filter board
+                        </DropdownMenuSubTrigger>
+                        <DropdownMenuSubContent>
+                          <DropdownMenuLabel>Board filter</DropdownMenuLabel>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            onClick={() => {
+                              void updateWidgetAction(widget.id, {}).then(onRefresh);
+                            }}
+                          >
+                            All boards
+                          </DropdownMenuItem>
+                          {boards.map((board) => (
+                            <DropdownMenuItem
+                              key={board.id}
+                              onClick={() => {
+                                void updateWidgetAction(widget.id, {
+                                  boardId: board.id,
+                                }).then(onRefresh);
+                              }}
+                            >
+                              {board.name}
+                            </DropdownMenuItem>
+                          ))}
+                        </DropdownMenuSubContent>
+                      </DropdownMenuSub>
                       <DropdownMenuItem
                         onClick={() => handleDelete(widget.id)}
                         className="text-destructive focus:text-destructive"

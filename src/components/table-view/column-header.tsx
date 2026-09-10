@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MoreHorizontal, Trash2, Pencil, SlidersHorizontal } from "lucide-react";
+import { MoreHorizontal, Trash2, Pencil, SlidersHorizontal, Pin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -12,24 +12,54 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { updateColumn, deleteColumn } from "@/lib/actions/boards";
-import { getColumnTypeDefinition, isOptionColumnType } from "@/lib/columns";
-import { getColumnTypeIcon } from "./column-type-icon";
+import { isOptionColumnType } from "@/lib/columns";
 import { ColumnSettingsDialog } from "./column-settings-dialog";
+import { ColumnResizeHandle } from "./column-resize-handle";
+import { cn } from "@/lib/utils/cn";
 import type { BoardColumn } from "@/types/database.types";
+
+function canCustomizeColumn(type: BoardColumn["type"]): boolean {
+  return (
+    isOptionColumnType(type) ||
+    type === "number" ||
+    type === "rating" ||
+    type === "long_text" ||
+    type === "person" ||
+    type === "file" ||
+    type === "formula" ||
+    type === "mirror"
+  );
+}
 
 interface ColumnHeaderProps {
   column: BoardColumn;
   canManage: boolean;
+  width: number;
+  pinned?: boolean;
+  stickyLeft?: number;
+  onWidthChange: (width: number) => void;
+  onWidthCommit: (width: number) => void;
+  onTogglePin?: () => void;
+  onDragStart?: () => void;
+  onDrop?: () => void;
 }
 
-export function ColumnHeader({ column, canManage }: ColumnHeaderProps) {
+export function ColumnHeader({
+  column,
+  canManage,
+  width,
+  pinned,
+  stickyLeft,
+  onWidthChange,
+  onWidthCommit,
+  onTogglePin,
+  onDragStart,
+  onDrop,
+}: ColumnHeaderProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [name, setName] = useState(column.name);
-
-  const definition = getColumnTypeDefinition(column.type);
-  const Icon = getColumnTypeIcon(definition?.icon ?? "text");
-  const canCustomize = isOptionColumnType(column.type);
+  const canCustomize = canCustomizeColumn(column.type);
 
   const handleSave = async () => {
     if (name.trim() && name.trim() !== column.name) {
@@ -38,12 +68,25 @@ export function ColumnHeader({ column, canManage }: ColumnHeaderProps) {
     setIsEditing(false);
   };
 
-  const handleDelete = async () => {
-    await deleteColumn(column.id);
-  };
-
   return (
-    <div className="w-40 shrink-0 px-3 py-2 font-medium text-sm border-r flex items-center justify-between group">
+    <div
+      className={cn(
+        "relative shrink-0 px-3 py-2 text-xs font-medium text-muted-foreground border-r flex items-center justify-between group",
+        pinned && "sticky z-10 bg-card"
+      )}
+      style={{ width, ...(pinned && stickyLeft != null ? { left: stickyLeft } : {}) }}
+      draggable={canManage}
+      onDragStart={(event) => {
+        const target = event.target as HTMLElement;
+        if (target.closest("[role='separator']") || target.closest("button")) {
+          event.preventDefault();
+          return;
+        }
+        onDragStart?.();
+      }}
+      onDragOver={(event) => event.preventDefault()}
+      onDrop={onDrop}
+    >
       {isEditing && canManage ? (
         <Input
           value={name}
@@ -57,14 +100,11 @@ export function ColumnHeader({ column, canManage }: ColumnHeaderProps) {
             }
           }}
           autoFocus
-          className="h-6 text-sm"
+          className="h-6 text-xs"
         />
       ) : (
         <>
-          <div className="flex items-center gap-2 truncate">
-            <Icon className="h-4 w-4 text-muted-foreground shrink-0" />
-            <span className="truncate">{column.name}</span>
-          </div>
+          <span className="truncate">{column.name}</span>
           {canManage && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -81,6 +121,12 @@ export function ColumnHeader({ column, canManage }: ColumnHeaderProps) {
                   <Pencil className="mr-2 h-4 w-4" />
                   Rename
                 </DropdownMenuItem>
+                {onTogglePin && (
+                  <DropdownMenuItem onClick={onTogglePin}>
+                    <Pin className="mr-2 h-4 w-4" />
+                    {pinned ? "Unpin" : "Pin"}
+                  </DropdownMenuItem>
+                )}
                 {canCustomize && (
                   <DropdownMenuItem onClick={() => setSettingsOpen(true)}>
                     <SlidersHorizontal className="mr-2 h-4 w-4" />
@@ -88,7 +134,10 @@ export function ColumnHeader({ column, canManage }: ColumnHeaderProps) {
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleDelete} className="text-destructive">
+                <DropdownMenuItem
+                  onClick={() => deleteColumn(column.id)}
+                  className="text-destructive"
+                >
                   <Trash2 className="mr-2 h-4 w-4" />
                   Delete
                 </DropdownMenuItem>
@@ -104,6 +153,7 @@ export function ColumnHeader({ column, canManage }: ColumnHeaderProps) {
           onOpenChange={setSettingsOpen}
         />
       )}
+      <ColumnResizeHandle width={width} onResize={onWidthChange} onResizeEnd={onWidthCommit} />
     </div>
   );
 }

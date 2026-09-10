@@ -1,5 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
-import type { ItemCell, Profile } from "@/types/database.types";
+import { connectTarget, mirrorConfig, resolveMirrorValue } from "@/lib/mirrors/resolve";
+import { getWorkDocTitles } from "@/lib/db/docs";
+import type { BoardColumn, ItemCell, Profile } from "@/types/database.types";
 import type { ItemWithCells } from "@/types/app.types";
 
 async function loadItemBadges(
@@ -124,6 +126,13 @@ export async function getBoardItems(
 
   const badges = await loadItemBadges(supabase, itemIds);
 
+  const { data: columns } = await supabase
+    .from("board_columns")
+    .select("id, type, key, name, config, board_id, position, created_at")
+    .eq("board_id", boardId);
+
+  await hydrateLiveColumns(supabase, cellsByItem, (columns ?? []) as BoardColumn[]);
+
   return items.map((item) => ({
     ...item,
     cells: cellsByItem[item.id] || {},
@@ -132,6 +141,94 @@ export async function getBoardItems(
     isBlocked: badges.blocked.has(item.id),
     totalTimeMinutes: badges.minutes[item.id] || 0,
   }));
+}
+
+async function hydrateLiveColumns(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  cellsByItem: Record<string, Record<string, ItemCell>>,
+  columns: BoardColumn[]
+) {
+  const connectColumns = columns.filter((column) => column.type === "connect");
+  const mirrorColumns = columns.filter((column) => column.type === "mirror");
+  const docColumns = columns.filter((column) => column.type === "doc");
+
+  const remoteItemIds = new Set<string>();
+  for (const cells of Object.values(cellsByItem)) {
+    for (const column of connectColumns) {
+      const target = connectTarget(cells[column.id]?.value);
+      if (target) remoteItemIds.add(target.itemId);
+    }
+  }
+
+  let remoteCells: Record<string, Record<string, ItemCell>> = {};
+  let remoteColumns: BoardColumn[] = [];
+  if (remoteItemIds.size > 0 && mirrorColumns.length > 0) {
+    const { data: remoteItems } = await supabase
+      .from("item_cells")
+      .select("*")
+      .in("item_id", [...remoteItemIds]);
+    for (const cell of remoteItems ?? []) {
+      if (!remoteCells[cell.item_id]) remoteCells[cell.item_id] = {};
+      remoteCells[cell.item_id][cell.column_id] = cell;
+    }
+    const remoteBoardIds = [
+      ...new Set(
+        mirrorColumns
+          .map((column) => {
+            const config = mirrorConfig(column.config);
+            if (!config) return null;
+            for (const cells of Object.values(cellsByItem)) {
+              const target = connectTarget(cells[config.connectColumnId]?.value);
+              if (target) return target.boardId;
+            }
+            return null;
+          })
+          .filter((id): id is string => Boolean(id))
+      ),
+    ];
+    if (remoteBoardIds.length > 0) {
+      const { data } = await supabase
+        .from("board_columns")
+        .select("id, type, key, name, config, board_id, position, created_at")
+        .in("board_id", remoteBoardIds);
+      remoteColumns = (data ?? []) as BoardColumn[];
+    }
+  }
+
+  for (const [itemId, cells] of Object.entries(cellsByItem)) {
+    for (const column of mirrorColumns) {
+      const config = mirrorConfig(column.config);
+      const target = config ? connectTarget(cells[config.connectColumnId]?.value) : null;
+      const value = target
+        ? resolveMirrorValue(cells, column, remoteCells[target.itemId] || {}, remoteColumns)
+        : "";
+      cells[column.id] = {
+        item_id: itemId,
+        column_id: column.id,
+        value: { value },
+        updated_at: new Date().toISOString(),
+        updated_by: "mirror",
+        version: 1,
+      } as ItemCell;
+    }
+  }
+
+  const docIds = new Set<string>();
+  for (const cells of Object.values(cellsByItem)) {
+    for (const column of docColumns) {
+      const docId = (cells[column.id]?.value as { docId?: string } | undefined)?.docId;
+      if (docId) docIds.add(docId);
+    }
+  }
+  const titles = await getWorkDocTitles([...docIds]);
+  for (const cells of Object.values(cellsByItem)) {
+    for (const column of docColumns) {
+      const current = cells[column.id];
+      const docId = (current?.value as { docId?: string } | undefined)?.docId;
+      if (!docId || !current) continue;
+      current.value = { docId, title: titles[docId] || "Untitled" };
+    }
+  }
 }
 
 /**
@@ -315,6 +412,41 @@ export async function getDeletedItems(boardId: string): Promise<ItemWithCells[]>
     cells: {},
     assignee: null,
   }));
+}
+
+export async function getDeletedWorkspaceItems(workspaceId: string): Promise<
+  Array<{
+    id: string;
+    name: string;
+    deleted_at: string | null;
+    board_id: string;
+    board_name: string;
+  }>
+> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("board_items")
+    .select("id, name, deleted_at, board_id, boards!inner(name, workspace_id)")
+    .eq("boards.workspace_id", workspaceId)
+    .not("deleted_at", "is", null)
+    .order("deleted_at", { ascending: false })
+    .limit(100);
+
+  if (error || !data) {
+    return [];
+  }
+
+  return data.map((row) => {
+    const board = row.boards as unknown as { name?: string } | { name?: string }[] | null;
+    const boardName = Array.isArray(board) ? board[0]?.name : board?.name;
+    return {
+      id: row.id,
+      name: row.name,
+      deleted_at: row.deleted_at,
+      board_id: row.board_id,
+      board_name: boardName || "Board",
+    };
+  });
 }
 
 /**

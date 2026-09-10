@@ -20,16 +20,18 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils/cn";
+import { updateItem } from "@/lib/actions/items";
 import type { ItemWithCells } from "@/types/app.types";
 
 interface CalendarViewProps {
   items: ItemWithCells[];
   boardId: string;
+  canEdit?: boolean;
 }
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-export function CalendarView({ items, boardId }: CalendarViewProps) {
+export function CalendarView({ items, boardId, canEdit = false }: CalendarViewProps) {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [view, setView] = useState<"month" | "week">("month");
 
@@ -156,6 +158,16 @@ export function CalendarView({ items, boardId }: CalendarViewProps) {
                   !isCurrentMonth && "bg-muted/30",
                   view === "week" && "min-h-[300px]"
                 )}
+                onDragOver={(event) => {
+                  if (canEdit) event.preventDefault();
+                }}
+                onDrop={async (event) => {
+                  if (!canEdit) return;
+                  event.preventDefault();
+                  const itemId = event.dataTransfer.getData("text/item-id");
+                  if (!itemId) return;
+                  await updateItem(itemId, { due_date: dateKey });
+                }}
               >
                 {/* Day number */}
                 <div className="flex items-center justify-center mb-1">
@@ -177,6 +189,10 @@ export function CalendarView({ items, boardId }: CalendarViewProps) {
                     {dayItems.slice(0, view === "month" ? 3 : 10).map((item) => (
                       <div
                         key={item.id}
+                        draggable={canEdit}
+                        onDragStart={(event) => {
+                          event.dataTransfer.setData("text/item-id", item.id);
+                        }}
                         className="px-1.5 py-0.5 rounded text-xs bg-primary/10 text-primary truncate cursor-pointer hover:bg-primary/20 transition-colors"
                         title={item.name}
                       >

@@ -43,6 +43,14 @@ export function boardPath(
   return boardDisplayPath(workspaceId, boardId, display);
 }
 
+export function workspaceDocsPath(workspaceId: string): string {
+  return workspacePath(workspaceId, "docs");
+}
+
+export function workDocPath(workspaceId: string, docId: string): string {
+  return workspacePath(workspaceId, `docs/${docId}`);
+}
+
 export function boardFormsPath(workspaceId: string, boardId: string): string {
   return `${boardPath(workspaceId, boardId)}/forms`;
 }
@@ -82,6 +90,7 @@ export const WORKSPACE_PAGES = [
   "messages",
   "mail",
   "quicklinks",
+  "docs",
   "dashboard",
   "saved-views",
   "automations",

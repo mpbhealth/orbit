@@ -63,12 +63,14 @@ export default async function BoardsPage({ params }: BoardsPageProps) {
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <Link
-              href={`/workspaces/${workspaceId}/recycle-bin`}
-              className="text-sm text-muted-foreground hover:text-foreground"
-            >
-              Recycle bin
-            </Link>
+            {!workspace.isGuest && (
+              <Link
+                href={`/workspaces/${workspaceId}/recycle-bin`}
+                className="text-sm text-muted-foreground hover:text-foreground"
+              >
+                Recycle bin
+              </Link>
+            )}
             {canCreate && (
               <Link
                 href={`/workspaces/${workspaceId}/import`}

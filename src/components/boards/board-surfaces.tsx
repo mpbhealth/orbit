@@ -46,8 +46,12 @@ export function KanbanSurface({
   members,
   workspaceRole,
 }: TableSurfaceProps) {
-  const { visibleItems, columns } = useBoardView();
-  const statusColumn = columns.find((column) => column.type === "status");
+  const { visibleItems, columns, config, setConfig } = useBoardView();
+  const laneColumns = columns.filter(
+    (column) => column.type === "status" || column.type === "dropdown"
+  );
+  const statusColumn =
+    laneColumns.find((column) => column.id === config.kanbanColumnId) ?? laneColumns[0];
 
   if (!statusColumn) {
     return (
@@ -55,7 +59,7 @@ export function KanbanSurface({
         <div className="text-center">
           <h2 className="text-lg font-semibold mb-2">No Status Column</h2>
           <p className="text-muted-foreground">
-            Add a status column to your board to use the Kanban view.
+            Add a status or dropdown column to your board to use the Kanban view.
           </p>
         </div>
       </div>
@@ -63,24 +67,42 @@ export function KanbanSurface({
   }
 
   return (
-    <div className="h-full overflow-hidden p-6">
-      <KanbanBoard
-        board={board}
-        items={visibleItems}
-        members={members}
-        statusColumn={statusColumn}
-        workspaceRole={workspaceRole}
-      />
+    <div className="h-full overflow-hidden p-6 flex flex-col gap-3">
+      {laneColumns.length > 1 && (
+        <select
+          className="h-8 w-56 rounded-md border bg-card px-2 text-sm"
+          value={statusColumn.id}
+          onChange={(event) => setConfig({ ...config, kanbanColumnId: event.target.value })}
+        >
+          {laneColumns.map((column) => (
+            <option key={column.id} value={column.id}>
+              {column.name}
+            </option>
+          ))}
+        </select>
+      )}
+      <div className="min-h-0 flex-1">
+        <KanbanBoard
+          board={board}
+          items={visibleItems}
+          members={members}
+          statusColumn={statusColumn}
+          workspaceRole={workspaceRole}
+        />
+      </div>
     </div>
   );
 }
 
 export function CalendarSurface({ boardId }: { boardId: string }) {
-  const { visibleItems } = useBoardView();
-  const dated = visibleItems.filter((item) => item.due_date);
+  const { visibleItems, workspaceRole } = useBoardView();
   return (
     <div className="h-full overflow-hidden p-6">
-      <CalendarView items={dated} boardId={boardId} />
+      <CalendarView
+        items={visibleItems}
+        boardId={boardId}
+        canEdit={canEditItems(workspaceRole ?? "viewer")}
+      />
     </div>
   );
 }

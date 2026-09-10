@@ -23,7 +23,9 @@ import {
   type ViewConfig,
 } from "@/lib/views/config";
 import type { ItemWithCells } from "@/types/app.types";
-import type { BoardColumn, BoardGroup, BoardView, Profile, WorkspaceMembership } from "@/types/database.types";
+import { getColumnRestrictionsAction } from "@/lib/actions/permissions";
+import { columnAccess } from "@/lib/permissions/columns";
+import type { BoardColumn, BoardGroup, BoardView, ColumnRestriction, Profile, WorkspaceMembership } from "@/types/database.types";
 
 interface BoardViewContextValue {
   boardId: string;
@@ -42,6 +44,10 @@ interface BoardViewContextValue {
   setConfig: (config: ViewConfig) => void;
   setCurrentView: (view: BoardView | null) => void;
   refreshViews: () => void;
+  addItemNonce: number;
+  requestAddItem: () => void;
+  columnRestrictions: ColumnRestriction[];
+  canEditColumn: (columnId: string) => boolean;
 }
 
 const BoardViewContext = createContext<BoardViewContextValue | null>(null);
@@ -77,6 +83,8 @@ export function BoardViewProvider({
   const searchParams = useSearchParams();
   const [config, setConfigState] = useState<ViewConfig>(() => emptyViewConfig(display));
   const [currentViewId, setCurrentViewId] = useState<string | null>(null);
+  const [addItemNonce, setAddItemNonce] = useState(0);
+  const [columnRestrictions, setColumnRestrictions] = useState<ColumnRestriction[]>([]);
   const viewsRef = useRef(views);
   viewsRef.current = views;
   const requestedViewId = searchParams.get("view");
@@ -102,6 +110,10 @@ export function BoardViewProvider({
     setConfigState({ ...session.config, display });
     setCurrentViewId(session.viewId);
   }, [boardId, display, requestedViewId, workspaceId, router]);
+
+  useEffect(() => {
+    void getColumnRestrictionsAction(boardId).then(setColumnRestrictions);
+  }, [boardId]);
 
   const setConfig = useCallback(
     (next: ViewConfig) => {
@@ -139,14 +151,28 @@ export function BoardViewProvider({
     router.refresh();
   }, [router]);
 
+  const requestAddItem = useCallback(() => {
+    setAddItemNonce((value) => value + 1);
+  }, []);
+
   const currentView = views.find((view) => view.id === currentViewId) ?? null;
   const visibleItems = useMemo(
     () => applyViewToItems(items, config, columns),
     [items, config, columns]
   );
-  const visibleColumns = useMemo(
-    () => visibleColumnsForView(columns, config),
-    [columns, config]
+  const visibleColumns = useMemo(() => {
+    const role = workspaceRole ?? "viewer";
+    return visibleColumnsForView(columns, config).filter(
+      (column) => columnAccess(role, column.id, columnRestrictions).canView
+    );
+  }, [columns, config, workspaceRole, columnRestrictions]);
+
+  const canEditColumn = useCallback(
+    (columnId: string) => {
+      if (!workspaceRole) return false;
+      return columnAccess(workspaceRole, columnId, columnRestrictions).canEdit;
+    },
+    [workspaceRole, columnRestrictions]
   );
 
   const value = useMemo(
@@ -167,6 +193,10 @@ export function BoardViewProvider({
       setConfig,
       setCurrentView,
       refreshViews,
+      addItemNonce,
+      requestAddItem,
+      columnRestrictions,
+      canEditColumn,
     }),
     [
       boardId,
@@ -185,6 +215,10 @@ export function BoardViewProvider({
       setConfig,
       setCurrentView,
       refreshViews,
+      addItemNonce,
+      requestAddItem,
+      columnRestrictions,
+      canEditColumn,
     ]
   );
 

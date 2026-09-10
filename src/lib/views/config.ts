@@ -8,12 +8,29 @@ export type BoardDisplay =
   | "chart"
   | "workload";
 
+export const ITEM_WIDTH_KEY = "item";
+
+export interface ColorRule {
+  columnId: string;
+  operator: "equals" | "gt" | "lt";
+  value: unknown;
+  color: string;
+}
+
 export interface ViewConfig {
   filters: FilterGroup[];
   sorts: SortConfig[];
   hiddenColumns: string[];
   columnOrder: string[];
   display?: BoardDisplay;
+  columnWidths?: Record<string, number>;
+  pinnedColumns?: string[];
+  groupByColumnId?: string | null;
+  collapsedGroupIds?: string[];
+  search?: string;
+  personFilter?: string | null;
+  kanbanColumnId?: string | null;
+  colorRules?: ColorRule[];
 }
 
 export interface FilterGroup {
@@ -142,6 +159,20 @@ export function applySorts<T>(
   });
 }
 
+function asNumberRecord(value: unknown): Record<string, number> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const widths: Record<string, number> = {};
+  for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+    const numeric = Number(entry);
+    if (Number.isFinite(numeric)) widths[key] = numeric;
+  }
+  return widths;
+}
+
+function asStringArray(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === "string") : [];
+}
+
 export function parseViewConfig(config: Json): ViewConfig {
   const parsed = config as Record<string, unknown>;
   return {
@@ -150,6 +181,27 @@ export function parseViewConfig(config: Json): ViewConfig {
     hiddenColumns: (parsed.hiddenColumns as string[]) || [],
     columnOrder: (parsed.columnOrder as string[]) || [],
     display: isBoardDisplay(parsed.display) ? parsed.display : undefined,
+    columnWidths: asNumberRecord(parsed.columnWidths),
+    pinnedColumns: asStringArray(parsed.pinnedColumns),
+    groupByColumnId:
+      typeof parsed.groupByColumnId === "string"
+        ? parsed.groupByColumnId
+        : parsed.groupByColumnId === null
+          ? null
+          : undefined,
+    collapsedGroupIds: asStringArray(parsed.collapsedGroupIds),
+    search: typeof parsed.search === "string" ? parsed.search : "",
+    personFilter: typeof parsed.personFilter === "string" ? parsed.personFilter : null,
+    kanbanColumnId: typeof parsed.kanbanColumnId === "string" ? parsed.kanbanColumnId : null,
+    colorRules: Array.isArray(parsed.colorRules)
+      ? (parsed.colorRules as ColorRule[]).filter(
+          (rule) =>
+            rule &&
+            typeof rule.columnId === "string" &&
+            (rule.operator === "equals" || rule.operator === "gt" || rule.operator === "lt") &&
+            typeof rule.color === "string"
+        )
+      : [],
   };
 }
 
@@ -160,6 +212,14 @@ export function emptyViewConfig(display?: BoardDisplay): ViewConfig {
     hiddenColumns: [],
     columnOrder: [],
     display,
+    columnWidths: {},
+    pinnedColumns: [],
+    groupByColumnId: null,
+    collapsedGroupIds: [],
+    search: "",
+    personFilter: null,
+    kanbanColumnId: null,
+    colorRules: [],
   };
 }
 

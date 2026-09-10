@@ -37,12 +37,46 @@ export async function getUserWorkspaces(): Promise<WorkspaceWithRole[]> {
     return [];
   }
 
-  return data
+  const memberWorkspaces = data
     .filter((item) => item.workspace)
     .map((item) => ({
       ...(item.workspace as unknown as WorkspaceWithRole),
       role: item.role,
     }));
+
+  const { data: guestRows } = await supabase
+    .from("board_guests")
+    .select("board_id")
+    .eq("user_id", user.id)
+    .not("accepted_at", "is", null);
+
+  const guestBoardIds = [...new Set((guestRows ?? []).map((row) => row.board_id))];
+  if (guestBoardIds.length > 0) {
+    const { data: guestBoards } = await supabase
+      .from("boards")
+      .select("workspace_id")
+      .in("id", guestBoardIds)
+      .is("deleted_at", null);
+    const seen = new Set(memberWorkspaces.map((workspace) => workspace.id));
+    const workspaceIds = [
+      ...new Set((guestBoards ?? []).map((board) => board.workspace_id).filter((id) => !seen.has(id))),
+    ];
+    if (workspaceIds.length > 0) {
+      const { data: guestWorkspaces } = await supabase
+        .from("workspaces")
+        .select("id, name, created_by, created_at, training_mode, accounts_org_id")
+        .in("id", workspaceIds);
+      for (const workspace of guestWorkspaces ?? []) {
+        memberWorkspaces.push({
+          ...(workspace as WorkspaceWithRole),
+          role: "viewer",
+          isGuest: true,
+        });
+      }
+    }
+  }
+
+  return memberWorkspaces;
 }
 
 /**
@@ -127,13 +161,44 @@ export async function getWorkspaceWithRole(
     .eq("status", "active")
     .single();
 
-  if (membershipError || !membership?.workspace) {
+  if (!membershipError && membership?.workspace) {
+    return {
+      ...(membership.workspace as unknown as WorkspaceWithRole),
+      role: membership.role,
+    };
+  }
+
+  const { data: guestRows } = await supabase
+    .from("board_guests")
+    .select("board_id")
+    .eq("user_id", user.id)
+    .not("accepted_at", "is", null);
+  const guestBoardIds = (guestRows ?? []).map((row) => row.board_id);
+  if (guestBoardIds.length === 0) {
+    return null;
+  }
+  const { data: guestBoard } = await supabase
+    .from("boards")
+    .select("id")
+    .eq("workspace_id", workspaceId)
+    .in("id", guestBoardIds)
+    .is("deleted_at", null)
+    .limit(1)
+    .maybeSingle();
+
+  if (!guestBoard) {
+    return null;
+  }
+
+  const workspace = await getWorkspace(workspaceId);
+  if (!workspace) {
     return null;
   }
 
   return {
-    ...(membership.workspace as unknown as WorkspaceWithRole),
-    role: membership.role,
+    ...workspace,
+    role: "viewer",
+    isGuest: true,
   };
 }
 

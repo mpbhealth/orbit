@@ -8,6 +8,8 @@ export {
   lessonPath,
   publicFormPath,
   resolveTryPath,
+  workDocPath,
+  workspaceDocsPath,
   workspacePath,
   type WorkspacePage,
 } from "./routes";

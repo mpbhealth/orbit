@@ -5,7 +5,7 @@ export interface FormField {
   id: string;
   key: string;
   label: string;
-  type: "text" | "number" | "date" | "checkbox" | "textarea" | "select";
+  type: "text" | "number" | "date" | "checkbox" | "textarea" | "select" | "email" | "phone";
   column_key?: string;
   required: boolean;
   placeholder?: string;
@@ -62,6 +62,7 @@ export async function getPublicFormBySlug(
   description: string | null;
   fields: FormField[];
   requires_captcha: boolean;
+  thank_you_message?: string | null;
 } | null> {
   const adminClient = await createAdminClient();
 
@@ -78,6 +79,7 @@ export async function getPublicFormBySlug(
   return {
     ...form,
     fields: form.fields as FormField[],
+    thank_you_message: form.thank_you_message ?? "Thank you for your submission!",
   };
 }
 
@@ -189,9 +191,23 @@ export async function submitPublicForm(
   formId: string,
   data: Record<string, unknown>,
   ipAddress?: string,
-  userAgent?: string
+  userAgent?: string,
+  captcha?: { token?: string; answer?: unknown }
 ): Promise<{ success: boolean; itemId?: string; error?: string }> {
   const adminClient = await createAdminClient();
+
+  const { data: form } = await adminClient
+    .from("public_forms")
+    .select("id, requires_captcha, fields, board_id")
+    .eq("id", formId)
+    .maybeSingle();
+
+  if (form?.requires_captcha) {
+    const { verifyFormCaptcha } = await import("@/lib/forms/captcha");
+    if (!verifyFormCaptcha(captcha?.token, captcha?.answer)) {
+      return { success: false, error: "Captcha failed. Try again." };
+    }
+  }
 
   // Note: submit_public_form RPC may not be in generated types
   const { data: itemId, error } = await (adminClient as any).rpc("submit_public_form", {
@@ -206,6 +222,47 @@ export async function submitPublicForm(
   }
 
   const createdItemId = itemId as string | undefined;
+  if (createdItemId && form) {
+    const fields = (form.fields as FormField[]) || [];
+    const { data: columns } = await adminClient
+      .from("board_columns")
+      .select("id, key, type, config")
+      .eq("board_id", form.board_id);
+    const { parseColumnType, validateCellValue } = await import("@/lib/columns");
+    for (const field of fields) {
+      if (!field.column_key || data[field.key] == null) continue;
+      const column = (columns ?? []).find((entry) => entry.key === field.column_key);
+      if (!column) continue;
+      const parsed = parseColumnType(column.type);
+      if (!parsed.ok) continue;
+      const raw = data[field.key];
+      const payload =
+        column.type === "status" || column.type === "dropdown"
+          ? { optionId: String(raw) }
+          : column.type === "number"
+            ? { value: Number(raw) }
+            : column.type === "checkbox"
+              ? { checked: Boolean(raw) }
+              : column.type === "email" || column.type === "phone" || column.type === "text" || column.type === "long_text"
+                ? { value: String(raw) }
+                : { value: raw };
+      const config =
+        column.config && typeof column.config === "object" && !Array.isArray(column.config)
+          ? (column.config as Record<string, unknown>)
+          : {};
+      const validated = validateCellValue(parsed.value, payload as Json, config);
+      if (!validated.ok) continue;
+      await adminClient.from("item_cells").upsert(
+        {
+          item_id: createdItemId,
+          column_id: column.id,
+          value: validated.value,
+          updated_by: "form",
+        },
+        { onConflict: "item_id,column_id" }
+      );
+    }
+  }
   if (createdItemId) {
     const { dispatchWorkspaceEvent } = await import("@/lib/events/dispatch");
     const { data: item } = await adminClient

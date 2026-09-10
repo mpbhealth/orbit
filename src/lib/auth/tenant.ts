@@ -15,6 +15,7 @@ export type TenantOk = {
   supabase: Awaited<ReturnType<typeof createClient>>;
   workspaceId?: string;
   role?: WorkspaceRole;
+  guest?: boolean;
 };
 
 export type TenantErr = {
@@ -90,7 +91,38 @@ export async function requireBoardAccess(
     return { ok: false, error: "Forbidden" };
   }
 
-  return requireWorkspaceMember(board.workspace_id, options);
+  const member = await requireWorkspaceMember(board.workspace_id, options);
+  if (member.ok) return member;
+
+  if (options.minRole && options.minRole !== "viewer") {
+    return { ok: false, error: "Forbidden" };
+  }
+
+  const { data: guest } = await auth.supabase
+    .from("board_guests")
+    .select("id")
+    .eq("board_id", boardId)
+    .eq("user_id", auth.user.id)
+    .not("accepted_at", "is", null)
+    .maybeSingle();
+
+  if (!guest) {
+    return { ok: false, error: "Forbidden" };
+  }
+
+  return {
+    ok: true,
+    user: auth.user,
+    supabase: auth.supabase,
+    workspaceId: board.workspace_id,
+    role: "viewer",
+    guest: true,
+  };
+}
+
+export function guestWriteBlocked(access: TenantOk): { success: false; error: string } | null {
+  if (!access.guest) return null;
+  return { success: false, error: "Guests can view this board but cannot edit" };
 }
 
 export async function requireItemAccess(

@@ -40,6 +40,8 @@ export default async function FormsPage(props: FormsPageProps) {
           { label: board.name, href: boardPath(workspaceId, boardId) },
           { label: "Forms" },
         ]}
+        workspaceId={workspaceId}
+        boardId={boardId}
       />
 
       <div className="flex-1 p-6">

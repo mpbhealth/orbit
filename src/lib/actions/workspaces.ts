@@ -7,6 +7,8 @@ import type { WorkspaceMembership } from "@/types/database.types";
 import { auditServerAction } from "@/lib/utils/audit-log";
 import { findAuthUserByEmail } from "@/lib/auth/find-user";
 import { requireWorkspaceMember, type TenantOk } from "@/lib/auth/tenant";
+import { getUserWorkspaces } from "@/lib/db/workspaces";
+import type { WorkspaceWithRole } from "@/types/app.types";
 import {
   createAccountsOrgInvitation,
   grantOrbitLicense,
@@ -45,6 +47,10 @@ export interface ActionResult<T = void> {
   success: boolean;
   error?: string;
   data?: T;
+}
+
+export async function listMyWorkspacesAction(): Promise<WorkspaceWithRole[]> {
+  return getUserWorkspaces();
 }
 
 // ============================================================================

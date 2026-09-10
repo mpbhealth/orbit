@@ -344,16 +344,47 @@ export function FileCell({
   files,
   canEdit,
   onSave,
+  itemId,
+  workspaceId,
 }: {
   files: Array<{ name: string; url: string }>;
   canEdit: boolean;
   onSave: (files: Array<{ name: string; url: string }>) => void;
+  itemId?: string;
+  workspaceId?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
+  const [uploading, setUploading] = useState(false);
 
-  const label = files.length === 0 ? "-" : files.length === 1 ? files[0].name : `${files.length} files`;
+  const label = files.length === 0 ? "" : files.length === 1 ? files[0].name : `${files.length} files`;
+
+  const handleUpload = async (file: File) => {
+    if (!itemId || !workspaceId) return;
+    setUploading(true);
+    try {
+      const { ingestFile } = await import("@/lib/files/ingest");
+      const { createClient } = await import("@/lib/supabase/client");
+      const formData = new FormData();
+      formData.append("workspaceId", workspaceId);
+      formData.append("ownerType", "item");
+      formData.append("ownerId", itemId);
+      formData.append("file", file);
+      const result = await ingestFile(formData);
+      if (!result.success || !result.data) return;
+      const supabase = createClient();
+      const { data } = await supabase.storage
+        .from("attachments")
+        .createSignedUrl(result.data.storagePath, 60 * 60 * 24 * 7);
+      onSave([
+        ...files,
+        { name: result.data.fileName, url: data?.signedUrl || result.data.storagePath },
+      ]);
+    } finally {
+      setUploading(false);
+    }
+  };
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -366,7 +397,7 @@ export function FileCell({
             files.length === 0 && "text-muted-foreground"
           )}
         >
-          <Paperclip className="mr-1 h-3 w-3 shrink-0" />
+          {files.length > 0 && <Paperclip className="mr-1 h-3 w-3 shrink-0" />}
           <span className="truncate">{label}</span>
         </Button>
       </PopoverTrigger>
@@ -401,11 +432,23 @@ export function FileCell({
             </div>
           ))}
           {files.length === 0 && (
-            <p className="text-xs text-muted-foreground">No file links yet.</p>
+            <p className="text-xs text-muted-foreground">No files yet.</p>
           )}
         </div>
         {canEdit && (
           <div className="space-y-2 border-t pt-2">
+            {itemId && workspaceId && (
+              <Input
+                type="file"
+                className="h-8 text-xs"
+                disabled={uploading}
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) void handleUpload(file);
+                  event.target.value = "";
+                }}
+              />
+            )}
             <Input
               placeholder="Name"
               value={name}
@@ -490,56 +533,252 @@ export function WeekCell({
 
 export function LocationCell({
   text,
+  lat,
+  lng,
   canEdit,
   onSave,
 }: {
   text?: string;
+  lat?: number;
+  lng?: number;
   canEdit: boolean;
-  onSave: (text: string) => void;
+  onSave: (next: { text: string; lat?: number; lng?: number }) => void;
 }) {
-  const [editing, setEditing] = useState(false);
+  const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(text || "");
+  const [draftLat, setDraftLat] = useState(lat != null ? String(lat) : "");
+  const [draftLng, setDraftLng] = useState(lng != null ? String(lng) : "");
+  const hasCoords = Number.isFinite(lat) && Number.isFinite(lng);
 
-  if (editing && canEdit) {
-    return (
-      <Input
-        value={draft}
-        autoFocus
-        onChange={(event) => setDraft(event.target.value)}
-        onBlur={() => {
-          onSave(draft);
-          setEditing(false);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") {
-            onSave(draft);
-            setEditing(false);
-          }
-          if (event.key === "Escape") setEditing(false);
-        }}
-        className="h-7 text-sm"
-      />
-    );
-  }
+  const openEditor = (next: boolean) => {
+    if (next) {
+      setDraft(text || "");
+      setDraftLat(lat != null ? String(lat) : "");
+      setDraftLng(lng != null ? String(lng) : "");
+    }
+    setOpen(next);
+  };
+
+  const save = () => {
+    const nextLat = draftLat === "" ? undefined : Number(draftLat);
+    const nextLng = draftLng === "" ? undefined : Number(draftLng);
+    onSave({
+      text: draft.trim() || (nextLat != null && nextLng != null ? "Pinned location" : ""),
+      lat: Number.isFinite(nextLat) ? nextLat : undefined,
+      lng: Number.isFinite(nextLng) ? nextLng : undefined,
+    });
+    setOpen(false);
+  };
 
   return (
-    <span
-      onClick={() => canEdit && setEditing(true)}
-      className={cn(
-        "text-sm truncate block",
-        canEdit && "cursor-text hover:bg-muted/50 rounded px-1 -mx-1",
-        !text && "text-muted-foreground"
-      )}
-    >
-      {text || "-"}
-    </span>
+    <Popover open={open} onOpenChange={openEditor}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="ghost"
+          size="sm"
+          className={cn("h-7 px-1 text-sm justify-start font-normal w-full", !text && "text-muted-foreground")}
+          disabled={!canEdit && !text && !hasCoords}
+        >
+          <span className="truncate">{text || "-"}</span>
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-72 space-y-2 p-3" align="start">
+        {canEdit && (
+          <>
+            <Input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Place name" />
+            <div className="flex gap-2">
+              <Input
+                value={draftLat}
+                onChange={(event) => setDraftLat(event.target.value)}
+                placeholder="Lat"
+              />
+              <Input
+                value={draftLng}
+                onChange={(event) => setDraftLng(event.target.value)}
+                placeholder="Lng"
+              />
+            </div>
+            <Button type="button" size="sm" className="w-full" onClick={save}>
+              Save
+            </Button>
+          </>
+        )}
+        {hasCoords && (
+          <iframe
+            title={text || "Map"}
+            className="h-40 w-full rounded-md border"
+            src={`https://www.openstreetmap.org/export/embed.html?bbox=${lng! - 0.01}%2C${lat! - 0.01}%2C${lng! + 0.01}%2C${lat! + 0.01}&layer=mapnik&marker=${lat}%2C${lng}`}
+          />
+        )}
+      </PopoverContent>
+    </Popover>
   );
 }
 
 export function FormulaCell({ value }: { value?: string }) {
   return (
-    <span className={cn("text-sm truncate block", !value && "text-muted-foreground")} title="Imported formula snapshot">
+    <span className={cn("text-sm truncate block", !value && "text-muted-foreground")} title="Live formula">
       {value || "-"}
     </span>
+  );
+}
+
+export function MirrorCell({ value }: { value?: string }) {
+  return (
+    <span className={cn("text-sm truncate block", !value && "text-muted-foreground")} title="Live mirror">
+      {value || "-"}
+    </span>
+  );
+}
+
+export function ConnectCell({
+  boardId,
+  itemId,
+  name,
+  workspaceId,
+  currentBoardId,
+  canEdit,
+  onSave,
+}: {
+  boardId?: string;
+  itemId?: string;
+  name?: string;
+  workspaceId?: string;
+  currentBoardId?: string;
+  canEdit: boolean;
+  onSave: (next: { boardId: string; itemId: string; name?: string }) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [boards, setBoards] = useState<Array<{ id: string; name: string }>>([]);
+  const [items, setItems] = useState<Array<{ id: string; name: string }>>([]);
+  const [remoteBoardId, setRemoteBoardId] = useState(boardId || "");
+  const [query, setQuery] = useState("");
+
+  const loadBoards = async () => {
+    if (!workspaceId || !currentBoardId) return;
+    const { listConnectBoardsAction } = await import("@/lib/actions/connect");
+    setBoards(await listConnectBoardsAction(workspaceId, currentBoardId));
+  };
+
+  const loadItems = async (nextBoardId: string, nextQuery: string) => {
+    if (!workspaceId || !nextBoardId) {
+      setItems([]);
+      return;
+    }
+    const { searchConnectItemsAction } = await import("@/lib/actions/connect");
+    setItems(await searchConnectItemsAction(workspaceId, nextBoardId, nextQuery));
+  };
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) {
+          void loadBoards();
+          if (remoteBoardId) void loadItems(remoteBoardId, query);
+        }
+      }}
+    >
+      <PopoverTrigger asChild>
+        <Button
+          variant="ghost"
+          size="sm"
+          className={cn("h-7 px-1 text-sm justify-start font-normal w-full", !name && "text-muted-foreground")}
+          disabled={!canEdit && !name}
+        >
+          <span className="truncate">{name || "-"}</span>
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-72 space-y-2 p-3" align="start">
+        {canEdit ? (
+          <>
+            <select
+              className="h-8 w-full rounded-md border bg-background px-2 text-sm"
+              value={remoteBoardId}
+              onChange={(event) => {
+                setRemoteBoardId(event.target.value);
+                void loadItems(event.target.value, query);
+              }}
+            >
+              <option value="">Board…</option>
+              {boards.map((board) => (
+                <option key={board.id} value={board.id}>
+                  {board.name}
+                </option>
+              ))}
+            </select>
+            <Input
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                void loadItems(remoteBoardId, event.target.value);
+              }}
+              placeholder="Search items"
+            />
+            <div className="max-h-40 overflow-auto space-y-1">
+              {items.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="w-full rounded-md px-2 py-1 text-left text-sm hover:bg-muted"
+                  onClick={() => {
+                    onSave({ boardId: remoteBoardId, itemId: item.id, name: item.name });
+                    setOpen(false);
+                  }}
+                >
+                  {item.name}
+                </button>
+              ))}
+            </div>
+          </>
+        ) : (
+          <p className="text-sm">{name || "No linked item"}</p>
+        )}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+export function DocCell({
+  docId,
+  title,
+  workspaceId,
+  canEdit,
+  onSave,
+}: {
+  docId?: string;
+  title?: string;
+  workspaceId?: string;
+  canEdit: boolean;
+  onSave: (next: { docId: string; title?: string }) => void;
+}) {
+  const createDoc = async () => {
+    if (!workspaceId) return;
+    const { createWorkDocAction } = await import("@/lib/actions/docs");
+    const result = await createWorkDocAction(workspaceId, title || "Untitled");
+    if (result.success && result.data) {
+      onSave({ docId: result.data.id, title: title || "Untitled" });
+      window.location.href = `/workspaces/${workspaceId}/docs/${result.data.id}`;
+    }
+  };
+
+  if (!docId) {
+    return canEdit ? (
+      <Button variant="ghost" size="sm" className="h-7 px-1 text-sm" onClick={() => void createDoc()}>
+        New doc
+      </Button>
+    ) : (
+      <span className="text-sm text-muted-foreground">-</span>
+    );
+  }
+
+  return (
+    <a
+      href={workspaceId ? `/workspaces/${workspaceId}/docs/${docId}` : "#"}
+      className="text-sm truncate block hover:underline"
+    >
+      {title || "Untitled"}
+    </a>
   );
 }

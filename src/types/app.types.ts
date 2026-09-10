@@ -19,6 +19,7 @@ import type {
 // Workspace with membership info
 export interface WorkspaceWithRole extends Workspace {
   role: WorkspaceMembership["role"];
+  isGuest?: boolean;
 }
 
 // Board with related data

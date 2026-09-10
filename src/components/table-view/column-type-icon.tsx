@@ -5,9 +5,12 @@ import {
   CalendarRange,
   CheckSquare,
   Clock,
+  FileText,
   FunctionSquare,
+  GitBranch,
   Hash,
   Link,
+  Link2,
   ListFilter,
   ListTodo,
   Mail,
@@ -42,6 +45,9 @@ const ICONS: Record<ColumnIconName, LucideIcon> = {
   week: CalendarDays,
   location: MapPin,
   formula: FunctionSquare,
+  connect: GitBranch,
+  mirror: Link2,
+  doc: FileText,
 };
 
 export function getColumnTypeIcon(name: ColumnIconName | string): LucideIcon {

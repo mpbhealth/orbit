@@ -369,7 +369,7 @@ export interface Database {
           board_id: string;
           key: string;
           name: string;
-          type: "text" | "number" | "status" | "date" | "person" | "checkbox" | "tags" | "link" | "long_text" | "dropdown" | "email" | "phone" | "file" | "rating" | "timeline" | "hour" | "week" | "location" | "formula";
+          type: "text" | "number" | "status" | "date" | "person" | "checkbox" | "tags" | "link" | "long_text" | "dropdown" | "email" | "phone" | "file" | "rating" | "timeline" | "hour" | "week" | "location" | "formula" | "connect" | "mirror" | "doc";
           config: Json;
           position: number;
           created_at: string;
@@ -379,7 +379,7 @@ export interface Database {
           board_id: string;
           key: string;
           name: string;
-          type: "text" | "number" | "status" | "date" | "person" | "checkbox" | "tags" | "link" | "long_text" | "dropdown" | "email" | "phone" | "file" | "rating" | "timeline" | "hour" | "week" | "location" | "formula";
+          type: "text" | "number" | "status" | "date" | "person" | "checkbox" | "tags" | "link" | "long_text" | "dropdown" | "email" | "phone" | "file" | "rating" | "timeline" | "hour" | "week" | "location" | "formula" | "connect" | "mirror" | "doc";
           config?: Json;
           position: number;
           created_at?: string;
@@ -389,7 +389,7 @@ export interface Database {
           board_id?: string;
           key?: string;
           name?: string;
-          type?: "text" | "number" | "status" | "date" | "person" | "checkbox" | "tags" | "link" | "long_text" | "dropdown" | "email" | "phone" | "file" | "rating" | "timeline" | "hour" | "week" | "location" | "formula";
+          type?: "text" | "number" | "status" | "date" | "person" | "checkbox" | "tags" | "link" | "long_text" | "dropdown" | "email" | "phone" | "file" | "rating" | "timeline" | "hour" | "week" | "location" | "formula" | "connect" | "mirror" | "doc";
           config?: Json;
           position?: number;
           created_at?: string;
@@ -1048,6 +1048,75 @@ export interface Database {
           item_id?: string | null;
           ip_address?: string | null;
           user_agent?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      work_docs: {
+        Row: {
+          id: string;
+          workspace_id: string;
+          title: string;
+          content: string;
+          version: number;
+          created_by: string;
+          updated_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          workspace_id: string;
+          title?: string;
+          content?: string;
+          version?: number;
+          created_by: string;
+          updated_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          workspace_id?: string;
+          title?: string;
+          content?: string;
+          version?: number;
+          created_by?: string;
+          updated_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      board_guests: {
+        Row: {
+          id: string;
+          board_id: string;
+          email: string;
+          user_id: string | null;
+          token: string;
+          invited_by: string;
+          accepted_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          board_id: string;
+          email: string;
+          user_id?: string | null;
+          token: string;
+          invited_by: string;
+          accepted_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          board_id?: string;
+          email?: string;
+          user_id?: string | null;
+          token?: string;
+          invited_by?: string;
+          accepted_at?: string | null;
           created_at?: string;
         };
         Relationships: [];
@@ -2424,7 +2493,7 @@ export interface Database {
       workspace_role: "owner" | "admin" | "member" | "viewer";
       board_role: "admin" | "member" | "viewer";
       membership_status: "active" | "pending" | "inactive";
-      column_type: "text" | "number" | "status" | "date" | "person" | "checkbox" | "tags" | "link" | "long_text" | "dropdown" | "email" | "phone" | "file" | "rating" | "timeline" | "hour" | "week" | "location" | "formula";
+      column_type: "text" | "number" | "status" | "date" | "person" | "checkbox" | "tags" | "link" | "long_text" | "dropdown" | "email" | "phone" | "file" | "rating" | "timeline" | "hour" | "week" | "location" | "formula" | "connect" | "mirror" | "doc";
       board_visibility: "workspace" | "private" | "shareable";
       notification_type: "mention" | "assignment" | "status_change" | "due_soon" | "comment";
       entity_type: "item" | "cell" | "comment" | "attachment" | "member" | "board" | "group";
@@ -2580,6 +2649,8 @@ export type AutomationEvent = Tables<"automation_events">;
 export type Webhook = Tables<"webhooks">;
 export type WebhookLog = Tables<"webhook_logs">;
 export type PublicForm = Tables<"public_forms">;
+export type WorkDoc = Tables<"work_docs">;
+export type BoardGuest = Tables<"board_guests">;
 export type FormSubmission = Tables<"form_submissions">;
 export type AuditLog = Tables<"audit_logs">;
 export type UserStationRow = Tables<"user_stations">;

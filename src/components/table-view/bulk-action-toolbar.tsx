@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { X, Trash2, UserPlus, Calendar, FolderOpen, Loader2 } from "lucide-react";
+import { X, Trash2, UserPlus, Calendar, FolderOpen, Loader2, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -19,15 +19,18 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { updateItem, deleteItem } from "@/lib/actions/items";
+import { updateItem, deleteItem, updateCell } from "@/lib/actions/items";
 import { cn } from "@/lib/utils/cn";
-import type { Profile, BoardGroup } from "@/types/database.types";
+import type { Profile, BoardGroup, BoardColumn } from "@/types/database.types";
+import type { StatusOption } from "@/types/app.types";
 
 interface BulkActionToolbarProps {
   selectedIds: Set<string>;
   onClearSelection: () => void;
   members: Profile[];
   groups: BoardGroup[];
+  columns?: BoardColumn[];
+  defaultGroupId?: string;
   onActionComplete: () => void;
 }
 
@@ -36,6 +39,7 @@ export function BulkActionToolbar({
   onClearSelection,
   members,
   groups,
+  columns = [],
   onActionComplete,
 }: BulkActionToolbarProps) {
   const [isLoading, setIsLoading] = useState(false);
@@ -46,8 +50,22 @@ export function BulkActionToolbar({
   const [assigneeId, setAssigneeId] = useState<string>("");
   const [dueDate, setDueDate] = useState<string>("");
   const [groupId, setGroupId] = useState<string>("");
+  const [statusColumnId, setStatusColumnId] = useState<string>("");
+  const [statusOptionId, setStatusOptionId] = useState<string>("");
 
   const count = selectedIds.size;
+  const statusColumns = columns.filter(
+    (column) => column.type === "status" || column.type === "dropdown"
+  );
+  const activeStatusColumn =
+    statusColumns.find((column) => column.id === statusColumnId) ?? statusColumns[0];
+  const statusOptions =
+    activeStatusColumn &&
+    activeStatusColumn.config &&
+    typeof activeStatusColumn.config === "object" &&
+    !Array.isArray(activeStatusColumn.config)
+      ? ((activeStatusColumn.config as { options?: StatusOption[] }).options ?? [])
+      : [];
 
   if (count === 0) return null;
 
@@ -124,6 +142,20 @@ export function BulkActionToolbar({
     onActionComplete();
   };
 
+  const handleBulkStatus = async () => {
+    const columnId = activeStatusColumn?.id;
+    if (!columnId || !statusOptionId) return;
+    setIsLoading(true);
+    for (const id of Array.from(selectedIds)) {
+      await updateCell(id, columnId, { optionId: statusOptionId });
+    }
+    setIsLoading(false);
+    setDialogOpen(false);
+    setStatusOptionId("");
+    onClearSelection();
+    onActionComplete();
+  };
+
   const openActionDialog = (actionType: string) => {
     setAction(actionType);
     setDialogOpen(true);
@@ -172,6 +204,19 @@ export function BulkActionToolbar({
             Move
           </Button>
 
+          {statusColumns.length > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 text-primary-foreground hover:text-primary-foreground hover:bg-primary-foreground/20"
+              onClick={() => openActionDialog("status")}
+              disabled={isLoading}
+            >
+              <Tag className="h-4 w-4 mr-1.5" />
+              Set status
+            </Button>
+          )}
+
           <Button
             variant="ghost"
             size="sm"
@@ -209,6 +254,7 @@ export function BulkActionToolbar({
               {action === "assign" && "Assign Items"}
               {action === "due-date" && "Set Due Date"}
               {action === "move" && "Move to Group"}
+              {action === "status" && "Set status"}
             </DialogTitle>
             <DialogDescription>
               This action will apply to {count} selected item
@@ -251,6 +297,43 @@ export function BulkActionToolbar({
               </div>
             )}
 
+            {action === "status" && (
+              <div className="space-y-3">
+                {statusColumns.length > 1 && (
+                  <Select
+                    value={activeStatusColumn?.id}
+                    onValueChange={(value) => {
+                      setStatusColumnId(value);
+                      setStatusOptionId("");
+                    }}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Column" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {statusColumns.map((column) => (
+                        <SelectItem key={column.id} value={column.id}>
+                          {column.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+                <Select value={statusOptionId} onValueChange={setStatusOptionId}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {statusOptions.map((option) => (
+                      <SelectItem key={option.id} value={option.id}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
             {action === "move" && (
               <Select value={groupId} onValueChange={setGroupId}>
                 <SelectTrigger>
@@ -282,12 +365,14 @@ export function BulkActionToolbar({
                 if (action === "assign") handleBulkAssign();
                 if (action === "due-date") handleBulkSetDueDate();
                 if (action === "move") handleBulkMove();
+                if (action === "status") handleBulkStatus();
               }}
               disabled={
                 isLoading ||
                 (action === "assign" && !assigneeId) ||
                 (action === "due-date" && !dueDate) ||
-                (action === "move" && !groupId)
+                (action === "move" && !groupId) ||
+                (action === "status" && !statusOptionId)
               }
             >
               {isLoading ? (

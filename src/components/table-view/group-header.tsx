@@ -1,52 +1,60 @@
 "use client";
 
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useRouter } from "next/navigation";
-import { createGroup, updateGroup } from "@/lib/actions/boards";
+import { createGroup, deleteGroup, updateGroup } from "@/lib/actions/boards";
 import { toast } from "@/lib/hooks/use-toast";
-import type { BoardGroup } from "@/types/database.types";
 
 const GROUP_COLORS = ["#6b7280", "#3b82f6", "#8b5cf6", "#ec4899", "#f59e0b", "#10b981", "#ef4444"];
 
 export function GroupHeader({
-  group,
+  groupId,
+  name: initialName,
+  color,
   itemCount,
   canEdit,
   boardId,
   nextPosition,
+  isVirtual = false,
+  onMove,
 }: {
-  group: BoardGroup;
+  groupId: string;
+  name: string;
+  color: string | null;
   itemCount: number;
   canEdit: boolean;
   boardId: string;
   nextPosition: number;
+  isVirtual?: boolean;
+  onMove?: (direction: "up" | "down") => void;
 }) {
   const router = useRouter();
-  const [name, setName] = useState(group.name);
+  const [name, setName] = useState(initialName);
   const [editing, setEditing] = useState(false);
+  const editable = canEdit && !isVirtual;
 
   const saveName = async () => {
     const next = name.trim();
     setEditing(false);
-    if (!next || next === group.name) {
-      setName(group.name);
+    if (!next || next === initialName) {
+      setName(initialName);
       return;
     }
-    const result = await updateGroup(group.id, { name: next });
+    const result = await updateGroup(groupId, { name: next });
     if (!result.success) {
       toast({ title: result.error || "Could not rename group", variant: "destructive" });
-      setName(group.name);
+      setName(initialName);
       return;
     }
     router.refresh();
   };
 
-  const saveColor = async (color: string) => {
-    const result = await updateGroup(group.id, { color });
+  const saveColor = async (nextColor: string) => {
+    const result = await updateGroup(groupId, { color: nextColor });
     if (!result.success) {
       toast({ title: result.error || "Could not recolor group", variant: "destructive" });
       return;
@@ -63,28 +71,38 @@ export function GroupHeader({
     router.refresh();
   };
 
+  const removeGroup = async () => {
+    if (!confirm(`Delete group “${initialName}”? Items in this group will be deleted.`)) return;
+    const result = await deleteGroup(groupId);
+    if (!result.success) {
+      toast({ title: result.error || "Could not delete group", variant: "destructive" });
+      return;
+    }
+    router.refresh();
+  };
+
   return (
     <div className="flex items-center gap-2 flex-1 min-w-0">
-      {canEdit ? (
+      {editable ? (
         <Popover>
           <PopoverTrigger asChild>
             <button
               type="button"
               className="h-3 w-3 rounded-full shrink-0"
-              style={{ backgroundColor: group.color || "#6b7280" }}
+              style={{ backgroundColor: color || "#6b7280" }}
               aria-label="Change group color"
               onClick={(event) => event.stopPropagation()}
             />
           </PopoverTrigger>
           <PopoverContent className="w-auto p-2" align="start">
             <div className="flex gap-1">
-              {GROUP_COLORS.map((color) => (
+              {GROUP_COLORS.map((preset) => (
                 <button
-                  key={color}
+                  key={preset}
                   type="button"
                   className="h-5 w-5 rounded-full border"
-                  style={{ backgroundColor: color }}
-                  onClick={() => saveColor(color)}
+                  style={{ backgroundColor: preset }}
+                  onClick={() => saveColor(preset)}
                 />
               ))}
             </div>
@@ -93,11 +111,11 @@ export function GroupHeader({
       ) : (
         <div
           className="h-3 w-3 rounded-full shrink-0"
-          style={{ backgroundColor: group.color || "#6b7280" }}
+          style={{ backgroundColor: color || "#6b7280" }}
         />
       )}
 
-      {editing && canEdit ? (
+      {editing && editable ? (
         <Input
           value={name}
           onChange={(event) => setName(event.target.value)}
@@ -107,7 +125,7 @@ export function GroupHeader({
             event.stopPropagation();
             if (event.key === "Enter") void saveName();
             if (event.key === "Escape") {
-              setName(group.name);
+              setName(initialName);
               setEditing(false);
             }
           }}
@@ -118,32 +136,78 @@ export function GroupHeader({
         <button
           type="button"
           className="font-medium text-sm truncate text-left"
+          style={{ color: color || undefined }}
           onClick={(event) => {
-            if (!canEdit) return;
+            if (!editable) return;
             event.stopPropagation();
             setEditing(true);
           }}
         >
-          {group.name}
+          {initialName}
         </button>
       )}
 
-      <span className="text-xs text-muted-foreground">({itemCount} items)</span>
+      <span className="text-xs text-muted-foreground">{itemCount}</span>
 
-      {canEdit && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="h-7 ml-auto"
-          onClick={(event) => {
-            event.stopPropagation();
-            void addGroup();
-          }}
-        >
-          <Plus className="h-3.5 w-3.5 mr-1" />
-          Group
-        </Button>
+      {editable && (
+        <div className="ml-auto flex items-center gap-1">
+          {onMove && (
+            <>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7"
+                aria-label="Move group up"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onMove("up");
+                }}
+              >
+                <ChevronUp className="h-3.5 w-3.5" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7"
+                aria-label="Move group down"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onMove("down");
+                }}
+              >
+                <ChevronDown className="h-3.5 w-3.5" />
+              </Button>
+            </>
+          )}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-7"
+            onClick={(event) => {
+              event.stopPropagation();
+              void addGroup();
+            }}
+          >
+            <Plus className="h-3.5 w-3.5 mr-1" />
+            Group
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 text-destructive"
+            aria-label="Delete group"
+            onClick={(event) => {
+              event.stopPropagation();
+              void removeGroup();
+            }}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </Button>
+        </div>
       )}
     </div>
   );

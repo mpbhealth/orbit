@@ -75,9 +75,9 @@ export function ColumnVisibility({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className="gap-2">
+        <Button variant="ghost" size="sm" className="h-8 gap-2">
           <Columns className="h-4 w-4" />
-          Columns
+          Hide
           {hiddenColumns.length > 0 && (
             <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-xs">
               {columns.length - hiddenColumns.length}/{columns.length}

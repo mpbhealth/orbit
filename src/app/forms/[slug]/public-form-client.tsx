@@ -13,7 +13,7 @@ interface FormField {
   id: string;
   key: string;
   label: string;
-  type: "text" | "number" | "date" | "checkbox" | "textarea" | "select";
+  type: "text" | "number" | "date" | "checkbox" | "textarea" | "select" | "email" | "phone";
   column_key?: string;
   required: boolean;
   placeholder?: string;
@@ -27,11 +27,14 @@ interface PublicFormClientProps {
     description: string | null;
     fields: FormField[];
     requires_captcha: boolean;
+    thank_you_message?: string | null;
   };
+  captcha?: { prompt: string; token: string } | null;
 }
 
-export function PublicFormClient({ form }: PublicFormClientProps) {
+export function PublicFormClient({ form, captcha }: PublicFormClientProps) {
   const [formData, setFormData] = useState<Record<string, unknown>>({});
+  const [captchaAnswer, setCaptchaAnswer] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,6 +60,8 @@ export function PublicFormClient({ form }: PublicFormClientProps) {
         body: JSON.stringify({
           formId: form.id,
           data: formData,
+          captchaToken: captcha?.token,
+          captchaAnswer,
         }),
       });
 
@@ -90,7 +95,7 @@ export function PublicFormClient({ form }: PublicFormClientProps) {
             </div>
             <h2 className="text-xl font-semibold mb-2">Thank You!</h2>
             <p className="text-muted-foreground">
-              Your submission has been received successfully.
+              {form.thank_you_message || "Your submission has been received successfully."}
             </p>
           </CardContent>
         </Card>
@@ -162,6 +167,34 @@ export function PublicFormClient({ form }: PublicFormClientProps) {
                   />
                 )}
 
+                {(field.type === "email" || field.type === "phone") && (
+                  <Input
+                    id={field.key}
+                    type={field.type === "email" ? "email" : "tel"}
+                    placeholder={field.placeholder}
+                    value={(formData[field.key] as string) || ""}
+                    onChange={(e) => handleFieldChange(field.key, e.target.value)}
+                    required={field.required}
+                  />
+                )}
+
+                {field.type === "select" && (
+                  <select
+                    id={field.key}
+                    className="flex h-10 w-full rounded-md border bg-background px-3 text-sm"
+                    value={(formData[field.key] as string) || ""}
+                    onChange={(e) => handleFieldChange(field.key, e.target.value)}
+                    required={field.required}
+                  >
+                    <option value="">Select...</option>
+                    {(field.options || []).map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                )}
+
                 {field.type === "checkbox" && (
                   <div className="flex items-center gap-2">
                     <Checkbox
@@ -178,6 +211,18 @@ export function PublicFormClient({ form }: PublicFormClientProps) {
                 )}
               </div>
             ))}
+
+            {form.requires_captcha && captcha && (
+              <div className="space-y-2">
+                <Label htmlFor="captcha">{captcha.prompt}</Label>
+                <Input
+                  id="captcha"
+                  value={captchaAnswer}
+                  onChange={(e) => setCaptchaAnswer(e.target.value)}
+                  required
+                />
+              </div>
+            )}
 
             {error && (
               <div className="text-sm text-destructive p-3 rounded bg-destructive/10">

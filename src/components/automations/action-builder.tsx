@@ -175,8 +175,19 @@ export function ActionBuilder({
                 {action.config.columnId && (
                   <Input
                     placeholder="Value"
-                    value={String(action.config.value || "")}
-                    onChange={(e) => updateActionConfig(index, "value", e.target.value)}
+                    value={String(action.config.columnValue ?? action.config.value ?? "")}
+                    onChange={(e) => {
+                      const next = [...actions];
+                      next[index] = {
+                        ...next[index],
+                        config: {
+                          ...next[index].config,
+                          columnValue: e.target.value,
+                          value: e.target.value,
+                        },
+                      };
+                      onChange(next);
+                    }}
                   />
                 )}
               </div>
@@ -184,8 +195,15 @@ export function ActionBuilder({
 
             {action.type === "notify" && (
               <Select
-                value={(action.config.notifyUserIds || [])[0] || ""}
-                onValueChange={(v) => updateActionConfig(index, "notifyUserIds", [v])}
+                value={action.config.userId || (action.config.notifyUserIds || [])[0] || ""}
+                onValueChange={(v) => {
+                  const next = [...actions];
+                  next[index] = {
+                    ...next[index],
+                    config: { ...next[index].config, userId: v, notifyUserIds: [v] },
+                  };
+                  onChange(next);
+                }}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select user to notify" />

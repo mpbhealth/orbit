@@ -25,14 +25,16 @@ export interface AutomationAction {
     comment?: string;
     groupId?: string;
     columnId?: string;
+    columnValue?: string;
     value?: unknown;
     notifyUserIds?: string[];
   };
 }
 
 export interface AutomationCondition {
-  columnId: string;
-  operator: "equals" | "not_equals" | "contains" | "isEmpty" | "isNotEmpty";
+  field?: string;
+  columnId?: string;
+  operator: "equals" | "not_equals" | "contains" | "not_contains" | "isEmpty" | "isNotEmpty" | "is_empty" | "is_not_empty";
   value: unknown;
 }
 

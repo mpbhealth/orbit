@@ -16,10 +16,10 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import {
-  getColumnRestrictions,
-  setColumnRestriction,
-  removeColumnRestriction,
-} from "@/lib/db/permissions";
+  getColumnRestrictionsAction,
+  removeColumnRestrictionAction,
+  setColumnRestrictionAction,
+} from "@/lib/actions/permissions";
 import type { BoardColumn, ColumnRestriction } from "@/types/database.types";
 
 interface ColumnPermissionsProps {
@@ -52,7 +52,7 @@ export function ColumnPermissions({
 
   const fetchRestrictions = async () => {
     setIsLoading(true);
-    const data = await getColumnRestrictions(boardId);
+    const data = await getColumnRestrictionsAction(boardId);
     setRestrictions(data);
     setIsLoading(false);
   };
@@ -60,7 +60,7 @@ export function ColumnPermissions({
   const handleAddRestriction = async () => {
     if (!selectedColumn || !selectedRole) return;
 
-    await setColumnRestriction(selectedColumn, selectedRole, {
+    await setColumnRestrictionAction(boardId, selectedColumn, selectedRole, {
       can_view: true,
       can_edit: false,
     });
@@ -80,7 +80,7 @@ export function ColumnPermissions({
     );
     if (!restriction) return;
 
-    await setColumnRestriction(columnId, role, {
+    await setColumnRestrictionAction(boardId, columnId, role, {
       can_view: key === "can_view" ? value : restriction.can_view,
       can_edit: key === "can_edit" ? value : restriction.can_edit,
     });
@@ -88,7 +88,7 @@ export function ColumnPermissions({
   };
 
   const handleRemoveRestriction = async (columnId: string, role: Role) => {
-    await removeColumnRestriction(columnId, role);
+    await removeColumnRestrictionAction(boardId, columnId, role);
     await fetchRestrictions();
   };
 

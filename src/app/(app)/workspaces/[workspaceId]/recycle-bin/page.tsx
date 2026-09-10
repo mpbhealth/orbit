@@ -4,6 +4,7 @@ import { Header } from "@/components/layout/header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { getWorkspaceWithRole } from "@/lib/db/workspaces";
 import { getDeletedBoards } from "@/lib/db/boards";
+import { getDeletedWorkspaceItems } from "@/lib/db/items";
 import { RecycleBinList } from "@/components/boards/recycle-bin-list";
 import { canEditBoardSettings, canManageWorkspace } from "@/lib/utils/permissions";
 import { createClient } from "@/lib/supabase/server";
@@ -26,7 +27,10 @@ export default async function RecycleBinPage(props: RecycleBinPageProps) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const deleted = await getDeletedBoards(workspaceId);
+  const [deleted, deletedItems] = await Promise.all([
+    getDeletedBoards(workspaceId),
+    getDeletedWorkspaceItems(workspaceId),
+  ]);
   const visible = deleted.filter((board) =>
     canEditBoardSettings(workspace.role, board.created_by, user?.id)
   );
@@ -46,16 +50,17 @@ export default async function RecycleBinPage(props: RecycleBinPageProps) {
             Restore boards or delete them permanently. Soft-deleted items stay here until you purge them.
           </p>
         </div>
-        {visible.length === 0 ? (
+        {visible.length === 0 && deletedItems.length === 0 ? (
           <EmptyState
             icon={<Trash2 />}
             title="Recycle bin is empty"
-            description="Deleted boards will appear here so you can restore them."
+            description="Deleted boards and items will appear here so you can restore them."
             learnHref="/learn/boards.table"
           />
         ) : (
           <RecycleBinList
             boards={visible}
+            items={deletedItems}
             canPurge={canManageWorkspace(workspace.role)}
           />
         )}

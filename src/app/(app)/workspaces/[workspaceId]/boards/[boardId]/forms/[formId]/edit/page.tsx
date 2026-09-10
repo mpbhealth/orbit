@@ -40,6 +40,8 @@ export default async function EditFormPage(props: EditFormPageProps) {
             { label: "Forms", href: formsHref },
             { label: form.name },
           ]}
+          workspaceId={workspaceId}
+          boardId={boardId}
         />
         <div className="flex-1 flex items-center justify-center">
           <p className="text-muted-foreground">
@@ -59,6 +61,8 @@ export default async function EditFormPage(props: EditFormPageProps) {
           { label: "Forms", href: formsHref },
           { label: form.name, href: boardFormEditPath(workspaceId, boardId, formId) },
         ]}
+        workspaceId={workspaceId}
+        boardId={boardId}
       />
 
       <div className="flex-1 p-6 overflow-auto">

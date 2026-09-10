@@ -1,7 +1,8 @@
 "use client";
 
 import { createContext, useContext, useState, useEffect, useCallback } from "react";
-import { useSupabaseClient, useUser } from "./supabase-provider";
+import { listMyWorkspacesAction } from "@/lib/actions/workspaces";
+import { useUser } from "./supabase-provider";
 import type { WorkspaceWithRole } from "@/types/app.types";
 
 interface WorkspaceContextType {
@@ -26,7 +27,6 @@ const STORAGE_KEY = "orbit-workspace-id";
  * Manages workspace list and current workspace selection
  */
 export function WorkspaceProvider({ children, initialWorkspaceId }: WorkspaceProviderProps) {
-  const supabase = useSupabaseClient();
   const { user } = useUser();
   const [workspaces, setWorkspaces] = useState<WorkspaceWithRole[]>([]);
   const [currentWorkspace, setCurrentWorkspaceState] = useState<WorkspaceWithRole | null>(null);
@@ -44,31 +44,7 @@ export function WorkspaceProvider({ children, initialWorkspaceId }: WorkspacePro
     }
 
     try {
-      const { data, error } = await supabase
-        .from("workspace_memberships")
-        .select(
-          `
-          role,
-          workspace:workspaces (
-            id,
-            name,
-            created_by,
-            created_at,
-            training_mode
-          )
-        `
-        )
-        .eq("user_id", user.id)
-        .eq("status", "active");
-
-      if (error) throw error;
-
-      const workspacesWithRoles: WorkspaceWithRole[] = (data || [])
-        .filter((item) => item.workspace)
-        .map((item) => ({
-          ...(item.workspace as unknown as WorkspaceWithRole),
-          role: item.role,
-        }));
+      const workspacesWithRoles = await listMyWorkspacesAction();
 
       setWorkspaces(workspacesWithRoles);
 
@@ -89,7 +65,7 @@ export function WorkspaceProvider({ children, initialWorkspaceId }: WorkspacePro
     } finally {
       setIsLoading(false);
     }
-  }, [user, supabase, initialWorkspaceId]);
+  }, [user, initialWorkspaceId]);
 
   /**
    * Set current workspace and persist to localStorage

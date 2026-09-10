@@ -68,7 +68,7 @@ export function SortBuilder({ columns, sorts, onChange }: SortBuilderProps) {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className="gap-2">
+        <Button variant="ghost" size="sm" className="h-8 gap-2">
           <ArrowUpDown className="h-4 w-4" />
           Sort
           {sorts.length > 0 && (

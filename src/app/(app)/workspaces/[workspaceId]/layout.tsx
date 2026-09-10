@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { GuestPathGuard } from "@/components/layout/guest-path-guard";
 import { getWorkspaceWithRole } from "@/lib/db/workspaces";
 import { APP } from "@/lib/nav";
 
@@ -22,5 +23,9 @@ export default async function WorkspaceLayout({
     redirect(APP.home);
   }
 
-  return children;
+  return (
+    <GuestPathGuard isGuest={Boolean(workspace.isGuest)} workspaceId={workspaceId}>
+      {children}
+    </GuestPathGuard>
+  );
 }

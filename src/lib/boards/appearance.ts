@@ -39,7 +39,7 @@ export const BOARD_VISIBILITY_OPTIONS: Array<{
   {
     value: "shareable",
     label: "Shareable",
-    description: "Workspace members can open it; invite links come later",
+    description: "Workspace members can open it, and you can copy an invite link",
   },
 ];
 

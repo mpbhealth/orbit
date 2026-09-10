@@ -6,7 +6,7 @@ import { type ThemeProviderProps } from "next-themes";
 
 /**
  * Theme provider wrapper for next-themes.
- * First visit is light. Users can still pick Dark or System.
+ * First visit is dark. Users can still pick Light or System.
  */
 export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
   return <NextThemesProvider {...props}>{children}</NextThemesProvider>;

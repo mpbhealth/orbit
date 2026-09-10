@@ -26,6 +26,7 @@ import {
   Megaphone,
   Trash2,
   BookOpen,
+  FileText,
 } from "lucide-react";
 import { AryxLogo } from "@/components/brand/aryx-logo";
 import { cn } from "@/lib/utils/cn";
@@ -54,17 +55,22 @@ export function Sidebar() {
   const { isMobile, isSidebarOpen, setSidebarOpen } = useMobile();
 
   const workspaceId = workspace?.id;
+  const isGuest = Boolean(workspace?.isGuest);
   const ws = (page: string) => (workspaceId ? workspacePath(workspaceId, page) : "");
 
   const mainNavItems: NavItem[] = [
-    {
-      href: ws("station"),
-      label: "Station",
-      icon: Rocket,
-      requiresWorkspace: true,
-      badge: "NEW",
-      tourId: "nav-station",
-    },
+    ...(!isGuest
+      ? [
+          {
+            href: ws("station"),
+            label: "Station",
+            icon: Rocket,
+            requiresWorkspace: true,
+            badge: "NEW",
+            tourId: "nav-station",
+          } satisfies NavItem,
+        ]
+      : []),
     {
       href: APP.myWork,
       label: "My Work",
@@ -79,12 +85,22 @@ export function Sidebar() {
       requiresWorkspace: true,
       tourId: "nav-boards",
     },
-    {
-      href: ws("recycle-bin"),
-      label: "Recycle Bin",
-      icon: Trash2,
-      requiresWorkspace: true,
-    },
+    ...(!isGuest
+      ? [
+          {
+            href: ws("docs"),
+            label: "Docs",
+            icon: FileText,
+            requiresWorkspace: true,
+          },
+          {
+            href: ws("recycle-bin"),
+            label: "Recycle Bin",
+            icon: Trash2,
+            requiresWorkspace: true,
+          },
+        ]
+      : []),
     {
       href: APP.notifications,
       label: "Notifications",
@@ -226,86 +242,90 @@ export function Sidebar() {
           })}
         </nav>
 
-        <Separator className="my-4" />
+        {!isGuest && (
+          <>
+            <Separator className="my-4" />
 
-        <div className="mb-2">
-          <p className="px-3 text-xs font-semibold text-foreground/65 uppercase tracking-wider">
-            Workspace
-          </p>
-        </div>
-        
-        {isLoading ? (
-          <div className="flex items-center justify-center py-4">
-            <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-          </div>
-        ) : !workspaceId ? (
-          <div className="px-3 py-2 text-xs text-muted-foreground">
-            Select a workspace to access these features
-          </div>
-        ) : (
-          <nav className="space-y-1">
-            {phase2Items.map((item) => (
-              <NavLink
-                key={item.label}
-                item={item}
-                isActive={pathname === item.href || pathname.startsWith(item.href + "/")}
-                disabled={false}
-                onClick={handleNavClick}
-              />
-            ))}
-          </nav>
-        )}
+            <div className="mb-2">
+              <p className="px-3 text-xs font-semibold text-foreground/65 uppercase tracking-wider">
+                Workspace
+              </p>
+            </div>
 
-        <Separator className="my-4" />
+            {isLoading ? (
+              <div className="flex items-center justify-center py-4">
+                <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+              </div>
+            ) : !workspaceId ? (
+              <div className="px-3 py-2 text-xs text-muted-foreground">
+                Select a workspace to access these features
+              </div>
+            ) : (
+              <nav className="space-y-1">
+                {phase2Items.map((item) => (
+                  <NavLink
+                    key={item.label}
+                    item={item}
+                    isActive={pathname === item.href || pathname.startsWith(item.href + "/")}
+                    disabled={false}
+                    onClick={handleNavClick}
+                  />
+                ))}
+              </nav>
+            )}
 
-        <div className="mb-2">
-          <p className="px-3 text-xs font-semibold text-foreground/65 uppercase tracking-wider">
-            Admin
-          </p>
-        </div>
+            <Separator className="my-4" />
 
-        {isLoading ? (
-          <div className="flex items-center justify-center py-4">
-            <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-          </div>
-        ) : !workspaceId ? (
-          <div className="px-3 py-2 text-xs text-muted-foreground">
-            Select a workspace to manage settings
-          </div>
-        ) : (
-          <nav className="space-y-1">
-            {adminItems.map((item) => (
-              <NavLink
-                key={item.label}
-                item={item}
-                isActive={pathname === item.href || pathname.startsWith(item.href + "/")}
-                disabled={false}
-                onClick={handleNavClick}
-              />
-            ))}
-            <NavLink
-              item={{
-                href: ws("webhooks"),
-                label: "Webhooks",
-                icon: Plug,
-                requiresWorkspace: true,
-              }}
-              isActive={pathname.includes("/webhooks")}
-              disabled={false}
-              onClick={handleNavClick}
-            />
-            <NavLink
-              item={{
-                href: ws("settings"),
-                label: "Settings",
-                icon: Settings,
-                requiresWorkspace: true,
-              }}
-              isActive={pathname.includes("/settings")}
-              disabled={false}
-              onClick={handleNavClick}
-            />
-          </nav>
+            <div className="mb-2">
+              <p className="px-3 text-xs font-semibold text-foreground/65 uppercase tracking-wider">
+                Admin
+              </p>
+            </div>
+
+            {isLoading ? (
+              <div className="flex items-center justify-center py-4">
+                <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+              </div>
+            ) : !workspaceId ? (
+              <div className="px-3 py-2 text-xs text-muted-foreground">
+                Select a workspace to manage settings
+              </div>
+            ) : (
+              <nav className="space-y-1">
+                {adminItems.map((item) => (
+                  <NavLink
+                    key={item.label}
+                    item={item}
+                    isActive={pathname === item.href || pathname.startsWith(item.href + "/")}
+                    disabled={false}
+                    onClick={handleNavClick}
+                  />
+                ))}
+                <NavLink
+                  item={{
+                    href: ws("webhooks"),
+                    label: "Webhooks",
+                    icon: Plug,
+                    requiresWorkspace: true,
+                  }}
+                  isActive={pathname.includes("/webhooks")}
+                  disabled={false}
+                  onClick={handleNavClick}
+                />
+                <NavLink
+                  item={{
+                    href: ws("settings"),
+                    label: "Settings",
+                    icon: Settings,
+                    requiresWorkspace: true,
+                  }}
+                  isActive={pathname.includes("/settings")}
+                  disabled={false}
+                  onClick={handleNavClick}
+                />
+              </nav>
+            )}
+          </>
         )}
       </ScrollArea>
 
@@ -387,7 +407,7 @@ function NavLink({ item, isActive, disabled, onClick }: NavLinkProps) {
 
   const rowClass = cn(
     "relative flex w-full items-center justify-between gap-3",
-    "min-h-11 px-3 text-sm",
+    "min-h-9 px-3 text-sm",
     "transition-colors duration-150",
     "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
   );

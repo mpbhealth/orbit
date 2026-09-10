@@ -265,6 +265,34 @@ export function DashboardContent({ workspaceId, initialData }: DashboardContentP
     });
   }, [items]);
 
+  const throughputByWeek = useMemo(() => {
+    const today = new Date();
+    return Array.from({ length: 8 }, (_, index) => {
+      const start = startOfWeek(subDays(today, (7 - index) * 7));
+      const end = endOfWeek(start);
+      return {
+        week: format(start, "MM/dd"),
+        count: items.filter((item) => {
+          const created = new Date(item.created_at);
+          return created >= start && created <= end;
+        }).length,
+      };
+    });
+  }, [items]);
+
+  const agingBuckets = useMemo(() => {
+    const now = Date.now();
+    const buckets = { "0-7d": 0, "8-30d": 0, "31-90d": 0, "90d+": 0 };
+    items.forEach((item) => {
+      const days = Math.floor((now - new Date(item.created_at).getTime()) / 86_400_000);
+      if (days <= 7) buckets["0-7d"] += 1;
+      else if (days <= 30) buckets["8-30d"] += 1;
+      else if (days <= 90) buckets["31-90d"] += 1;
+      else buckets["90d+"] += 1;
+    });
+    return Object.entries(buckets).map(([bucket, count]) => ({ bucket, count }));
+  }, [items]);
+
   return (
     <div className="flex-1 overflow-auto">
       {/* Header */}
@@ -463,6 +491,47 @@ export function DashboardContent({ workspaceId, initialData }: DashboardContentP
                   )}
                 </div>
               </ScrollArea>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base flex items-center gap-2">
+                <TrendingUp className="w-4 h-4" />
+                Throughput
+              </CardTitle>
+              <CardDescription>Items created per week</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <SizedChart height={220}>
+                <BarChart data={throughputByWeek}>
+                  <XAxis dataKey="week" tick={{ fontSize: 12 }} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+                  <Tooltip />
+                  <Bar dataKey="count" fill="#0ea5e9" radius={[4, 4, 0, 0]} name="Created" />
+                </BarChart>
+              </SizedChart>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base flex items-center gap-2">
+                <Clock className="w-4 h-4" />
+                Item Aging
+              </CardTitle>
+              <CardDescription>How long items have been open</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <SizedChart height={220}>
+                <BarChart data={agingBuckets}>
+                  <XAxis dataKey="bucket" tick={{ fontSize: 12 }} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+                  <Tooltip />
+                  <Bar dataKey="count" fill="#8b5cf6" radius={[4, 4, 0, 0]} name="Items" />
+                </BarChart>
+              </SizedChart>
             </CardContent>
           </Card>
         </div>

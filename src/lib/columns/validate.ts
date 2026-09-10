@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Json } from "@/types/database.types";
+import { parseFormula } from "@/lib/formulas/evaluate";
 import { defaultConfigForType, isColumnType } from "./registry";
 import { COLUMN_PLATFORM_NEW_TYPES_ENABLED, PLATFORM_COLUMN_TYPES, type ColumnType } from "./types";
 
@@ -74,6 +75,12 @@ export function isClearCellValue(type: ColumnType, value: unknown): boolean {
       return !record.start && !record.end;
     case "location":
       return !record.text && record.lat == null && record.lng == null;
+    case "connect":
+      return !record.boardId || !record.itemId;
+    case "mirror":
+      return record.value == null || record.value === "";
+    case "doc":
+      return !record.docId;
     default:
       return false;
   }
@@ -109,6 +116,27 @@ export function validateColumnConfig(
       return { ok: false, error: "Long text max length must be between 1 and 20000" };
     }
     return { ok: true, value: { ...merged, maxLength } };
+  }
+
+    if (type === "formula") {
+    const expression = String(merged.expression ?? "");
+    if (expression.length > 2000) {
+      return { ok: false, error: "Formula must be 2000 characters or less" };
+    }
+    if (expression.trim()) {
+      const parsed = parseFormula(expression);
+      if (!parsed.ok) {
+        return { ok: false, error: parsed.error };
+      }
+    }
+    return { ok: true, value: { ...merged, expression } };
+  }
+
+  if (type === "mirror") {
+    const connectColumnId = String(merged.connectColumnId ?? "");
+    const remoteColumnId = String(merged.remoteColumnId ?? "");
+    const remoteBoardId = String(merged.remoteBoardId ?? "");
+    return { ok: true, value: { ...merged, connectColumnId, remoteColumnId, remoteBoardId } };
   }
 
   return { ok: true, value: merged };
@@ -285,6 +313,26 @@ export function validateCellValue(
     }
     case "formula": {
       return { ok: true, value: { value: String(record.value ?? "") } };
+    }
+    case "connect": {
+      const boardId = String(record.boardId ?? "");
+      const itemId = String(record.itemId ?? "");
+      if (!z.string().uuid().safeParse(boardId).success || !z.string().uuid().safeParse(itemId).success) {
+        return { ok: false, error: "Connect a board item" };
+      }
+      const name = record.name ? String(record.name) : undefined;
+      return { ok: true, value: { boardId, itemId, name } };
+    }
+    case "mirror": {
+      return { ok: true, value: { value: String(record.value ?? "") } };
+    }
+    case "doc": {
+      const docId = String(record.docId ?? "");
+      if (!z.string().uuid().safeParse(docId).success) {
+        return { ok: false, error: "Select a Workdoc" };
+      }
+      const title = record.title ? String(record.title) : undefined;
+      return { ok: true, value: { docId, title } };
     }
     default:
       return { ok: false, error: "Unsupported column type" };

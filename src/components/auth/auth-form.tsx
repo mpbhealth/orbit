@@ -238,12 +238,15 @@ export function AuthForm({ mode }: AuthFormProps) {
   const [error, setError] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
   const [accountsHref, setAccountsHref] = useState("https://accounts.aryx.pro/login?app=orbit");
+  const [redirectTo, setRedirectTo] = useState("/home");
 
   useEffect(() => {
     setMounted(true);
     const base = process.env.NEXT_PUBLIC_ACCOUNTS_URL || "https://accounts.aryx.pro";
     const returnTo = `${window.location.origin}/auth/sso`;
     setAccountsHref(`${base}/login?app=orbit&return_to=${encodeURIComponent(returnTo)}`);
+    const params = new URLSearchParams(window.location.search);
+    setRedirectTo(params.get("redirect") || params.get("next") || "/home");
   }, []);
 
   const handleSubmit = async (formData: FormData) => {
@@ -314,6 +317,7 @@ export function AuthForm({ mode }: AuthFormProps) {
 
           {/* Form */}
           <form action={handleSubmit} className="space-y-5">
+            <input type="hidden" name="redirect" value={redirectTo} />
             {/* Form fields with staggered animation */}
             <div 
               className={`

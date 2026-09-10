@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { safePostAuthPath } from "@/lib/auth/guest-paths";
 
 /**
  * Supabase middleware for session management
@@ -78,7 +79,10 @@ export async function updateSession(request: NextRequest) {
   // Authenticated users leave marketing and auth pages for the app
   if (user && (isExactPublic || pathname.startsWith("/login") || pathname.startsWith("/signup"))) {
     const url = request.nextUrl.clone();
-    url.pathname = "/home";
+    url.pathname = safePostAuthPath(
+      request.nextUrl.searchParams.get("redirect") || request.nextUrl.searchParams.get("next")
+    );
+    url.search = "";
     return NextResponse.redirect(url);
   }
 

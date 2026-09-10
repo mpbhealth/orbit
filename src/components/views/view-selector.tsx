@@ -39,7 +39,10 @@ export function ViewSelector({
   const hasActiveFilters =
     currentConfig.filters.length > 0 ||
     currentConfig.sorts.length > 0 ||
-    currentConfig.hiddenColumns.length > 0;
+    currentConfig.hiddenColumns.length > 0 ||
+    Boolean(currentConfig.search?.trim()) ||
+    Boolean(currentConfig.personFilter) ||
+    Boolean(currentConfig.groupByColumnId);
 
   const handleDelete = async (viewId: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -63,7 +66,7 @@ export function ViewSelector({
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="sm" className="gap-2">
+          <Button variant="ghost" size="sm" className="h-8 gap-2">
             <Eye className="h-4 w-4" />
             {currentView ? currentView.name : "All Items"}
             {hasActiveFilters && !currentView && (

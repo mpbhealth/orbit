@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { safePostAuthPath } from "@/lib/auth/guest-paths";
 
 // ============================================================================
 // VALIDATION SCHEMAS
@@ -63,7 +64,7 @@ export async function login(formData: FormData): Promise<AuthResult> {
   }
 
   revalidatePath("/", "layout");
-  redirect("/home");
+  redirect(safePostAuthPath(formData.get("redirect")));
 }
 
 /**
@@ -106,7 +107,7 @@ export async function signup(formData: FormData): Promise<AuthResult> {
   }
 
   revalidatePath("/", "layout");
-  redirect("/home");
+  redirect(safePostAuthPath(formData.get("redirect")));
 }
 
 /**

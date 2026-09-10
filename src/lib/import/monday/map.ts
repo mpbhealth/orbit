@@ -69,7 +69,10 @@ const RECEIVER_LABELS: Record<MondayColumnKind, MondayReceiver> = {
   hour: { kind: "cell", label: "Hour cell (table + drawer)", orbitType: "hour" },
   week: { kind: "cell", label: "Week cell (table + drawer)", orbitType: "week" },
   location: { kind: "cell", label: "Location cell (table + drawer)", orbitType: "location" },
-  formula: { kind: "cell", label: "Formula snapshot cell (read-only)", orbitType: "formula" },
+  formula: { kind: "cell", label: "Formula cell (set an expression to compute live)", orbitType: "formula" },
+  connect: { kind: "cell", label: "Connect cell (linked item on another board)", orbitType: "connect" },
+  mirror: { kind: "cell", label: "Mirror cell (live value from a connected item)", orbitType: "mirror" },
+  doc: { kind: "cell", label: "Workdoc cell", orbitType: "doc" },
   dependency: { kind: "dependencies", label: "Dependencies picker", orbitType: "dependency" },
   time_tracking: { kind: "time", label: "Time tracker + estimate", orbitType: "time_tracking" },
 };

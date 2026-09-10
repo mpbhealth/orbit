@@ -6,7 +6,12 @@ import { z } from "zod";
 import type { ActionResult } from "./workspaces";
 import type { Json } from "@/types/database.types";
 import { parseColumnType, validateCellValue } from "@/lib/columns";
-import { requireBoardAccess, requireItemAccess, requireUser, requireWorkspaceMember } from "@/lib/auth/tenant";
+import { displayValue } from "@/lib/formulas/evaluate";
+import { evaluateItemFormula, formulaExpression } from "@/lib/formulas/item";
+import type { BoardColumn } from "@/types/database.types";
+import { getColumnRestrictionsForColumn } from "@/lib/db/permissions";
+import { columnAccess } from "@/lib/permissions/columns";
+import { guestWriteBlocked, requireBoardAccess, requireItemAccess, requireUser, requireWorkspaceMember } from "@/lib/auth/tenant";
 import { dispatchWorkspaceEvent } from "@/lib/events/dispatch";
 import { notifyAssignment } from "@/lib/actions/notifications";
 import {
@@ -54,6 +59,8 @@ export async function createItem(formData: FormData): Promise<ActionResult<{ id:
   if (!access.ok) {
     return { success: false, error: access.error };
   }
+  const guestBlock = guestWriteBlocked(access);
+  if (guestBlock) return guestBlock;
 
   const { user, supabase } = access;
   const { data: group } = await supabase
@@ -133,6 +140,8 @@ export async function updateItem(
   if (!access.ok) {
     return { success: false, error: access.error };
   }
+  const guestBlock = guestWriteBlocked(access);
+  if (guestBlock) return guestBlock;
   const { supabase, user } = access;
 
   // If version is provided, check for conflicts
@@ -176,6 +185,7 @@ export async function updateItem(
 
   if (access.boardId) {
     await syncKernelCells(access.supabase, access.boardId, itemId, user.id, data);
+    void refreshFormulaCells(supabase, itemId, access.boardId, user.id);
   }
   if (access.workspaceId) {
     await writeItemActivity(access.workspaceId, user.id, itemId, "updated", [
@@ -225,6 +235,8 @@ export async function deleteItem(itemId: string): Promise<ActionResult> {
   if (!access.ok) {
     return { success: false, error: access.error };
   }
+  const guestBlock = guestWriteBlocked(access);
+  if (guestBlock) return guestBlock;
   const adminClient = await createAdminClient();
 
   const { error } = await adminClient.rpc("soft_delete_item", { i_id: itemId });
@@ -289,6 +301,8 @@ export async function moveItem(
   if (!access.ok) {
     return { success: false, error: access.error };
   }
+  const guestBlock = guestWriteBlocked(access);
+  if (guestBlock) return guestBlock;
   const { supabase } = access;
 
   // Get current item
@@ -320,6 +334,56 @@ export async function moveItem(
   return { success: true };
 }
 
+async function refreshFormulaCells(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  itemId: string,
+  boardId: string,
+  userId: string
+) {
+  const [{ data: item }, { data: columns }, { data: cells }] = await Promise.all([
+    supabase
+      .from("board_items")
+      .select("name, due_date, start_date, assignee_id")
+      .eq("id", itemId)
+      .maybeSingle(),
+    supabase
+      .from("board_columns")
+      .select("id, type, key, name, config, board_id, position, created_at")
+      .eq("board_id", boardId),
+    supabase.from("item_cells").select("column_id, value").eq("item_id", itemId),
+  ]);
+  if (!item || !columns?.length) return;
+
+  const formulaColumns = columns.filter((column) => column.type === "formula");
+  if (formulaColumns.length === 0) return;
+
+  const formulaItem = {
+    name: item.name,
+    due_date: item.due_date,
+    start_date: item.start_date,
+    assignee_id: item.assignee_id,
+    cells: Object.fromEntries(
+      (cells ?? []).map((cell) => [cell.column_id, { value: cell.value }])
+    ),
+  };
+
+  for (const column of formulaColumns) {
+    const typed = column as BoardColumn;
+    if (!formulaExpression(typed).trim()) continue;
+    const value = displayValue(evaluateItemFormula(formulaItem, typed, columns as BoardColumn[]));
+    await supabase.from("item_cells").upsert(
+      {
+        item_id: itemId,
+        column_id: column.id,
+        value: { value } as Json,
+        updated_by: userId,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "item_id,column_id" }
+    );
+  }
+}
+
 // ============================================================================
 // CELL ACTIONS
 // ============================================================================
@@ -337,7 +401,17 @@ export async function updateCell(
   if (!access.ok) {
     return { success: false, error: access.error };
   }
+  const guestBlock = guestWriteBlocked(access);
+  if (guestBlock) return guestBlock;
   const { supabase, user } = access;
+
+  if (access.role) {
+    const restrictions = await getColumnRestrictionsForColumn(columnId);
+    const permission = columnAccess(access.role, columnId, restrictions);
+    if (!permission.canEdit) {
+      return { success: false, error: "You cannot edit this column" };
+    }
+  }
 
   const { data: column } = await supabase
     .from("board_columns")
@@ -352,6 +426,9 @@ export async function updateCell(
   const parsedType = parseColumnType(column.type);
   if (!parsedType.ok) {
     return { success: false, error: parsedType.error };
+  }
+  if (parsedType.value === "mirror") {
+    return { success: false, error: "Mirror columns are live and cannot be edited" };
   }
 
   const config =
@@ -417,6 +494,10 @@ export async function updateCell(
     if (patch.assignee_id) {
       void notifyAssignment(itemId, patch.assignee_id, user.id);
     }
+  }
+
+  if (parsedType.value !== "formula") {
+    void refreshFormulaCells(supabase, itemId, access.boardId, user.id);
   }
 
   await writeItemActivity(access.workspaceId, user.id, itemId, "updated", [
@@ -682,6 +763,31 @@ export async function createSubitem(
 // ============================================================================
 // DEPENDENCY ACTIONS
 // ============================================================================
+
+export async function getBoardBlockEdgesAction(
+  boardId: string
+): Promise<Array<{ sourceId: string; targetId: string }>> {
+  const access = await requireBoardAccess(boardId);
+  if (!access.ok) return [];
+
+  const { data: items } = await access.supabase
+    .from("board_items")
+    .select("id")
+    .eq("board_id", boardId)
+    .is("deleted_at", null);
+  const ids = (items ?? []).map((row) => row.id);
+  if (ids.length === 0) return [];
+
+  const { data } = await access.supabase
+    .from("item_dependencies")
+    .select("source_item_id, target_item_id")
+    .eq("type", "blocks")
+    .in("source_item_id", ids);
+  const idSet = new Set(ids);
+  return (data ?? [])
+    .filter((row) => idSet.has(row.target_item_id))
+    .map((row) => ({ sourceId: row.source_item_id, targetId: row.target_item_id }));
+}
 
 /**
  * Create a dependency between two items

@@ -264,6 +264,107 @@ export async function getOverdueCountAction(
   return count || 0;
 }
 
+async function loadWorkspaceItems(
+  workspaceId: string,
+  boardId?: string
+): Promise<Array<{ created_at: string }>> {
+  const supabase = await createClient();
+  let query = supabase
+    .from("board_items")
+    .select("created_at, boards!inner(workspace_id)")
+    .is("deleted_at", null)
+    .is("parent_id", null);
+
+  if (boardId) {
+    query = query.eq("board_id", boardId);
+  } else {
+    query = query.eq("boards.workspace_id", workspaceId);
+  }
+
+  const { data } = await query;
+  return data ?? [];
+}
+
+export async function getThroughputAction(
+  workspaceId: string,
+  boardId?: string
+): Promise<Array<{ week: string; count: number }>> {
+  const items = await loadWorkspaceItems(workspaceId, boardId);
+  const now = new Date();
+  const weeks: Array<{ start: Date; label: string; count: number }> = [];
+  for (let i = 7; i >= 0; i -= 1) {
+    const start = new Date(now);
+    start.setDate(start.getDate() - i * 7 - start.getDay());
+    start.setHours(0, 0, 0, 0);
+    weeks.push({ start, label: start.toISOString().slice(5, 10), count: 0 });
+  }
+
+  for (const item of items) {
+    const created = new Date(item.created_at);
+    const week = weeks.find((entry, index) => {
+      const next = weeks[index + 1]?.start.getTime() ?? Number.POSITIVE_INFINITY;
+      return created.getTime() >= entry.start.getTime() && created.getTime() < next;
+    });
+    if (week) week.count += 1;
+  }
+
+  return weeks.map((entry) => ({ week: entry.label, count: entry.count }));
+}
+
+export async function getAgingAction(
+  workspaceId: string,
+  boardId?: string
+): Promise<Array<{ bucket: string; count: number }>> {
+  const items = await loadWorkspaceItems(workspaceId, boardId);
+  const now = Date.now();
+  const buckets = { "0-7d": 0, "8-30d": 0, "31-90d": 0, "90d+": 0 };
+  for (const item of items) {
+    const days = Math.floor((now - new Date(item.created_at).getTime()) / 86_400_000);
+    if (days <= 7) buckets["0-7d"] += 1;
+    else if (days <= 30) buckets["8-30d"] += 1;
+    else if (days <= 90) buckets["31-90d"] += 1;
+    else buckets["90d+"] += 1;
+  }
+  return Object.entries(buckets).map(([bucket, count]) => ({ bucket, count }));
+}
+
+export async function updateWidgetAction(
+  widgetId: string,
+  config: { boardId?: string }
+): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { data: widget } = await supabase
+    .from("dashboard_widgets")
+    .select("id, dashboard_id")
+    .eq("id", widgetId)
+    .maybeSingle();
+
+  if (!widget) {
+    return { success: false, error: "Widget not found" };
+  }
+
+  const { data: dashboard } = await supabase
+    .from("dashboards")
+    .select("workspace_id")
+    .eq("id", widget.dashboard_id)
+    .maybeSingle();
+
+  if (!dashboard) {
+    return { success: false, error: "Dashboard not found" };
+  }
+
+  const access = await requireWorkspaceMember(dashboard.workspace_id);
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
+
+  const { updateWidget } = await import("@/lib/db/dashboards");
+  const result = await updateWidget(widgetId, { config });
+  if (!result.success) return { success: false, error: result.error };
+  revalidatePath("/", "layout");
+  return { success: true };
+}
+
 /**
  * Get recent activity
  */

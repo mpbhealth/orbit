@@ -16,10 +16,10 @@ import {
 } from "@/lib/columns";
 
 describe("column registry", () => {
-  it("includes the legacy eight types and seven platform types", () => {
+  it("includes the legacy eight types and platform types", () => {
     const types = listColumnTypes().map((definition) => definition.type);
     expect(types).toEqual([...LEGACY_COLUMN_TYPES, ...PLATFORM_COLUMN_TYPES]);
-    expect(types).toHaveLength(19);
+    expect(types).toHaveLength(22);
   });
 
   it("lists new types in the add dialog when the flag is on", () => {
@@ -105,6 +105,14 @@ describe("validateColumnConfig", () => {
       ok: true,
       value: { max: 5 },
     });
+  });
+
+  it("accepts a live formula and rejects unknown functions", () => {
+    expect(validateColumnConfig("formula", { expression: "{Score} * 2" })).toMatchObject({
+      ok: true,
+      value: { expression: "{Score} * 2" },
+    });
+    expect(validateColumnConfig("formula", { expression: "MAGIC(1)" }).ok).toBe(false);
   });
 });
 
