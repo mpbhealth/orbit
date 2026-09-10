@@ -385,23 +385,36 @@ function NavLink({ item, isActive, disabled, onClick }: NavLinkProps) {
   const Icon = item.icon;
   const [prefetch, setPrefetch] = useState(false);
 
+  const rowClass = cn(
+    "relative flex w-full items-center justify-between gap-3",
+    "min-h-11 px-3 text-sm",
+    "transition-colors duration-150",
+    "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+  );
+
+  const label = (
+    <>
+      <span className="flex min-w-0 items-center gap-3">
+        <Icon
+          className={cn(
+            "h-4 w-4 shrink-0",
+            isActive ? "text-primary" : "text-muted-foreground"
+          )}
+        />
+        <span className="truncate">{item.label}</span>
+      </span>
+      {item.badge && (
+        <span className="shrink-0 text-[10px] font-medium uppercase tracking-wider text-primary">
+          {item.badge}
+        </span>
+      )}
+    </>
+  );
+
   if (disabled) {
     return (
-      <div
-        className={cn(
-          "flex items-center justify-between rounded-md px-3 py-2.5 text-sm text-muted-foreground opacity-60 cursor-not-allowed",
-          "min-h-[44px]" // Touch-friendly minimum height
-        )}
-      >
-        <div className="flex items-center gap-3">
-          <Icon className="h-5 w-5" />
-          <span>{item.label}</span>
-        </div>
-        {item.badge && (
-          <span className="text-xs bg-muted px-1.5 py-0.5 rounded">
-            {item.badge}
-          </span>
-        )}
+      <div className={cn(rowClass, "cursor-not-allowed text-muted-foreground opacity-50")}>
+        {label}
       </div>
     );
   }
@@ -414,24 +427,21 @@ function NavLink({ item, isActive, disabled, onClick }: NavLinkProps) {
       onFocus={() => setPrefetch(true)}
       onClick={onClick}
       data-tour={item.tourId}
+      aria-current={isActive ? "page" : undefined}
+      className={cn(
+        rowClass,
+        isActive
+          ? "font-medium text-foreground"
+          : "text-muted-foreground hover:text-foreground"
+      )}
     >
-      <Button
-        variant={isActive ? "secondary" : "ghost"}
-        className={cn(
-          "w-full justify-start gap-3 min-h-[44px]", // Touch-friendly
-          isActive
-            ? "bg-accent font-medium text-accent-foreground"
-            : "text-foreground/85 hover:text-foreground"
-        )}
-      >
-        <Icon className="h-5 w-5" />
-        <span>{item.label}</span>
-        {item.badge && (
-          <span className="ml-auto text-xs bg-primary/10 text-primary px-1.5 py-0.5 rounded">
-            {item.badge}
-          </span>
-        )}
-      </Button>
+      {isActive && (
+        <span
+          aria-hidden
+          className="absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 bg-primary"
+        />
+      )}
+      {label}
     </Link>
   );
 }
