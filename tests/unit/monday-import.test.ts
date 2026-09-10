@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
 import JSZip from "jszip";
 import {
+  asIsoDate,
   buildMondayColumn,
   buildMondayPreview,
   commentBodyForImport,
+  kernelDatesFromColumn,
   mapMondayType,
   matchPerson,
   mondayAssetUrl,
@@ -135,6 +137,36 @@ describe("Monday dump parser", () => {
     );
     expect(board.items.map((item) => item.name)).toEqual(["Write copy"]);
     expect(board.groups.some((group) => group.name === "In Progress")).toBe(true);
+  });
+
+  it("skips Monday type-annotation rows and never treats Date as a due date", () => {
+    const board = parseMondayCsv(
+      [
+        "Name,Group,Status,Person,Date",
+        "Name,,Status,People,Date",
+        "Kickoff,To Do,Working on it,Ada Lovelace,2026-09-15",
+      ].join("\n"),
+      "Launch"
+    );
+
+    expect(board.items.map((item) => item.name)).toEqual(["Kickoff"]);
+    expect(board.items[0].dueDate).toBe("2026-09-15");
+    expect(asIsoDate("Date")).toBeUndefined();
+    expect(asIsoDate("3/2/2026")).toBe("2026-03-02");
+    expect(
+      kernelDatesFromColumn(
+        buildMondayColumn({ externalId: "date", name: "Date", mondayType: "date" }),
+        "Date",
+        { value: "Date" }
+      )
+    ).toEqual({});
+  });
+
+  it("does not copy invalid date labels onto the item kernel", () => {
+    const board = parseMondayCsv("Name,Date\nGhost item,Date\n", "Dates");
+    expect(board.items).toHaveLength(1);
+    expect(board.items[0].name).toBe("Ghost item");
+    expect(board.items[0].dueDate).toBeUndefined();
   });
 
   it("parses Excel and zip dumps", async () => {

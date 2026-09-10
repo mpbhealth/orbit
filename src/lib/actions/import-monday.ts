@@ -7,13 +7,14 @@ import { getWorkspaceMembers } from "@/lib/db/items";
 import { notifyAssignment } from "@/lib/actions/notifications";
 import { isColumnType, type ColumnType } from "@/lib/columns";
 import {
+  asIsoDate,
   buildMondayPreview,
   commentBodyForImport,
   ingestMondayFiles,
   matchPerson,
   MONDAY_SOURCE,
-  parseMondayDumpFromFile,
   parseMondayCellValue,
+  parseMondayDumpFromFile,
   pullMondayDump,
   type MondayBoard,
   type MondayPreview,
@@ -161,10 +162,18 @@ export async function commitMondayImport(
       .maybeSingle();
 
     if (existing) {
-      report.skipped = true;
-      report.boardId = existing.id;
-      await finishJob(admin, options.jobId, workspaceId, "done", { skipped: 1 });
-      return { success: true, data: report };
+      const { count } = await admin
+        .from("board_items")
+        .select("id", { count: "exact", head: true })
+        .eq("board_id", existing.id)
+        .is("deleted_at", null);
+      if ((count ?? 0) > 0) {
+        report.skipped = true;
+        report.boardId = existing.id;
+        await finishJob(admin, options.jobId, workspaceId, "done", { skipped: 1 });
+        return { success: true, data: report };
+      }
+      await admin.from("boards").delete().eq("id", existing.id);
     }
 
     const { data: createdBoard, error: boardError } = await admin
@@ -257,8 +266,8 @@ export async function commitMondayImport(
             position: index,
             parent_id: parentId,
             assignee_id: assignee?.id || null,
-            due_date: item.dueDate || null,
-            start_date: item.startDate || null,
+            due_date: asIsoDate(item.dueDate) || null,
+            start_date: asIsoDate(item.startDate) || null,
             estimated_minutes: item.estimateMinutes ?? null,
             created_by: access.user.id,
             external_source: MONDAY_SOURCE,
@@ -397,6 +406,9 @@ export async function commitMondayImport(
     revalidatePath("/", "layout");
     return { success: true, data: report };
   } catch (error) {
+    if (report.created && report.boardId) {
+      await admin.from("boards").delete().eq("id", report.boardId);
+    }
     await finishJob(admin, options.jobId, workspaceId, "failed", {
       error: "commit_failed",
     });

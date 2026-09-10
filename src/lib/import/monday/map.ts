@@ -306,6 +306,31 @@ export function parseMondayCellValue(
   return { value: text };
 }
 
+export function asIsoDate(value: unknown): string | undefined {
+  if (value == null) return undefined;
+  return parseFlexibleDate(String(value)) ?? undefined;
+}
+
+export function kernelDatesFromColumn(
+  column: MondayColumn,
+  raw: unknown,
+  value: Json
+): { dueDate?: string; startDate?: string } {
+  if (column.orbitType === "date") {
+    const parsed = asIsoDate(raw) || asIsoDate((value as { value?: unknown }).value);
+    if (!parsed) return {};
+    return /start/i.test(column.name) ? { startDate: parsed } : { dueDate: parsed };
+  }
+  if (column.orbitType === "timeline") {
+    const range = value as { start?: unknown; end?: unknown };
+    return {
+      startDate: asIsoDate(range.start),
+      dueDate: asIsoDate(range.end),
+    };
+  }
+  return {};
+}
+
 export function extractDependencyIds(raw: unknown): string[] {
   return String(raw ?? "")
     .split(/[,;]/)

@@ -1,6 +1,7 @@
 import {
   buildMondayColumn,
   extractDependencyIds,
+  kernelDatesFromColumn,
   mondayLabelTexts,
   parseDurationMinutes,
   parseMondayCellValue,
@@ -265,16 +266,9 @@ function mapApiItem(
       value,
     };
     if (column.orbitType === "person" && raw) assigneeRaw = raw;
-    if (column.orbitType === "date") {
-      const parsed = (value as { value?: string }).value;
-      if (/start/i.test(column.name)) startDate = parsed;
-      else dueDate = parsed;
-    }
-    if (column.orbitType === "timeline") {
-      const range = value as { start?: string; end?: string };
-      startDate = range.start || startDate;
-      dueDate = range.end || dueDate;
-    }
+    const dates = kernelDatesFromColumn(column, raw || cell?.value || "", value);
+    if (dates.startDate) startDate = dates.startDate;
+    if (dates.dueDate) dueDate = dates.dueDate;
   }
 
   const { timeEntries, estimateMinutes } = timeAndEstimate(item, columns);

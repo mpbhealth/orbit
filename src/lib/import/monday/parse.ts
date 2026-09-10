@@ -4,6 +4,8 @@ import { csvRecords } from "@/lib/csv/rfc4180";
 import {
   buildMondayColumn,
   extractDependencyIds,
+  kernelDatesFromColumn,
+  mapMondayType,
   parseDurationMinutes,
   parseMondayCellValue,
   slugify,
@@ -35,6 +37,22 @@ export function isGroupHeader(header: string): boolean {
 
 function isParentHeader(header: string): boolean {
   return PARENT_HEADERS.has(header.trim().toLowerCase());
+}
+
+function looksLikeMondayTypeLabel(cell: string): boolean {
+  const trimmed = cell.trim();
+  if (!trimmed) return false;
+  const lower = trimmed.toLowerCase();
+  if (isNameHeader(trimmed) || isGroupHeader(trimmed) || isParentHeader(trimmed)) return true;
+  if (UPDATE_HEADERS.has(lower) || SKIP_HEADERS.has(lower)) return true;
+  return mapMondayType(trimmed, trimmed) !== "text";
+}
+
+function isMondayTypeAnnotationRow(row: string[], nameIndex: number): boolean {
+  const name = (nameIndex >= 0 ? row[nameIndex] : row[0] || "").trim();
+  if (name && !isNameHeader(name) && !looksLikeMondayTypeLabel(name)) return false;
+  const cells = row.map((cell) => cell.trim()).filter(Boolean);
+  return cells.length >= 2 && cells.every(looksLikeMondayTypeLabel);
 }
 
 function sheetRows(worksheet: ExcelJS.Worksheet): string[][] {
@@ -100,7 +118,7 @@ export function parseMondayTable(
   const groupIndex = columnIndex(headers, isGroupHeader);
   const parentIndex = columnIndex(headers, isParentHeader);
   const updateIndex = columnIndex(headers, (header) => UPDATE_HEADERS.has(header.trim().toLowerCase()));
-  const dataRows = rows.slice(headerIndex + 1);
+  let dataRows = rows.slice(headerIndex + 1);
 
   const columnDefs = headers
     .map((header, index) => ({ header, index }))
@@ -113,6 +131,10 @@ export function parseMondayTable(
         !SKIP_HEADERS.has(header.toLowerCase()) &&
         !UPDATE_HEADERS.has(header.toLowerCase())
     );
+
+  if (dataRows[0] && isMondayTypeAnnotationRow(dataRows[0], nameIndex)) {
+    dataRows = dataRows.slice(1);
+  }
 
   const samplesByColumn = new Map<number, string[]>();
   for (const def of columnDefs) {
@@ -205,16 +227,9 @@ export function parseMondayTable(
       if (column.orbitType === "person") {
         assigneeRaw = raw;
       }
-      if (column.orbitType === "date") {
-        const parsed = (value as { value?: string }).value;
-        if (/start/i.test(column.name)) startDate = parsed;
-        else dueDate = parsed;
-      }
-      if (column.orbitType === "timeline") {
-        const range = value as { start?: string; end?: string };
-        startDate = range.start || startDate;
-        dueDate = range.end || dueDate;
-      }
+      const dates = kernelDatesFromColumn(column, raw, value);
+      if (dates.startDate) startDate = dates.startDate;
+      if (dates.dueDate) dueDate = dates.dueDate;
     });
 
     const externalId = [
