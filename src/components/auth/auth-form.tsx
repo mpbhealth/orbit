@@ -238,12 +238,12 @@ function PasswordInput({
 export function AuthForm({ mode }: AuthFormProps) {
   const [error, setError] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
-  const [accountsHref, setAccountsHref] = useState("https://accounts.aryx.pro/login?app=orbit");
+  const [accountsHref, setAccountsHref] = useState("https://app.aryx.pro/login?app=orbit&next=%2Fopen%2Forbit");
   const [redirectTo, setRedirectTo] = useState("/home");
 
   useEffect(() => {
     setMounted(true);
-    setAccountsHref(accountsLoginUrl(`${window.location.origin}/auth/sso`));
+    setAccountsHref(accountsLoginUrl());
     const params = new URLSearchParams(window.location.search);
     setRedirectTo(params.get("redirect") || params.get("next") || "/home");
   }, []);
