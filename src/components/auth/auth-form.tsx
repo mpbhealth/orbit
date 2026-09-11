@@ -243,7 +243,7 @@ export function AuthForm({ mode }: AuthFormProps) {
 
   useEffect(() => {
     setMounted(true);
-    setAccountsHref(accountsLoginUrl(`${window.location.origin}/auth/sso`));
+    setAccountsHref(accountsLoginUrl());
     const params = new URLSearchParams(window.location.search);
     setRedirectTo(params.get("redirect") || params.get("next") || "/home");
   }, []);

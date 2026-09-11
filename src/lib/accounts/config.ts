@@ -28,10 +28,10 @@ export function accountsInviteUrl(token: string): string {
   return `${accountsUrl()}/invite/${encodeURIComponent(token)}`;
 }
 
-export function accountsLoginUrl(returnTo: string): string {
+export function accountsLoginUrl(): string {
   const next = new URL("/login", `${accountsUrl()}/`);
   next.searchParams.set("app", "orbit");
-  next.searchParams.set("return_to", returnTo);
+  next.searchParams.set("next", "/open/orbit");
   return next.toString();
 }
 

@@ -46,6 +46,7 @@ export async function updateSession(request: NextRequest) {
     "/forgot-password",
     "/auth/callback",
     "/auth/sso",
+    "/sso/callback",
     "/auth/update-password",
     "/forms",
   ];
