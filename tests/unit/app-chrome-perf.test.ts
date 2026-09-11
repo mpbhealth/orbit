@@ -25,4 +25,12 @@ describe("signed-in chrome performance invariants", () => {
     expect(layout).not.toContain("CommandDock");
     expect(layout).not.toContain("HelpHost");
   });
+
+  it("keeps the help beacon clear of the assistant bubble", () => {
+    const help = source("src/components/learn/HelpHost.tsx");
+    const assistant = source("src/components/assistant/assistant-bubble.tsx");
+    expect(assistant).toContain("fixed bottom-24 right-4");
+    expect(help).toContain("lg:right-[4.75rem]");
+    expect(help).not.toContain("lg:bottom-24");
+  });
 });

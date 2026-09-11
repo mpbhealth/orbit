@@ -25,7 +25,21 @@ test.describe("Assistant and Mail", () => {
     await page.getByRole("button", { name: /sign in/i }).click();
     await expect(page).not.toHaveURL(/\/login/, { timeout: 20000 });
 
-    await page.getByRole("button", { name: "Open assistant" }).click();
+    const assistant = page.getByRole("button", { name: "Open assistant" });
+    const help = page.getByTestId("help-beacon");
+    await expect(assistant).toBeVisible({ timeout: 15000 });
+    await expect(help).toBeVisible({ timeout: 15000 });
+    const assistantBox = await assistant.boundingBox();
+    const helpBox = await help.boundingBox();
+    expect(assistantBox && helpBox).toBeTruthy();
+    expect(
+      assistantBox!.x < helpBox!.x + helpBox!.width &&
+        assistantBox!.x + assistantBox!.width > helpBox!.x &&
+        assistantBox!.y < helpBox!.y + helpBox!.height &&
+        assistantBox!.y + assistantBox!.height > helpBox!.y
+    ).toBe(false);
+
+    await assistant.click();
     await expect(page.getByText("Find work, explain this page")).toBeVisible();
 
     const workspaceId = envValue("E2E_WORKSPACE_ID") || "98cec9ac-6aaa-4412-a24f-d0eedc3dc9b1";

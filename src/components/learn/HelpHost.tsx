@@ -45,7 +45,7 @@ export function HelpHost({
         <FirstRunGuide />
       </Suspense>
       {!hideFloating && (
-        <div className="fixed bottom-24 right-4 z-40 lg:bottom-24">
+        <div className="fixed bottom-24 right-4 z-40 lg:right-[4.75rem]">
           <div className="rounded-full border border-border bg-card shadow-lg">
             <HelpBeacon />
           </div>
