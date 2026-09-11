@@ -1,8 +1,10 @@
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
+import { getUserWorkspaces } from "@/lib/db/workspaces";
 import { getHelpState } from "@/lib/actions/help";
 import { Sidebar } from "@/components/layout/sidebar";
 import { DeferredAppChrome } from "@/components/layout/deferred-app-chrome";
+import { SessionBridge } from "@/components/auth/session-bridge";
 import { WorkspaceProvider } from "@/providers/workspace-provider";
 import { HelpProvider } from "@/providers/help-provider";
 import { MobileProvider } from "@/providers/mobile-provider";
@@ -24,10 +26,14 @@ export default async function AppLayout({
     redirect("/login");
   }
 
-  const helpState = await getHelpState();
+  const [helpState, workspaces] = await Promise.all([
+    getHelpState(),
+    getUserWorkspaces(),
+  ]);
 
   return (
-    <WorkspaceProvider>
+    <WorkspaceProvider initialWorkspaces={workspaces}>
+      <SessionBridge user={user} />
       <HelpProvider initialState={helpState}>
         <MobileProvider>
           <AssistantProvider>

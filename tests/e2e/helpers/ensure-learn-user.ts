@@ -19,7 +19,11 @@ function envValue(name: string): string | undefined {
   return undefined;
 }
 
-export async function ensureLearnE2EUser(): Promise<{ email: string; password: string }> {
+export async function ensureLearnE2EUser(): Promise<{
+  email: string;
+  password: string;
+  userId?: string;
+}> {
   const fromEnvEmail = process.env.TEST_EMAIL;
   const fromEnvPassword = process.env.TEST_PASSWORD;
   const url = envValue("NEXT_PUBLIC_SUPABASE_URL");
@@ -77,8 +81,8 @@ export async function ensureLearnE2EUser(): Promise<{ email: string; password: s
     .select("id,name")
     .eq("created_by", user.id);
 
-  const leftover = (owned ?? []).filter((row) =>
-    row.name.startsWith("Learn walkthrough")
+  const leftover = (owned ?? []).filter(
+    (row) => row.name.startsWith("Learn walkthrough") || row.name === "Default Orbit"
   );
   if (leftover.length) {
     await admin
@@ -93,5 +97,44 @@ export async function ensureLearnE2EUser(): Promise<{ email: string; password: s
   await admin.from("workspace_memberships").delete().eq("user_id", user.id);
   await admin.from("user_help_state").delete().eq("user_id", user.id);
 
-  return { email: E2E_EMAIL, password };
+  return { email: E2E_EMAIL, password, userId: user.id };
+}
+
+export async function ensureLearnE2EWorkspace(
+  name = "Default Orbit"
+): Promise<{ email: string; password: string; workspaceId: string }> {
+  const creds = await ensureLearnE2EUser();
+  const url = envValue("NEXT_PUBLIC_SUPABASE_URL");
+  const serviceRole = envValue("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !serviceRole || !creds.userId) {
+    throw new Error("Default-workspace login needs Supabase admin credentials.");
+  }
+
+  const admin = createClient(url, serviceRole, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+
+  const { data: workspace, error } = await admin
+    .from("workspaces")
+    .insert({ name, created_by: creds.userId })
+    .select("id")
+    .single();
+  if (error || !workspace) {
+    throw new Error(`Could not create default workspace: ${error?.message ?? "unknown error"}`);
+  }
+
+  const { error: memberError } = await admin.from("workspace_memberships").upsert(
+    {
+      workspace_id: workspace.id,
+      user_id: creds.userId,
+      role: "owner",
+      status: "active",
+    },
+    { onConflict: "workspace_id,user_id" }
+  );
+  if (memberError) {
+    throw new Error(`Could not attach default workspace: ${memberError.message}`);
+  }
+
+  return { email: creds.email, password: creds.password, workspaceId: workspace.id };
 }

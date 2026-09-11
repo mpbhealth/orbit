@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getProfiles } from "@/lib/db/profiles";
 import type { WorkspaceWithRole } from "@/types/app.types";
@@ -6,7 +7,7 @@ import type { WorkspaceMembership } from "@/types/database.types";
 /**
  * Get all workspaces for the current user
  */
-export async function getUserWorkspaces(): Promise<WorkspaceWithRole[]> {
+export const getUserWorkspaces = cache(async (): Promise<WorkspaceWithRole[]> => {
   const supabase = await createClient();
 
   const {
@@ -77,7 +78,7 @@ export async function getUserWorkspaces(): Promise<WorkspaceWithRole[]> {
   }
 
   return memberWorkspaces;
-}
+});
 
 /**
  * Get a single workspace by ID

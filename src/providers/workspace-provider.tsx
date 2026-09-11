@@ -1,8 +1,11 @@
 "use client";
 
 import { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { usePathname } from "next/navigation";
 import { listMyWorkspacesAction } from "@/lib/actions/workspaces";
 import { useUser } from "./supabase-provider";
+import { workspaceIdFromPath } from "@/lib/nav";
+import { pickCurrentWorkspace } from "@/lib/workspaces/pick-current";
 import type { WorkspaceWithRole } from "@/types/app.types";
 
 interface WorkspaceContextType {
@@ -18,6 +21,7 @@ const WorkspaceContext = createContext<WorkspaceContextType | undefined>(undefin
 interface WorkspaceProviderProps {
   children: React.ReactNode;
   initialWorkspaceId?: string;
+  initialWorkspaces?: WorkspaceWithRole[];
 }
 
 const STORAGE_KEY = "orbit-workspace-id";
@@ -26,46 +30,55 @@ const STORAGE_KEY = "orbit-workspace-id";
  * Workspace context provider
  * Manages workspace list and current workspace selection
  */
-export function WorkspaceProvider({ children, initialWorkspaceId }: WorkspaceProviderProps) {
-  const { user } = useUser();
-  const [workspaces, setWorkspaces] = useState<WorkspaceWithRole[]>([]);
-  const [currentWorkspace, setCurrentWorkspaceState] = useState<WorkspaceWithRole | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+export function WorkspaceProvider({
+  children,
+  initialWorkspaceId,
+  initialWorkspaces,
+}: WorkspaceProviderProps) {
+  const { user, isLoading: authLoading } = useUser();
+  const pathname = usePathname();
+  const urlWorkspaceId = workspaceIdFromPath(pathname);
+  const [workspaces, setWorkspaces] = useState<WorkspaceWithRole[]>(
+    initialWorkspaces ?? []
+  );
+  const [currentWorkspace, setCurrentWorkspaceState] = useState<WorkspaceWithRole | null>(
+    () => pickCurrentWorkspace(initialWorkspaces ?? [], [initialWorkspaceId, urlWorkspaceId])
+  );
+  const [isLoading, setIsLoading] = useState(!initialWorkspaces);
 
   /**
-   * Fetch all workspaces for the current user
+   * Fetch all workspaces for the current user.
+   * Uses the server action (cookie session) so chrome still loads when the
+   * browser Supabase client has not caught up after login.
    */
   const fetchWorkspaces = useCallback(async () => {
-    if (!user) {
-      setWorkspaces([]);
-      setCurrentWorkspaceState(null);
-      setIsLoading(false);
-      return;
-    }
+    if (authLoading) return;
 
     try {
       const workspacesWithRoles = await listMyWorkspacesAction();
 
       setWorkspaces(workspacesWithRoles);
 
-      // Determine which workspace to set as current
       if (workspacesWithRoles.length > 0) {
-        // Priority: URL param > localStorage > first workspace
-        const savedId = typeof window !== "undefined" ? localStorage.getItem(STORAGE_KEY) : null;
-        const targetId = initialWorkspaceId || savedId;
-
-        const targetWorkspace = targetId
-          ? workspacesWithRoles.find((w) => w.id === targetId)
-          : null;
-
-        setCurrentWorkspaceState(targetWorkspace || workspacesWithRoles[0]);
+        const savedId =
+          typeof window !== "undefined" ? localStorage.getItem(STORAGE_KEY) : null;
+        setCurrentWorkspaceState((current) =>
+          pickCurrentWorkspace(workspacesWithRoles, [
+            initialWorkspaceId,
+            urlWorkspaceId,
+            savedId,
+            current?.id,
+          ])
+        );
+      } else {
+        setCurrentWorkspaceState(null);
       }
     } catch (error) {
       console.error("Error fetching workspaces:", error);
     } finally {
       setIsLoading(false);
     }
-  }, [user, initialWorkspaceId]);
+  }, [authLoading, initialWorkspaceId, urlWorkspaceId, user?.id]);
 
   /**
    * Set current workspace and persist to localStorage
@@ -85,9 +98,8 @@ export function WorkspaceProvider({ children, initialWorkspaceId }: WorkspacePro
     await fetchWorkspaces();
   }, [fetchWorkspaces]);
 
-  // Fetch workspaces on mount and when user changes
   useEffect(() => {
-    fetchWorkspaces();
+    void fetchWorkspaces();
   }, [fetchWorkspaces]);
 
   return (
@@ -123,4 +135,3 @@ export function useCurrentWorkspace() {
   const { currentWorkspace, isLoading } = useWorkspace();
   return { workspace: currentWorkspace, isLoading };
 }
-

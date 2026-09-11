@@ -1,24 +1,23 @@
-import { createClient } from "@/lib/supabase/server";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { createAuthRedirectClient } from "@/lib/supabase/route-handler";
+import { resolvePostAuthPath } from "@/lib/auth/post-auth-path";
 
 /**
  * Auth callback handler for OAuth and email confirmation flows
  */
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
-  const next = searchParams.get("next") ?? "/home";
 
   if (code) {
-    const supabase = await createClient();
+    const { supabase, redirectWithCookies } = createAuthRedirectClient(request);
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    
+
     if (!error) {
-      return NextResponse.redirect(`${origin}${next}`);
+      const dest = await resolvePostAuthPath(searchParams.get("next"));
+      return redirectWithCookies(`${origin}${dest}`);
     }
   }
 
-  // Return the user to an error page with instructions
   return NextResponse.redirect(`${origin}/login?error=auth_callback_error`);
 }
-

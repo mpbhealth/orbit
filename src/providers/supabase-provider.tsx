@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { User, Session } from "@supabase/supabase-js";
 import type { Database } from "@/types/database.types";
@@ -11,6 +12,7 @@ interface SupabaseContextType {
   user: User | null;
   session: Session | null;
   isLoading: boolean;
+  hydrateUser: (user: User) => void;
 }
 
 const SupabaseContext = createContext<SupabaseContextType | undefined>(undefined);
@@ -28,36 +30,58 @@ export function SupabaseProvider({ children }: SupabaseProviderProps) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const pathname = usePathname();
+
+  const hydrateUser = useCallback((nextUser: User) => {
+    setUser((current) => (current?.id === nextUser.id ? current : nextUser));
+    setIsLoading(false);
+  }, []);
 
   useEffect(() => {
-    // Get initial session
-    const getInitialSession = async () => {
+    let cancelled = false;
+
+    const syncSession = async () => {
       const {
-        data: { session },
+        data: { user: nextUser },
+      } = await supabase.auth.getUser();
+      if (cancelled) return;
+      if (nextUser) setUser(nextUser);
+      const {
+        data: { session: nextSession },
       } = await supabase.auth.getSession();
-      setSession(session);
-      setUser(session?.user ?? null);
+      if (cancelled) return;
+      if (nextSession) setSession(nextSession);
       setIsLoading(false);
     };
 
-    getInitialSession();
+    void syncSession();
 
-    // Listen for auth changes
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-      setUser(session?.user ?? null);
+    } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (event === "SIGNED_OUT") {
+        setSession(null);
+        setUser(null);
+        setIsLoading(false);
+        return;
+      }
+      if (nextSession?.user) {
+        setSession(nextSession);
+        setUser(nextSession.user);
+      }
       setIsLoading(false);
     });
 
     return () => {
+      cancelled = true;
       subscription.unsubscribe();
     };
-  }, [supabase]);
+  }, [supabase, pathname]);
 
   return (
-    <SupabaseContext.Provider value={{ supabase, user, session, isLoading }}>
+    <SupabaseContext.Provider
+      value={{ supabase, user, session, isLoading, hydrateUser }}
+    >
       {children}
     </SupabaseContext.Provider>
   );

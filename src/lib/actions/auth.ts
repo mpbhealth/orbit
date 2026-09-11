@@ -1,10 +1,9 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { safePostAuthPath } from "@/lib/auth/guest-paths";
+import { resolvePostAuthPath } from "@/lib/auth/post-auth-path";
 
 // ============================================================================
 // VALIDATION SCHEMAS
@@ -28,6 +27,7 @@ const signupSchema = z.object({
 export interface AuthResult {
   success: boolean;
   error?: string;
+  redirectTo?: string;
 }
 
 /**
@@ -64,7 +64,10 @@ export async function login(formData: FormData): Promise<AuthResult> {
   }
 
   revalidatePath("/", "layout");
-  redirect(safePostAuthPath(formData.get("redirect")));
+  return {
+    success: true,
+    redirectTo: await resolvePostAuthPath(formData.get("redirect")),
+  };
 }
 
 /**
@@ -107,17 +110,20 @@ export async function signup(formData: FormData): Promise<AuthResult> {
   }
 
   revalidatePath("/", "layout");
-  redirect(safePostAuthPath(formData.get("redirect")));
+  return {
+    success: true,
+    redirectTo: await resolvePostAuthPath(formData.get("redirect")),
+  };
 }
 
 /**
  * Sign out the current user
  */
-export async function logout(): Promise<void> {
+export async function logout(): Promise<AuthResult> {
   const supabase = await createClient();
   await supabase.auth.signOut();
   revalidatePath("/", "layout");
-  redirect("/login");
+  return { success: true, redirectTo: "/login" };
 }
 
 /**

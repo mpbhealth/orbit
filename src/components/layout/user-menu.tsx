@@ -39,7 +39,8 @@ export function UserMenu() {
   }
 
   const handleLogout = async () => {
-    await logout();
+    const result = await logout();
+    window.location.replace(result.redirectTo ?? "/login");
   };
 
   return (

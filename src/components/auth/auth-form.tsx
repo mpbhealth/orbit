@@ -255,7 +255,12 @@ export function AuthForm({ mode }: AuthFormProps) {
       ? await login(formData)
       : await signup(formData);
 
-    if (!result.success && result.error) {
+    if (result.success && result.redirectTo) {
+      window.location.replace(result.redirectTo);
+      return;
+    }
+
+    if (result.error) {
       setError(result.error);
     }
   };
