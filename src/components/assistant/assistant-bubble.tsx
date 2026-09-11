@@ -1,10 +1,14 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { Sparkles } from "lucide-react";
-import { AnimatePresence, motion } from "framer-motion";
 import { cn } from "@/lib/utils/cn";
-import { AssistantChat } from "./assistant-chat";
 import { useAssistant } from "./assistant-provider";
+
+const AssistantChat = dynamic(
+  () => import("./assistant-chat").then((mod) => mod.AssistantChat),
+  { ssr: false }
+);
 
 export function AssistantBubble() {
   const { open, shell, toggleAssistant, closeAssistant } = useAssistant();
@@ -12,18 +16,11 @@ export function AssistantBubble() {
 
   return (
     <div className="pointer-events-none fixed bottom-24 right-4 z-40 hidden lg:block">
-      <AnimatePresence>
-        {panelOpen ? (
-          <motion.div
-            initial={{ opacity: 0, y: 12, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12, scale: 0.96 }}
-            className="pointer-events-auto mb-3"
-          >
-            <AssistantChat variant="bubble" onClose={closeAssistant} />
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+      {panelOpen ? (
+        <div className="pointer-events-auto mb-3 animate-slide-up">
+          <AssistantChat variant="bubble" onClose={closeAssistant} />
+        </div>
+      ) : null}
       <button
         type="button"
         aria-label="Open assistant"

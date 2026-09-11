@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import dynamic from "next/dynamic";
 import { useRouter, usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -34,16 +35,38 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { QuickAddDialog } from "./QuickAddDialog";
-import { FocusModePanel } from "./FocusModePanel";
-import { AssistantChat } from "@/components/assistant/assistant-chat";
 import { useAssistant } from "@/components/assistant/assistant-provider";
-import { SlashCommandInput } from "./SlashCommandInput";
-import { QuicklinksPanel } from "./QuicklinksPanel";
-import { QueuesPanel } from "./QueuesPanel";
-import { UniversalInbox } from "./UniversalInbox";
 import { FeatureTip } from "@/components/learn/FeatureTip";
 import { APP, workspacePath } from "@/lib/nav";
+
+const QuickAddDialog = dynamic(
+  () => import("./QuickAddDialog").then((mod) => mod.QuickAddDialog),
+  { ssr: false }
+);
+const FocusModePanel = dynamic(
+  () => import("./FocusModePanel").then((mod) => mod.FocusModePanel),
+  { ssr: false }
+);
+const AssistantChat = dynamic(
+  () => import("@/components/assistant/assistant-chat").then((mod) => mod.AssistantChat),
+  { ssr: false }
+);
+const SlashCommandInput = dynamic(
+  () => import("./SlashCommandInput").then((mod) => mod.SlashCommandInput),
+  { ssr: false }
+);
+const QuicklinksPanel = dynamic(
+  () => import("./QuicklinksPanel").then((mod) => mod.QuicklinksPanel),
+  { ssr: false }
+);
+const QueuesPanel = dynamic(
+  () => import("./QueuesPanel").then((mod) => mod.QueuesPanel),
+  { ssr: false }
+);
+const UniversalInbox = dynamic(
+  () => import("./UniversalInbox").then((mod) => mod.UniversalInbox),
+  { ssr: false }
+);
 
 export interface DockAction {
   id: string;

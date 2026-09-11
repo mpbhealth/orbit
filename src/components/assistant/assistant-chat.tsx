@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { DefaultChatTransport } from "ai";
+import { useChat } from "@ai-sdk/react";
 import { Loader2, Mic, MicOff, Send, Sparkles, Volume2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { confirmAssistantAction } from "@/lib/actions/assistant";
@@ -34,7 +36,17 @@ type AssistantChatProps = {
 
 export function AssistantChat({ variant, onClose }: AssistantChatProps) {
   const router = useRouter();
-  const { chat, workspaceId } = useAssistant();
+  const pathname = usePathname();
+  const { workspaceId } = useAssistant();
+  const chat = useChat({
+    transport: new DefaultChatTransport({
+      api: "/api/assistant/chat",
+      body: () => ({
+        workspaceId,
+        pathname,
+      }),
+    }),
+  });
   const [input, setInput] = useState("");
   const [listening, setListening] = useState(false);
   const [speakReplies, setSpeakReplies] = useState(false);

@@ -16,8 +16,10 @@ interface ShortcutItem {
   group: string;
 }
 
-export function KeyboardShortcutsDialog() {
-  const [open, setOpen] = useState(false);
+export function KeyboardShortcutsDialog({
+  defaultOpen = false,
+}: { defaultOpen?: boolean } = {}) {
+  const [open, setOpen] = useState(defaultOpen);
 
   // Listen for Cmd+/ to open shortcuts dialog
   useEffect(() => {

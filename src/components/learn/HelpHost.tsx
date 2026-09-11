@@ -8,9 +8,13 @@ import { HelpBeacon } from "@/components/learn/HelpBeacon";
 import { PageTour } from "@/components/learn/PageTour";
 import { EXPLAIN_PAGE_EVENT } from "@/lib/learn/media";
 
-export function HelpHost() {
+export function HelpHost({
+  defaultExplainOpen = false,
+}: {
+  defaultExplainOpen?: boolean;
+} = {}) {
   const pathname = usePathname();
-  const [explainOpen, setExplainOpen] = useState(false);
+  const [explainOpen, setExplainOpen] = useState(defaultExplainOpen);
   const hideFloating =
     pathname.startsWith("/learn") ||
     pathname.includes("/boards") ||
