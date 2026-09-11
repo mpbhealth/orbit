@@ -3,6 +3,7 @@ import { getUser, createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { DashboardContent } from "./DashboardContent";
 import { Loader2 } from "lucide-react";
+import { PageBackBar } from "@/components/layout/page-back-button";
 
 interface PageProps {
   params: Promise<{ workspaceId: string }>;
@@ -112,6 +113,7 @@ export default async function DashboardPage(props: PageProps) {
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
+      <PageBackBar />
       <Suspense
         fallback={
           <div className="flex items-center justify-center h-full">

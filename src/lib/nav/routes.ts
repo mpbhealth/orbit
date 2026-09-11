@@ -81,6 +81,83 @@ export function resolveTryPath(
   return workspacePath(workspaceId, tryPath);
 }
 
+const GLOBAL_APP_PAGES = new Set<string>([
+  APP.myWork,
+  APP.notifications,
+  APP.learn,
+  APP.profile,
+]);
+
+export function workspaceIdFromPath(pathname: string): string | null {
+  const match = pathname.match(/^\/workspaces\/([^/]+)/);
+  return match?.[1] ?? null;
+}
+
+/**
+ * Parent href for in-app Back. Station / home / onboarding are roots.
+ * Global pages return the current workspace station when an id is known.
+ */
+export function parentAppPath(
+  pathname: string,
+  fallbackWorkspaceId?: string | null
+): string | null {
+  const path = pathname.replace(/\/+$/, "") || "/";
+
+  if (path === "/" || path === APP.root || path === APP.home || path === APP.login) {
+    return null;
+  }
+
+  if (GLOBAL_APP_PAGES.has(path)) {
+    return fallbackWorkspaceId
+      ? workspacePath(fallbackWorkspaceId, "station")
+      : APP.home;
+  }
+
+  if (path.startsWith(`${APP.learn}/`)) {
+    return APP.learn;
+  }
+
+  const workspaceId = workspaceIdFromPath(path);
+  if (!workspaceId) return APP.home;
+
+  const rest = path.slice(`/workspaces/${workspaceId}`.length).replace(/^\/+/, "");
+  if (!rest || rest === "station" || rest === "onboarding") {
+    return null;
+  }
+
+  const parts = rest.split("/");
+
+  if (parts[0] === "boards") {
+    if (parts.length === 1) return workspacePath(workspaceId, "station");
+    if (parts.length === 2) return workspacePath(workspaceId, "boards");
+    if (parts[2] === "forms") {
+      if (parts.length === 3) {
+        return `${workspacePath(workspaceId, "boards")}/${parts[1]}`;
+      }
+      return `${workspacePath(workspaceId, "boards")}/${parts[1]}/forms`;
+    }
+    return `${workspacePath(workspaceId, "boards")}/${parts[1]}`;
+  }
+
+  if (parts[0] === "docs") {
+    return parts.length === 1
+      ? workspacePath(workspaceId, "station")
+      : workspacePath(workspaceId, "docs");
+  }
+
+  if (parts[0] === "templates") {
+    return parts.length === 1
+      ? workspacePath(workspaceId, "station")
+      : workspacePath(workspaceId, "templates");
+  }
+
+  if (parts.length === 1 || parts[0] === "admin") {
+    return workspacePath(workspaceId, "station");
+  }
+
+  return `/workspaces/${workspaceId}/${parts.slice(0, -1).join("/")}`;
+}
+
 export const WORKSPACE_PAGES = [
   "station",
   "onboarding",

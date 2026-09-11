@@ -6,10 +6,12 @@ export {
   boardFormsPath,
   boardPath,
   lessonPath,
+  parentAppPath,
   publicFormPath,
   resolveTryPath,
   workDocPath,
   workspaceDocsPath,
+  workspaceIdFromPath,
   workspacePath,
   type WorkspacePage,
 } from "./routes";

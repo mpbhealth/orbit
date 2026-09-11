@@ -3,6 +3,7 @@ import { getUser, createClient } from "@/lib/supabase/server";
 import { redirect, notFound } from "next/navigation";
 import { MessagesContent } from "./MessagesContent";
 import { Loader2 } from "lucide-react";
+import { PageBackBar } from "@/components/layout/page-back-button";
 
 interface PageProps {
   params: Promise<{ workspaceId: string }>;
@@ -87,21 +88,24 @@ export default async function MessagesPage(props: PageProps) {
   const data = await getMessagesData(workspaceId, user.id);
 
   return (
-    <div className="flex h-full" data-tour="messages-page">
-      <Suspense
-        fallback={
-          <div className="flex items-center justify-center h-full w-full">
-            <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-          </div>
-        }
-      >
-        <MessagesContent
-          workspaceId={workspaceId}
-          userId={user.id}
-          initialData={data}
-          initialChannelId={searchParams.channel}
-        />
-      </Suspense>
+    <div className="flex h-full flex-col" data-tour="messages-page">
+      <PageBackBar />
+      <div className="flex min-h-0 flex-1">
+        <Suspense
+          fallback={
+            <div className="flex items-center justify-center h-full w-full">
+              <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+            </div>
+          }
+        >
+          <MessagesContent
+            workspaceId={workspaceId}
+            userId={user.id}
+            initialData={data}
+            initialChannelId={searchParams.channel}
+          />
+        </Suspense>
+      </div>
     </div>
   );
 }

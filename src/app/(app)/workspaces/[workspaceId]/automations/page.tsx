@@ -3,6 +3,7 @@ import { getUser, createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { AutomationsContent } from "./AutomationsContent";
 import { Loader2 } from "lucide-react";
+import { PageBackBar } from "@/components/layout/page-back-button";
 
 interface PageProps {
   params: Promise<{ workspaceId: string }>;
@@ -59,6 +60,7 @@ export default async function AutomationsPage(props: PageProps) {
 
   return (
     <div className="flex flex-col h-full overflow-hidden" data-tour="automations-page">
+      <PageBackBar />
       <Suspense
         fallback={
           <div className="flex items-center justify-center h-full">

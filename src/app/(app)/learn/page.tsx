@@ -1,4 +1,5 @@
 import { LearnCatalog } from "@/components/learn/LearnCatalog";
+import { PageBackBar } from "@/components/layout/page-back-button";
 
 export const metadata = {
   title: "Learning Center | ARYX Orbit",
@@ -6,5 +7,10 @@ export const metadata = {
 };
 
 export default function LearnPage() {
-  return <LearnCatalog />;
+  return (
+    <>
+      <PageBackBar />
+      <LearnCatalog />
+    </>
+  );
 }

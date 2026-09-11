@@ -3,6 +3,7 @@ import { getUser, createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { MyWorkContent } from "./MyWorkContent";
 import { Loader2 } from "lucide-react";
+import { PageBackBar } from "@/components/layout/page-back-button";
 
 export const metadata = {
   title: "My Work | ARYX Orbit",
@@ -106,6 +107,7 @@ export default async function MyWorkPage() {
 
   return (
     <div className="flex flex-col h-full">
+      <PageBackBar />
       <Suspense
         fallback={
           <div className="flex items-center justify-center h-full">

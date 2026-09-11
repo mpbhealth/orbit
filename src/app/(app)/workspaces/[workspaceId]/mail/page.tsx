@@ -2,6 +2,7 @@ import { getUser } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { listMailAccounts, listMailMessages } from "@/lib/actions/mail";
 import { MailContent } from "./MailContent";
+import { PageBackBar } from "@/components/layout/page-back-button";
 
 interface PageProps {
   params: Promise<{ workspaceId: string }>;
@@ -23,12 +24,17 @@ export default async function MailPage({ params }: PageProps) {
   ]);
 
   return (
-    <MailContent
-      workspaceId={workspaceId}
-      accounts={accounts}
-      messages={messages}
-      graphReady={graphReady}
-      gmailReady={gmailReady}
-    />
+    <div className="flex h-full flex-col">
+      <PageBackBar />
+      <div className="min-h-0 flex-1">
+        <MailContent
+          workspaceId={workspaceId}
+          accounts={accounts}
+          messages={messages}
+          graphReady={graphReady}
+          gmailReady={gmailReady}
+        />
+      </div>
+    </div>
   );
 }

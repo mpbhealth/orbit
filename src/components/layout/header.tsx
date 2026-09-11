@@ -12,6 +12,7 @@ import { useMobile } from "@/providers/mobile-provider";
 import { FeatureTip } from "@/components/learn/FeatureTip";
 import { HelpBeacon } from "@/components/learn/HelpBeacon";
 import { APP } from "@/lib/nav";
+import { PageBackButton } from "@/components/layout/page-back-button";
 
 interface HeaderProps {
   title?: string;
@@ -97,6 +98,8 @@ export function Header({ title, breadcrumbs, boardId, workspaceId }: HeaderProps
         >
           <Menu className="h-5 w-5" />
         </Button>
+
+        <PageBackButton />
 
         {/* Mobile logo (shown when no breadcrumbs) */}
         {isMobile && !breadcrumbs && !title && (
