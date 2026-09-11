@@ -45,12 +45,11 @@ export const metadata: Metadata = {
   manifest: "/manifest.json",
   icons: {
     icon: [
+      { url: "/favicon.ico", sizes: "any" },
       { url: "/brand/aryx-mark.png", sizes: "32x32", type: "image/png" },
-      { url: "/brand/aryx-logo.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon.png", type: "image/png" },
     ],
-    apple: [
-      { url: "/brand/aryx-logo.png", sizes: "180x180", type: "image/png" },
-    ],
+    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
   },
   appleWebApp: {
     capable: true,
