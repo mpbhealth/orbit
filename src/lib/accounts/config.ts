@@ -1,4 +1,5 @@
-const DEFAULT_ACCOUNTS_URL = "https://accounts.aryx.pro";
+const DEFAULT_ACCOUNTS_URL = "https://app.aryx.pro";
+const ALLOWED_ACCOUNTS_HOSTS = new Set(["app.aryx.pro", "accounts.aryx.pro"]);
 
 export function resolveAccountsPublicUrl(raw: string | undefined): string {
   const value = (raw || DEFAULT_ACCOUNTS_URL).replace(/\/$/, "");
@@ -11,7 +12,7 @@ export function resolveAccountsPublicUrl(raw: string | undefined): string {
         : DEFAULT_ACCOUNTS_URL;
     }
     if (parsed.protocol !== "https:") return DEFAULT_ACCOUNTS_URL;
-    if (parsed.hostname !== "accounts.aryx.pro") return DEFAULT_ACCOUNTS_URL;
+    if (!ALLOWED_ACCOUNTS_HOSTS.has(parsed.hostname)) return DEFAULT_ACCOUNTS_URL;
     return value;
   } catch {
     return DEFAULT_ACCOUNTS_URL;

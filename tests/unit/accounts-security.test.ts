@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { publicAccountsError } from "@/lib/accounts/errors";
-import { isAllowedAccountsAdminUrl, resolveAccountsPublicUrl } from "@/lib/accounts/config";
+import {
+  accountsLoginUrl,
+  isAllowedAccountsAdminUrl,
+  resolveAccountsPublicUrl,
+} from "@/lib/accounts/config";
 import { isSafeInternalPath, safeInternalPath } from "@/lib/auth/safe-path";
 
 describe("Accounts public URL allowlist", () => {
-  it("keeps the ARYX Accounts host", () => {
+  it("keeps the ARYX Accounts hosts", () => {
+    expect(resolveAccountsPublicUrl("https://app.aryx.pro")).toBe("https://app.aryx.pro");
+    expect(resolveAccountsPublicUrl("https://app.aryx.pro/")).toBe("https://app.aryx.pro");
     expect(resolveAccountsPublicUrl("https://accounts.aryx.pro")).toBe(
       "https://accounts.aryx.pro"
     );
@@ -14,10 +20,19 @@ describe("Accounts public URL allowlist", () => {
   });
 
   it("rejects foreign or non-https hosts", () => {
-    expect(resolveAccountsPublicUrl("https://evil.example")).toBe("https://accounts.aryx.pro");
-    expect(resolveAccountsPublicUrl("http://accounts.aryx.pro")).toBe(
-      "https://accounts.aryx.pro"
-    );
+    expect(resolveAccountsPublicUrl("https://evil.example")).toBe("https://app.aryx.pro");
+    expect(resolveAccountsPublicUrl("http://accounts.aryx.pro")).toBe("https://app.aryx.pro");
+  });
+});
+
+describe("Accounts login handoff", () => {
+  it("sends users through hub Open, not an absolute return_to", () => {
+    const url = new URL(accountsLoginUrl());
+    expect(url.origin).toBe("https://app.aryx.pro");
+    expect(url.pathname).toBe("/login");
+    expect(url.searchParams.get("app")).toBe("orbit");
+    expect(url.searchParams.get("next")).toBe("/open/orbit");
+    expect(url.searchParams.get("return_to")).toBeNull();
   });
 });
 
