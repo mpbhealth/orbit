@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import { HelpAnalyticsCard } from "@/components/learn/HelpAnalyticsCard";
 import { InboxSettings } from "@/components/settings/inbox-settings";
+import { CommandDockSettings } from "@/components/settings/command-dock-settings";
 import type { InboxSetup } from "@/lib/actions/inbox";
 import {
   updateWorkspace,
@@ -155,9 +156,10 @@ export function SettingsClient({
       </div>
 
       <Tabs defaultValue={initialTab}>
-        <TabsList>
+        <TabsList className="flex-wrap h-auto">
           <TabsTrigger value="general">General</TabsTrigger>
           <TabsTrigger value="inbox">Inbox</TabsTrigger>
+          <TabsTrigger value="dock">Command Dock</TabsTrigger>
           <TabsTrigger value="members">Members</TabsTrigger>
           {canManage && <TabsTrigger value="danger">Danger Zone</TabsTrigger>}
         </TabsList>
@@ -325,6 +327,23 @@ export function SettingsClient({
           ) : (
             <p className="text-sm text-muted-foreground">Inbox settings are unavailable.</p>
           )}
+        </TabsContent>
+
+        <TabsContent value="dock" className="space-y-6 mt-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Settings className="h-5 w-5" />
+                Command Dock
+              </CardTitle>
+              <CardDescription>
+                Change the icons on your dock for this workspace
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <CommandDockSettings workspaceId={workspace.id} />
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="members" className="space-y-6 mt-6">

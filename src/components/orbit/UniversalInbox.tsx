@@ -39,6 +39,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import Link from "next/link";
+import { isApprovalNeededStatus } from "@/lib/columns";
 
 // ============================================================================
 // TYPES
@@ -190,20 +191,42 @@ export function UniversalInbox({ onClose, maxHeight = "600px", compact = false }
           }
         });
 
-        // 3. Fetch pending approvals (items where user is approver)
-        const { data: pendingApprovals } = await supabase
+        // 3. Fetch pending approvals from status cells (board_items has no column_values)
+        const { data: pendingItems } = await supabase
           .from("board_items")
           .select(`
             id,
             name,
             due_date,
-            board:boards!inner (id, name, workspace_id)
+            board:boards!inner (id, name, workspace_id),
+            item_cells (
+              value,
+              board_columns!inner (key, type, config)
+            )
           `)
-          .eq("boards.workspace_id", currentWorkspace.id)
-          .contains("column_values", { status: "pending_approval" })
-          .is("deleted_at", null);
+          .eq("board.workspace_id", currentWorkspace.id)
+          .is("deleted_at", null)
+          .limit(200);
 
-        pendingApprovals?.forEach((item: any) => {
+        const pendingApprovals = (pendingItems ?? []).filter((item) => {
+          const cells = (item as { item_cells?: Array<{
+            value: unknown;
+            board_columns?: { key?: string; type?: string; config?: unknown } | Array<{
+              key?: string;
+              type?: string;
+              config?: unknown;
+            }>;
+          }> }).item_cells ?? [];
+          return cells.some((cell) => {
+            const column = Array.isArray(cell.board_columns)
+              ? cell.board_columns[0]
+              : cell.board_columns;
+            if (!column || (column.type !== "status" && column.key !== "status")) return false;
+            return isApprovalNeededStatus(cell.value, column.config);
+          });
+        });
+
+        pendingApprovals.forEach((item: any) => {
           allItems.push({
             id: `approval-${item.id}`,
             type: "approval",

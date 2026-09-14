@@ -4,6 +4,7 @@ import { redirect, notFound } from "next/navigation";
 import { MessagesContent } from "./MessagesContent";
 import { Loader2 } from "lucide-react";
 import { PageBackBar } from "@/components/layout/page-back-button";
+import { getActiveMembershipsWithProfiles } from "@/lib/db/profile-map";
 
 interface PageProps {
   params: Promise<{ workspaceId: string }>;
@@ -39,20 +40,7 @@ async function getMessagesData(workspaceId: string, userId: string) {
     .eq("is_archived", false)
     .order("name");
 
-  // Get workspace members for DMs
-  const { data: members } = await supabase
-    .from("workspace_memberships")
-    .select(`
-      user_id,
-      role,
-      profile:profiles (
-        id,
-        full_name,
-        avatar_url
-      )
-    `)
-    .eq("workspace_id", workspaceId)
-    .eq("status", "active");
+  const members = await getActiveMembershipsWithProfiles(supabase, workspaceId);
 
   // Get online users (active in last 5 minutes)
   const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
@@ -62,15 +50,9 @@ async function getMessagesData(workspaceId: string, userId: string) {
     .eq("workspace_id", workspaceId)
     .gte("last_seen_at", fiveMinutesAgo);
 
-  // Transform data to match expected types
-  const transformedMembers = (members || []).map((m: any) => ({
-    ...m,
-    profile: Array.isArray(m.profile) ? m.profile[0] : m.profile,
-  }));
-
   return {
     channels: channels || [],
-    members: transformedMembers,
+    members,
     onlineUsers: onlineUsers || [],
   };
 }

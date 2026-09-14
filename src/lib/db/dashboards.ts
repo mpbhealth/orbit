@@ -1,4 +1,5 @@
 import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { mapProfilesById } from "@/lib/db/profile-map";
 import type { Dashboard, DashboardWidget, Json } from "@/types/database.types";
 
 export type WidgetType = 
@@ -443,22 +444,21 @@ export async function getRecentActivity(
 
   const { data } = await supabase
     .from("activity_log")
-    .select(`
-      id,
-      action,
-      entity_type,
-      created_at,
-      profiles!activity_log_actor_id_fkey(full_name)
-    `)
+    .select("id, action, entity_type, created_at, actor_id")
     .eq("workspace_id", workspaceId)
     .order("created_at", { ascending: false })
     .limit(limit);
+
+  const actors = await mapProfilesById(
+    supabase,
+    (data || []).map((item) => item.actor_id)
+  );
 
   return (data || []).map((item) => ({
     id: item.id,
     action: item.action,
     entityType: item.entity_type,
-    actorName: (item.profiles as unknown as { full_name: string | null })?.full_name || "Unknown",
+    actorName: (item.actor_id ? actors.get(item.actor_id)?.full_name : null) || "Unknown",
     createdAt: item.created_at,
   }));
 }

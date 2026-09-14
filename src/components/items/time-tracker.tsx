@@ -28,6 +28,7 @@ import { useSupabaseClient, useUser } from "@/providers/supabase-provider";
 import { formatRelativeTime } from "@/lib/utils/dates";
 import { cn } from "@/lib/utils/cn";
 import type { TimeEntryWithUser } from "@/types/app.types";
+import { mapProfilesById } from "@/lib/db/profile-map";
 import { updateEstimatedTime } from "@/lib/actions/items";
 
 interface TimeTrackerProps {
@@ -127,21 +128,19 @@ export function TimeTracker({
 
       const { data, error } = await supabase
         .from("time_entries")
-        .select(
-          `
-          *,
-          user:profiles!time_entries_user_id_fkey (
-            id,
-            full_name,
-            avatar_url
-          )
-        `
-        )
+        .select("*")
         .eq("item_id", itemId)
         .order("created_at", { ascending: false });
 
       if (!error && data) {
-        const typedData = data as unknown as TimeEntryWithUser[];
+        const users = await mapProfilesById(
+          supabase,
+          data.map((entry) => entry.user_id)
+        );
+        const typedData = data.map((entry) => ({
+          ...entry,
+          user: users.get(entry.user_id),
+        })) as TimeEntryWithUser[];
         setEntries(typedData);
 
         // Check for running timer
@@ -205,20 +204,15 @@ export function TimeTracker({
         started_at: new Date().toISOString(),
         is_running: true,
       })
-      .select(
-        `
-        *,
-        user:profiles!time_entries_user_id_fkey (
-          id,
-          full_name,
-          avatar_url
-        )
-      `
-      )
+      .select("*")
       .single();
 
     if (!error && data) {
-      const typedData = data as unknown as TimeEntryWithUser;
+      const users = await mapProfilesById(supabase, [data.user_id]);
+      const typedData = {
+        ...data,
+        user: users.get(data.user_id),
+      } as TimeEntryWithUser;
       setRunningEntry(typedData);
       setElapsedSeconds(0);
       setEntries((prev) => [typedData, ...prev]);
@@ -238,20 +232,15 @@ export function TimeTracker({
         duration_minutes: durationMinutes,
       })
       .eq("id", runningEntry.id)
-      .select(
-        `
-        *,
-        user:profiles!time_entries_user_id_fkey (
-          id,
-          full_name,
-          avatar_url
-        )
-      `
-      )
+      .select("*")
       .single();
 
     if (!error && data) {
-      const typedData = data as unknown as TimeEntryWithUser;
+      const users = await mapProfilesById(supabase, [data.user_id]);
+      const typedData = {
+        ...data,
+        user: users.get(data.user_id),
+      } as TimeEntryWithUser;
       setEntries((prev) =>
         prev.map((e) => (e.id === typedData.id ? typedData : e))
       );
@@ -280,20 +269,15 @@ export function TimeTracker({
         ended_at: new Date().toISOString(),
         is_running: false,
       })
-      .select(
-        `
-        *,
-        user:profiles!time_entries_user_id_fkey (
-          id,
-          full_name,
-          avatar_url
-        )
-      `
-      )
+      .select("*")
       .single();
 
     if (!error && data) {
-      const typedData = data as unknown as TimeEntryWithUser;
+      const users = await mapProfilesById(supabase, [data.user_id]);
+      const typedData = {
+        ...data,
+        user: users.get(data.user_id),
+      } as TimeEntryWithUser;
       setEntries((prev) => [typedData, ...prev]);
     }
 

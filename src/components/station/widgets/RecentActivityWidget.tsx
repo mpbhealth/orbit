@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { useSupabaseClient } from "@/providers/supabase-provider";
+import { mapProfilesById } from "@/lib/db/profile-map";
 import { formatDistanceToNow } from "date-fns";
 
 interface RecentActivityWidgetProps {
@@ -40,27 +41,29 @@ export function RecentActivityWidget({ workspaceId }: RecentActivityWidgetProps)
       try {
         const { data, error } = await supabase
           .from("activity_log")
-          .select(`
-            id,
-            entity_type,
-            action,
-            created_at,
-            diff,
-            actor:profiles!activity_log_actor_id_fkey(full_name)
-          `)
+          .select("id, entity_type, action, created_at, diff, actor_id")
           .eq("workspace_id", workspaceId)
           .order("created_at", { ascending: false })
           .limit(10);
 
         if (error) throw error;
 
-        const formattedActivities = (data || []).map((a: any) => ({
-          id: a.id,
-          entity_type: a.entity_type,
-          action: a.action,
-          created_at: a.created_at,
-          diff: a.diff || {},
-          actor_name: a.actor?.full_name || "Someone",
+        const actors = await mapProfilesById(
+          supabase,
+          (data || []).map((row) => row.actor_id)
+        );
+
+        const formattedActivities = (data || []).map((activity) => ({
+          id: activity.id,
+          entity_type: activity.entity_type,
+          action: activity.action,
+          created_at: activity.created_at,
+          diff:
+            activity.diff && typeof activity.diff === "object" && !Array.isArray(activity.diff)
+              ? activity.diff
+              : {},
+          actor_name:
+            (activity.actor_id ? actors.get(activity.actor_id)?.full_name : null) || "Someone",
         }));
 
         setActivities(formattedActivities);

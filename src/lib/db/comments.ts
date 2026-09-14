@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { mapProfilesById } from "@/lib/db/profile-map";
 import type { CommentWithAuthor } from "@/types/app.types";
 
 /**
@@ -9,14 +10,7 @@ export async function getItemComments(itemId: string): Promise<CommentWithAuthor
 
   const { data, error } = await supabase
     .from("item_comments")
-    .select(`
-      *,
-      author:profiles!item_comments_user_id_fkey (
-        id,
-        full_name,
-        avatar_url
-      )
-    `)
+    .select("*")
     .eq("item_id", itemId)
     .order("created_at", { ascending: true });
 
@@ -24,9 +18,16 @@ export async function getItemComments(itemId: string): Promise<CommentWithAuthor
     return [];
   }
 
+  const authors = await mapProfilesById(
+    supabase,
+    data.map((comment) => comment.user_id)
+  );
+
   return data.map((comment) => ({
     ...comment,
-    author: comment.author as unknown as CommentWithAuthor["author"],
+    author: (comment.user_id
+      ? authors.get(comment.user_id)
+      : undefined) as unknown as CommentWithAuthor["author"],
   }));
 }
 

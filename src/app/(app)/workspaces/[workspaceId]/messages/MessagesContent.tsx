@@ -30,6 +30,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/lib/hooks/use-toast";
 import { sendMessage } from "@/lib/actions/messages";
+import { mapProfilesById } from "@/lib/db/profile-map";
 import { ingestFile } from "@/lib/files/ingest";
 import { RichEditor, RichHtml, type ComposerFile } from "@/components/composer/rich-editor";
 import { format, isToday, isYesterday, formatDistanceToNow } from "date-fns";
@@ -128,26 +129,22 @@ export function MessagesContent({
 
     const loadMessages = async () => {
       setIsLoading(true);
-      const { data, error } = await supabase
+      const { data } = await supabase
         .from("channel_messages")
-        .select(`
-          *,
-          author:profiles!channel_messages_author_id_fkey (
-            id,
-            full_name,
-            avatar_url
-          )
-        `)
+        .select("*")
         .eq("channel_id", selectedChannel.id)
         .is("deleted_at", null)
         .order("created_at", { ascending: true })
         .limit(100);
 
       if (data) {
-        // Transform author from array to single object
-        const transformed = data.map((msg: any) => ({
+        const authors = await mapProfilesById(
+          supabase,
+          data.map((msg) => msg.author_id)
+        );
+        const transformed = data.map((msg) => ({
           ...msg,
-          author: Array.isArray(msg.author) ? msg.author[0] : msg.author,
+          author: msg.author_id ? authors.get(msg.author_id) : undefined,
         }));
         setMessages(transformed);
         setTimeout(() => {

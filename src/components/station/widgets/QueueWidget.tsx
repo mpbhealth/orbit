@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils/cn";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { getStationQueues, type StationQueueKind, type StationQueueRow } from "@/lib/actions/station";
+import { uniqueQueueRows } from "@/lib/station/queues";
 import { updateItem } from "@/lib/actions/items";
 import { useUser } from "@/providers/supabase-provider";
 import { toast } from "@/lib/hooks/use-toast";
@@ -45,25 +46,39 @@ export function QueueWidget({ workspaceId }: QueueWidgetProps) {
 
   const rows = useMemo(() => {
     if (!queues) return [];
-    const all = [...queues.overdue, ...queues.unassigned, ...queues.pending, ...queues.signals];
-    const seen = new Set<string>();
-    const unique = all.filter((row) => {
-      const key = row.itemId ?? row.id;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-    if (filter === "all") return unique;
-    return unique.filter((row) => row.kind === filter);
+    if (filter === "all") {
+      return uniqueQueueRows([
+        ...queues.overdue,
+        ...queues.unassigned,
+        ...queues.pending,
+        ...queues.signals,
+      ]);
+    }
+    if (filter === "unassigned") return queues.unassigned;
+    if (filter === "overdue") return queues.overdue;
+    if (filter === "pending") return queues.pending;
+    return queues.signals;
   }, [filter, queues]);
 
-  const counts = {
-    all: rows.length,
-    unassigned: queues?.unassigned.length ?? 0,
-    overdue: queues?.overdue.length ?? 0,
-    pending: queues?.pending.length ?? 0,
-    signal: queues?.signals.length ?? 0,
+  const counts = queues?.counts ?? {
+    all: 0,
+    unassigned: 0,
+    overdue: 0,
+    pending: 0,
+    signal: 0,
   };
+
+  const emptyCopy =
+    filter === "signal"
+      ? { title: "No live integration signals", detail: "Orbit Connect signals show up here." }
+      : filter === "overdue"
+        ? { title: "No overdue work", detail: "Nothing past due on open items." }
+        : filter === "pending"
+          ? { title: "No pending work", detail: "No open items waiting or in progress." }
+          : { title: "No unassigned work", detail: "Queue rows come from open board items." };
+
+  const totalForFilter = filter === "all" ? counts.all : counts[filter];
+  const hiddenCount = Math.max(totalForFilter - rows.length, 0);
 
   const handleClaim = async (row: StationQueueRow) => {
     if (!row.itemId || !user) return;
@@ -100,7 +115,7 @@ export function QueueWidget({ workspaceId }: QueueWidgetProps) {
           >
             {entry.label}
             <span className="ml-1.5 rounded bg-muted px-1.5 py-0.5 text-[10px]">
-              {entry.id === "all" ? (queues ? counts.unassigned + counts.overdue + counts.pending + counts.signal : 0) : counts[entry.id]}
+              {entry.id === "all" ? counts.all : counts[entry.id]}
             </span>
           </button>
         ))}
@@ -110,12 +125,8 @@ export function QueueWidget({ workspaceId }: QueueWidgetProps) {
           {rows.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-8 text-center">
               <Inbox className="mb-2 h-5 w-5 text-violet-500" />
-              <p className="text-sm font-medium">
-                {filter === "signal" ? "No live integration signals" : "No unassigned work"}
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Queue rows come from board items and Orbit Connect signals.
-              </p>
+              <p className="text-sm font-medium">{emptyCopy.title}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{emptyCopy.detail}</p>
             </div>
           ) : (
             rows.map((row) => (
@@ -146,6 +157,11 @@ export function QueueWidget({ workspaceId }: QueueWidgetProps) {
           )}
         </div>
       </ScrollArea>
+      {hiddenCount > 0 && (
+        <p className="border-t border-border px-3 py-2 text-xs text-muted-foreground">
+          Showing {rows.length} of {totalForFilter}. Open a board to work the rest.
+        </p>
+      )}
     </div>
   );
 }

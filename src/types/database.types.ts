@@ -1167,6 +1167,7 @@ export interface Database {
           dock_order: string[];
           enabled_actions: string[];
           collapsed: boolean;
+          layout: Json;
           created_at: string;
           updated_at: string;
         };
@@ -1175,6 +1176,7 @@ export interface Database {
           dock_order?: string[];
           enabled_actions?: string[];
           collapsed?: boolean;
+          layout?: Json;
           created_at?: string;
           updated_at?: string;
         };
@@ -1183,6 +1185,7 @@ export interface Database {
           dock_order?: string[];
           enabled_actions?: string[];
           collapsed?: boolean;
+          layout?: Json;
           created_at?: string;
           updated_at?: string;
         };
@@ -2688,6 +2691,7 @@ export interface DockActionConfig {
   enabled: boolean;
   position: number;
   hotkey?: string;
+  icon?: string;
 }
 
 export interface DockLayout {

@@ -9,6 +9,17 @@ import { getSignals } from "@/lib/actions/orbit-connect";
 import { workloadFromItems } from "@/lib/views/apply";
 import { APP, boardPath } from "@/lib/nav";
 import { isCompletedStatus, statusTextFromCell } from "@/lib/columns";
+import {
+  classifyStationItem,
+  queuePriority,
+  sortQueueRows,
+  stationQueueCounts,
+  STATION_QUEUE_DISPLAY_LIMIT,
+  uniqueQueueRows,
+  type StationQueueCounts,
+  type StationQueueKind,
+  type StationQueueRow,
+} from "@/lib/station/queues";
 import type { ItemWithCells } from "@/types/app.types";
 import type { Json } from "@/types/database.types";
 import { 
@@ -986,26 +997,14 @@ export type StationWorkloadRow = {
   overdueCount: number;
 };
 
-export type StationQueueKind = "unassigned" | "overdue" | "pending" | "signal";
-
-export type StationQueueRow = {
-  id: string;
-  kind: StationQueueKind;
-  title: string;
-  subtitle: string;
-  href: string;
-  timestamp?: string;
-  dueDate?: string | null;
-  claimable: boolean;
-  itemId?: string;
-  priority?: "high" | "medium" | "low";
-};
+export type { StationQueueKind, StationQueueRow };
 
 export type StationQueues = {
   unassigned: StationQueueRow[];
   overdue: StationQueueRow[];
   pending: StationQueueRow[];
   signals: StationQueueRow[];
+  counts: StationQueueCounts;
 };
 
 export type StationAlertRow = {
@@ -1046,7 +1045,10 @@ type StationItemRow = {
   boards: { id: string; name: string; workspace_id: string } | { id: string; name: string; workspace_id: string }[] | null;
   item_cells?: Array<{
     value: Json;
-    board_columns: { key: string; type: string; config?: Json } | { key: string; type: string; config?: Json }[] | null;
+    board_columns:
+      | { key: string; name?: string; type: string; config?: Json }
+      | { key: string; name?: string; type: string; config?: Json }[]
+      | null;
   }>;
 };
 
@@ -1079,30 +1081,6 @@ function asWorkloadItem(row: StationItemRow): ItemWithCells {
   };
 }
 
-function isPendingStatus(value: unknown, config?: unknown): boolean {
-  if (isCompletedStatus(value, config)) return false;
-  const text = statusTextFromCell(value, config);
-  if (!text) return false;
-  return ["pending", "todo", "to do", "to_do", "in_progress", "in progress", "waiting"].some(
-    (token) => text.includes(token)
-  );
-}
-
-function itemHasPendingStatus(row: StationItemRow): boolean {
-  return (row.item_cells ?? []).some((cell) => {
-    const column = firstRelation(cell.board_columns);
-    if (column?.type !== "status" && column?.key !== "status") return false;
-    return isPendingStatus(cell.value, column?.config);
-  });
-}
-
-function queuePriority(dueDate: string | null): "high" | "medium" | "low" {
-  if (!dueDate) return "low";
-  const today = new Date().toISOString().slice(0, 10);
-  if (dueDate < today) return "high";
-  if (dueDate === today) return "medium";
-  return "low";
-}
 
 function notificationTitle(type: string, payload: Record<string, unknown>): string {
   const itemName = String(payload.itemName ?? payload.item_name ?? "an item");
@@ -1153,13 +1131,15 @@ async function loadWorkspaceItems(workspaceId: string): Promise<StationItemRow[]
         value,
         board_columns!inner (
           key,
-          type
+          name,
+          type,
+          config
         )
       )
     `)
     .eq("boards.workspace_id", workspaceId)
     .is("deleted_at", null)
-    .limit(300);
+    .is("parent_id", null);
 
   if (error) {
     console.error("Error loading station items:", error);
@@ -1181,10 +1161,24 @@ export async function getWorkspaceWorkload(workspaceId: string): Promise<Station
   return workloadFromItems(items.map(asWorkloadItem), members);
 }
 
+const emptyQueueCounts = (): StationQueueCounts => ({
+  all: 0,
+  unassigned: 0,
+  overdue: 0,
+  pending: 0,
+  signal: 0,
+});
+
 export async function getStationQueues(workspaceId: string): Promise<StationQueues> {
   const access = await requireWorkspaceMember(workspaceId);
   if (!access.ok) {
-    return { unassigned: [], overdue: [], pending: [], signals: [] };
+    return {
+      unassigned: [],
+      overdue: [],
+      pending: [],
+      signals: [],
+      counts: emptyQueueCounts(),
+    };
   }
 
   const today = new Date().toISOString().slice(0, 10);
@@ -1200,6 +1194,9 @@ export async function getStationQueues(workspaceId: string): Promise<StationQueu
   for (const item of items) {
     const board = firstRelation(item.boards);
     if (!board) continue;
+    const flags = classifyStationItem(item, today);
+    if (flags.completed) continue;
+
     const href = boardPath(workspaceId, board.id);
     const base: Omit<StationQueueRow, "id" | "kind"> = {
       title: item.name,
@@ -1207,18 +1204,18 @@ export async function getStationQueues(workspaceId: string): Promise<StationQueu
       href,
       timestamp: item.created_at,
       dueDate: item.due_date,
-      claimable: true,
+      claimable: !item.assignee_id,
       itemId: item.id,
-      priority: queuePriority(item.due_date),
+      priority: queuePriority(item.due_date, today),
     };
 
-    if (!item.assignee_id) {
+    if (flags.unassigned) {
       unassigned.push({ ...base, id: `unassigned-${item.id}`, kind: "unassigned" });
     }
-    if (item.due_date && item.due_date < today) {
+    if (flags.overdue) {
       overdue.push({ ...base, id: `overdue-${item.id}`, kind: "overdue" });
     }
-    if (itemHasPendingStatus(item)) {
+    if (flags.pending) {
       pending.push({ ...base, id: `pending-${item.id}`, kind: "pending" });
     }
   }
@@ -1234,11 +1231,19 @@ export async function getStationQueues(workspaceId: string): Promise<StationQueu
     priority: signal.severity === "critical" ? "high" : signal.severity === "warning" ? "medium" : "low",
   }));
 
+  const counts = stationQueueCounts({
+    unassigned,
+    overdue,
+    pending,
+    signal: signalRows,
+  });
+
   return {
-    unassigned: unassigned.slice(0, 25),
-    overdue: overdue.slice(0, 25),
-    pending: pending.slice(0, 25),
-    signals: signalRows.slice(0, 25),
+    unassigned: sortQueueRows(unassigned).slice(0, STATION_QUEUE_DISPLAY_LIMIT),
+    overdue: sortQueueRows(overdue).slice(0, STATION_QUEUE_DISPLAY_LIMIT),
+    pending: sortQueueRows(pending).slice(0, STATION_QUEUE_DISPLAY_LIMIT),
+    signals: signalRows.slice(0, STATION_QUEUE_DISPLAY_LIMIT),
+    counts,
   };
 }
 

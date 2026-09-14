@@ -11,6 +11,7 @@ import {
 } from "@/lib/db/permissions";
 import { canEditBoardSettings } from "@/lib/utils/permissions";
 import type { BoardColumn, Profile } from "@/types/database.types";
+import { mapProfilesById } from "@/lib/db/profile-map";
 
 export async function getBoardSettingsContext(boardId: string): Promise<{
   columns: BoardColumn[];
@@ -30,17 +31,17 @@ export async function getBoardSettingsContext(boardId: string): Promise<{
       .order("position"),
     access.supabase
       .from("workspace_memberships")
-      .select("user_id, profiles(id, full_name, avatar_url)")
+      .select("user_id")
       .eq("workspace_id", access.workspaceId)
       .eq("status", "active"),
     access.supabase.from("boards").select("created_by").eq("id", boardId).maybeSingle(),
   ]);
 
-  const members = (memberships ?? []).flatMap((row) => {
-    const profile = row.profiles as unknown as Profile | Profile[] | null;
-    if (!profile) return [];
-    return Array.isArray(profile) ? profile : [profile];
-  });
+  const profiles = await mapProfilesById(
+    access.supabase,
+    (memberships ?? []).map((row) => row.user_id)
+  );
+  const members = [...profiles.values()] as Profile[];
 
   return {
     columns: columns ?? [],

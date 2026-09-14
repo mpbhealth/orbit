@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
-import type { BoardMembership, ColumnRestriction, Json } from "@/types/database.types";
+import { mapProfilesById } from "@/lib/db/profile-map";
+import type { BoardMembership, ColumnRestriction } from "@/types/database.types";
 
 // ============================================================================
 // BOARD PERMISSIONS
@@ -13,10 +14,7 @@ export async function getBoardMemberships(boardId: string): Promise<Array<BoardM
 
   const { data, error } = await supabase
     .from("board_memberships")
-    .select(`
-      *,
-      profile:profiles!board_memberships_user_id_fkey(full_name)
-    `)
+    .select("*")
     .eq("board_id", boardId);
 
   if (error) {
@@ -24,9 +22,14 @@ export async function getBoardMemberships(boardId: string): Promise<Array<BoardM
     return [];
   }
 
-  return data.map((m) => ({
-    ...m,
-    profile: m.profile as unknown as { full_name: string | null } | undefined,
+  const profiles = await mapProfilesById(
+    supabase,
+    data.map((membership) => membership.user_id)
+  );
+
+  return data.map((membership) => ({
+    ...membership,
+    profile: profiles.get(membership.user_id),
   }));
 }
 

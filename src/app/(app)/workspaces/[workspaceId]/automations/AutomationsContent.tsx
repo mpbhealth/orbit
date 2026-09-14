@@ -39,6 +39,7 @@ import { useToast } from "@/lib/hooks/use-toast";
 import { formatDistanceToNow } from "date-fns";
 import { AUTOMATION_RECIPES } from "@/lib/automations/recipes";
 import { createAutomationAction } from "@/lib/actions/automations";
+import { mapProfilesById } from "@/lib/db/profile-map";
 
 interface AutomationRule {
   id: string;
@@ -547,15 +548,19 @@ function AutomationBuilder({
   useEffect(() => {
     void supabase
       .from("workspace_memberships")
-      .select("user_id, profiles(id, full_name)")
+      .select("user_id")
       .eq("workspace_id", workspaceId)
       .eq("status", "active")
-      .then(({ data }) => {
+      .then(async ({ data }) => {
+        const profiles = await mapProfilesById(
+          supabase,
+          (data ?? []).map((row) => row.user_id)
+        );
         setMembers(
-          (data ?? []).flatMap((row) => {
-            const profile = row.profiles as unknown as { id: string; full_name: string | null } | null;
-            return profile ? [profile] : [];
-          })
+          [...profiles.values()].map((profile) => ({
+            id: profile.id,
+            full_name: profile.full_name,
+          }))
         );
       });
   }, [supabase, workspaceId]);

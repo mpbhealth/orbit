@@ -4,23 +4,25 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import dynamic from "next/dynamic";
 import { useRouter, usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  Plus,
-  MessageSquare,
-  AtSign,
-  Zap,
-  Sparkles,
-  Search,
-  Focus,
-  Rocket,
-  Briefcase,
-  Home,
-  Inbox,
-  MoreHorizontal,
-  LayoutGrid,
-  BookOpen,
-} from "lucide-react";
+import { MoreHorizontal, Settings } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
+import { getDockPrefs } from "@/lib/actions/dock";
+import {
+  DOCK_ACTION_DEFS,
+  DOCK_PREFS_UPDATED_EVENT,
+  overlayDockIcons,
+  resolveDockIcon,
+  type DockActionDef,
+} from "@/lib/dock";
+import type { DockLayout } from "@/types/database.types";
+import { CommandDockSettings } from "@/components/settings/command-dock-settings";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useWorkspace } from "@/providers/workspace-provider";
 import { useSupabaseClient, useUser } from "@/providers/supabase-provider";
 import { useIsMobile } from "@/providers/mobile-provider";
@@ -71,6 +73,7 @@ const UniversalInbox = dynamic(
 export interface DockAction {
   id: string;
   icon: React.ElementType;
+  iconName?: string;
   label: string;
   shortcut?: string;
   glow?: "cyan" | "violet" | "emerald" | "amber" | "rose";
@@ -81,22 +84,14 @@ export interface DockAction {
 
 const GUEST_DOCK_IDS = new Set(["boards", "my-work", "learn", "search", "inbox"]);
 
-const defaultDockActions: DockAction[] = [
-  { id: "station", icon: Home, label: "Station", shortcut: "G S", glow: "cyan", mobileNav: true },
-  { id: "quick-add", icon: Plus, label: "Quick Add", shortcut: "N", glow: "emerald", mobileNav: true },
-  { id: "universal-inbox", icon: Inbox, label: "Inbox", shortcut: "U", glow: "amber", mobileNav: true },
-  { id: "queues", icon: Inbox, label: "Queues", shortcut: "Q", glow: "amber" },
-  { id: "quicklinks", icon: Rocket, label: "Quicklinks", shortcut: "G Q", glow: "violet" },
-  { id: "message", icon: MessageSquare, label: "Messages", shortcut: "M", glow: "cyan" },
-  { id: "inbox", icon: AtSign, label: "Mentions", shortcut: "I", glow: "amber" },
-  { id: "my-work", icon: Briefcase, label: "My Work", shortcut: "G W", glow: "cyan", mobileNav: true },
-  { id: "boards", icon: LayoutGrid, label: "Boards", glow: "violet", mobileNav: true },
-  { id: "automations", icon: Zap, label: "Automations", shortcut: "A", glow: "violet" },
-  { id: "ai-copilot", icon: Sparkles, label: "AI Copilot", shortcut: "⌥⌘K", glow: "violet" },
-  { id: "search", icon: Search, label: "Search", shortcut: "⌘K", glow: "cyan" },
-  { id: "focus", icon: Focus, label: "Focus Mode", shortcut: "F", glow: "cyan" },
-  { id: "learn", icon: BookOpen, label: "Learn", shortcut: "G H", glow: "cyan" },
-];
+function dockActionsFromLayout(layout?: DockLayout | null, mentionCount = 0): DockAction[] {
+  return overlayDockIcons(DOCK_ACTION_DEFS, layout).map((action: DockActionDef) => ({
+    ...action,
+    icon: resolveDockIcon(action.icon),
+    iconName: action.icon,
+    badge: action.id === "inbox" ? mentionCount : undefined,
+  }));
+}
 
 export function CommandDock() {
   const router = useRouter();
@@ -110,8 +105,9 @@ export function CommandDock() {
   const [activePanel, setActivePanel] = useState<string | null>(null);
   const [showSlashCommand, setShowSlashCommand] = useState(false);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
+  const [showDockSettings, setShowDockSettings] = useState(false);
   const [mentionCount, setMentionCount] = useState(0);
-  const [dockActions, setDockActions] = useState<DockAction[]>(defaultDockActions);
+  const [dockActions, setDockActions] = useState<DockAction[]>(() => dockActionsFromLayout());
   const isGuest = Boolean(currentWorkspace?.isGuest);
   const visibleDockActions = isGuest
     ? dockActions.filter((action) => GUEST_DOCK_IDS.has(action.id))
@@ -330,16 +326,43 @@ export function CommandDock() {
       .then(({ count }) => setMentionCount(count ?? 0));
   }, [user, supabase]);
 
-  // Add badge to inbox action
   useEffect(() => {
-    setDockActions(prev => 
-      prev.map(action => 
-        action.id === "inbox" ? { ...action, badge: mentionCount } : action
-      )
-    );
-  }, [mentionCount]);
+    if (!currentWorkspace?.id) {
+      setDockActions(dockActionsFromLayout(null, mentionCount));
+      return;
+    }
+
+    let cancelled = false;
+    const apply = async () => {
+      const layout = await getDockPrefs(currentWorkspace.id);
+      if (cancelled) return;
+      setDockActions(dockActionsFromLayout(layout, mentionCount));
+    };
+
+    void apply();
+    const onUpdate = () => {
+      void apply();
+    };
+    window.addEventListener(DOCK_PREFS_UPDATED_EVENT, onUpdate);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(DOCK_PREFS_UPDATED_EVENT, onUpdate);
+    };
+  }, [currentWorkspace?.id, mentionCount]);
 
   if (!user) return null;
+
+  const settingsDialog = currentWorkspace ? (
+    <Dialog open={showDockSettings} onOpenChange={setShowDockSettings}>
+      <DialogContent className="max-h-[85vh] max-w-xl overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Command Dock</DialogTitle>
+          <DialogDescription>Change the icons on your dock.</DialogDescription>
+        </DialogHeader>
+        <CommandDockSettings workspaceId={currentWorkspace.id} />
+      </DialogContent>
+    </Dialog>
+  ) : null;
 
   // Mobile bottom navigation
   if (isMobile) {
@@ -451,10 +474,28 @@ export function CommandDock() {
                     )}
                   </button>
                 ))}
+                {currentWorkspace ? (
+                  <button
+                    onClick={() => {
+                      setShowMoreMenu(false);
+                      setShowDockSettings(true);
+                    }}
+                    className={cn(
+                      "flex items-center gap-3 w-full px-3 py-2.5 rounded-lg",
+                      "text-sm text-left",
+                      "hover:bg-muted transition-colors",
+                      "min-h-[44px]"
+                    )}
+                  >
+                    <Settings className="w-5 h-5 text-muted-foreground" />
+                    <span>Dock settings</span>
+                  </button>
+                ) : null}
               </div>
             </PopoverContent>
           </Popover>
         </nav>
+        {settingsDialog}
       </>
     );
   }
@@ -573,9 +614,35 @@ export function CommandDock() {
                 </p>
               </TooltipContent>
             </Tooltip>
+
+            {currentWorkspace ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <motion.button
+                    whileHover={{ scale: 1.12, y: -4 }}
+                    whileTap={{ scale: 0.95 }}
+                    onClick={() => setShowDockSettings(true)}
+                    aria-label="Command Dock settings"
+                    className={cn(
+                      "orbit-dock-item",
+                      "relative flex items-center justify-center w-11 h-11 rounded-xl",
+                      "text-muted-foreground border border-transparent",
+                      "transition-all duration-200",
+                      "hover:text-foreground hover:bg-muted"
+                    )}
+                  >
+                    <Settings className="w-5 h-5" strokeWidth={1.75} />
+                  </motion.button>
+                </TooltipTrigger>
+                <TooltipContent side="top" className="orbit-panel-elevated px-3 py-2">
+                  <span className="text-sm font-medium text-foreground">Dock settings</span>
+                </TooltipContent>
+              </Tooltip>
+            ) : null}
           </div>
         </motion.div>
         </FeatureTip>
+        {settingsDialog}
       </div>
     </TooltipProvider>
   );
@@ -647,6 +714,9 @@ function DockItem({ action, isActive, onClick }: DockItemProps) {
           whileHover={{ scale: 1.12, y: -4 }}
           whileTap={{ scale: 0.95 }}
           onClick={onClick}
+          aria-label={action.label}
+          data-dock-action={action.id}
+          data-dock-icon={action.iconName}
           className={cn(
             "orbit-dock-item",
             "relative flex items-center justify-center w-11 h-11 rounded-xl",

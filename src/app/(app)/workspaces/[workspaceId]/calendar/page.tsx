@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { CalendarContent } from "./CalendarContent";
 import { Loader2 } from "lucide-react";
 import { PageBackBar } from "@/components/layout/page-back-button";
+import { getActiveMembershipsWithProfiles } from "@/lib/db/profile-map";
 
 interface PageProps {
   params: Promise<{ workspaceId: string }>;
@@ -63,19 +64,7 @@ async function getCalendarData(workspaceId: string) {
     .in("item_id", itemIds)
     .eq("board_columns.type", "status");
 
-  // Get members
-  const { data: members } = await supabase
-    .from("workspace_memberships")
-    .select(`
-      user_id,
-      profile:profiles (
-        id,
-        full_name,
-        avatar_url
-      )
-    `)
-    .eq("workspace_id", workspaceId)
-    .eq("status", "active");
+  const members = await getActiveMembershipsWithProfiles(supabase, workspaceId);
 
   // Transform data to match expected types
   const transformedItems = (items || []).map((item: any) => ({
@@ -84,16 +73,11 @@ async function getCalendarData(workspaceId: string) {
     board: Array.isArray(item.board) ? item.board[0] : item.board,
   }));
 
-  const transformedMembers = (members || []).map((m: any) => ({
-    ...m,
-    profile: Array.isArray(m.profile) ? m.profile[0] : m.profile,
-  }));
-
   return {
     boards: boards || [],
     items: transformedItems,
     statusCells: statusCells || [],
-    members: transformedMembers,
+    members,
   };
 }
 

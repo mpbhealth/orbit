@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useSupabaseClient, useUser } from "@/providers/supabase-provider";
 import { format, formatDistanceToNow } from "date-fns";
+import { statusLabelFromCells } from "@/lib/columns";
 
 // ============================================================================
 // TYPES
@@ -95,49 +96,56 @@ export function ShiftHandoff({ workspaceId, stationId, onClose }: ShiftHandoffPr
     setIsLoading(true);
 
     try {
-      // Check for active shift session
       const { data: session } = await supabase
         .from("station_sessions")
-        .select("*")
+        .select("started_at")
         .eq("station_id", stationId)
         .eq("user_id", user.id)
         .is("ended_at", null)
-        .single();
+        .maybeSingle();
 
       if (session) {
         setShiftStartTime(new Date(session.started_at));
       } else {
-        // Default to 8 hours ago or start of day
         const defaultStart = new Date();
         defaultStart.setHours(defaultStart.getHours() - 8);
         setShiftStartTime(defaultStart);
       }
 
-      // Fetch items worked on during shift
       const shiftStart = session?.started_at || new Date(Date.now() - 8 * 60 * 60 * 1000).toISOString();
 
-      // Get items with activity during shift
-      // Note: board_item_activity table may not be in generated types
-      const { data: activityItems } = await (supabase as any)
-        .from("board_item_activity")
-        .select(`
-          item_id,
-          activity_type,
-          created_at,
-          item:board_items!inner (
-            id,
-            name,
-            column_values,
-            board:boards!inner (
+      const { data: activityRows } = await supabase
+        .from("activity_log")
+        .select("entity_id")
+        .eq("actor_id", user.id)
+        .eq("workspace_id", workspaceId)
+        .eq("entity_type", "item")
+        .gte("created_at", shiftStart);
+
+      const activityItemIds = [
+        ...new Set((activityRows ?? []).map((row) => row.entity_id).filter(Boolean)),
+      ];
+
+      const { data: activityItems } = activityItemIds.length
+        ? await supabase
+            .from("board_items")
+            .select(`
               id,
               name,
-              workspace_id
-            )
-          )
-        `)
-        .eq("user_id", user.id)
-        .gte("created_at", shiftStart)
-        .eq("board_items.boards.workspace_id", workspaceId);
+              board:boards!inner (
+                id,
+                name,
+                workspace_id
+              ),
+              item_cells (
+                value,
+                board_columns!inner (key, type, config)
+              )
+            `)
+            .in("id", activityItemIds)
+            .eq("boards.workspace_id", workspaceId)
+            .is("deleted_at", null)
+        : { data: [] };
 
       // Get currently assigned items
       const { data: assignedItems } = await supabase
@@ -145,11 +153,14 @@ export function ShiftHandoff({ workspaceId, stationId, onClose }: ShiftHandoffPr
         .select(`
           id,
           name,
-          column_values,
           board:boards!inner (
             id,
             name,
             workspace_id
+          ),
+          item_cells (
+            value,
+            board_columns!inner (key, type, config)
           )
         `)
         .eq("assignee_id", user.id)
@@ -163,14 +174,13 @@ export function ShiftHandoff({ workspaceId, stationId, onClose }: ShiftHandoffPr
 
       // Process activity items (completed during shift)
       const processedIds = new Set<string>();
-      activityItems?.forEach((activity: any) => {
-        if (processedIds.has(activity.item_id)) return;
-        processedIds.add(activity.item_id);
+      activityItems?.forEach((item: any) => {
+        if (processedIds.has(item.id)) return;
+        processedIds.add(item.id);
 
-        const item = activity.item;
-        const status = item?.column_values?.status;
+        const status = statusLabelFromCells(item?.item_cells);
 
-        if (status === "done" || status === "completed") {
+        if (status.includes("done") || status.includes("completed")) {
           completed.push({
             id: item.id,
             name: item.name,
@@ -184,17 +194,17 @@ export function ShiftHandoff({ workspaceId, stationId, onClose }: ShiftHandoffPr
       assignedItems?.forEach((item: any) => {
         if (processedIds.has(item.id)) return;
 
-        const status = item.column_values?.status;
+        const status = statusLabelFromCells(item.item_cells);
         const handoffItem: HandoffItem = {
           id: item.id,
           name: item.name,
-          status: status === "blocked" ? "blocked" : "in_progress",
+          status: status.includes("blocked") ? "blocked" : "in_progress",
           boardName: item.board?.name || "Board",
         };
 
-        if (status === "blocked") {
+        if (status.includes("blocked")) {
           blocked.push(handoffItem);
-        } else if (status !== "done" && status !== "completed") {
+        } else if (!status.includes("done") && !status.includes("completed")) {
           open.push(handoffItem);
         }
       });
@@ -297,23 +307,12 @@ Create a concise 3-4 sentence summary for the next shift.`,
     if (!user) return;
 
     try {
-      // End the session
       await supabase
         .from("station_sessions")
         .update({ ended_at: new Date().toISOString() })
         .eq("station_id", stationId)
         .eq("user_id", user.id)
         .is("ended_at", null);
-
-      // Save handoff as ritual completion
-      // Note: ritual_completions table may not be in generated types
-      await (supabase as any).from("ritual_completions").insert({
-        ritual_id: null, // Could link to a "shift_end" ritual
-        user_id: user.id,
-        completed_items: completedItems.map(i => i.id),
-        notes: generateTextReport(),
-        completed_at: new Date().toISOString(),
-      });
 
       onClose?.();
     } catch (error) {

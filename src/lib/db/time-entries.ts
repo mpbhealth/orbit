@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
-import type { TimeEntry, Profile } from "@/types/database.types";
+import { mapProfilesById } from "@/lib/db/profile-map";
+import type { TimeEntry } from "@/types/database.types";
 import type { TimeEntryWithUser } from "@/types/app.types";
 
 /**
@@ -10,14 +11,7 @@ export async function getItemTimeEntries(itemId: string): Promise<TimeEntryWithU
 
   const { data: entries, error } = await supabase
     .from("time_entries")
-    .select(`
-      *,
-      user:profiles!time_entries_user_id_fkey (
-        id,
-        full_name,
-        avatar_url
-      )
-    `)
+    .select("*")
     .eq("item_id", itemId)
     .order("created_at", { ascending: false });
 
@@ -25,7 +19,15 @@ export async function getItemTimeEntries(itemId: string): Promise<TimeEntryWithU
     return [];
   }
 
-  return entries as unknown as TimeEntryWithUser[];
+  const users = await mapProfilesById(
+    supabase,
+    entries.map((entry) => entry.user_id)
+  );
+
+  return entries.map((entry) => ({
+    ...entry,
+    user: users.get(entry.user_id) as TimeEntryWithUser["user"],
+  }));
 }
 
 /**
@@ -250,11 +252,6 @@ export async function getBoardTimeEntries(
     .from("time_entries")
     .select(`
       *,
-      user:profiles!time_entries_user_id_fkey (
-        id,
-        full_name,
-        avatar_url
-      ),
       item:board_items!time_entries_item_id_fkey (
         id,
         name,
@@ -276,12 +273,16 @@ export async function getBoardTimeEntries(
     return [];
   }
 
-  // Filter by board_id
+  const users = await mapProfilesById(
+    supabase,
+    data.map((entry) => entry.user_id)
+  );
+
   return (data as any[])
-    .filter((e) => e.item?.board_id === boardId)
-    .map((e) => ({
-      ...e,
-      user: e.user,
+    .filter((entry) => entry.item?.board_id === boardId)
+    .map((entry) => ({
+      ...entry,
+      user: users.get(entry.user_id),
     }));
 }
 

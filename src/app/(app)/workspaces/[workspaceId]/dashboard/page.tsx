@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { DashboardContent } from "./DashboardContent";
 import { Loader2 } from "lucide-react";
 import { PageBackBar } from "@/components/layout/page-back-button";
+import { getActiveMembershipsWithProfiles } from "@/lib/db/profile-map";
 
 interface PageProps {
   params: Promise<{ workspaceId: string }>;
@@ -57,20 +58,7 @@ async function getDashboardData(workspaceId: string, userId: string) {
     .in("item_id", itemIds)
     .eq("board_columns.type", "status");
 
-  // Get workspace members
-  const { data: members } = await supabase
-    .from("workspace_memberships")
-    .select(`
-      user_id,
-      role,
-      profile:profiles (
-        id,
-        full_name,
-        avatar_url
-      )
-    `)
-    .eq("workspace_id", workspaceId)
-    .eq("status", "active");
+  const members = await getActiveMembershipsWithProfiles(supabase, workspaceId);
 
   // Get recent activity
   const { data: recentActivity } = await supabase
@@ -86,16 +74,11 @@ async function getDashboardData(workspaceId: string, userId: string) {
     column: Array.isArray(cell.column) ? cell.column[0] : cell.column,
   }));
 
-  const transformedMembers = (members || []).map((m: any) => ({
-    ...m,
-    profile: Array.isArray(m.profile) ? m.profile[0] : m.profile,
-  }));
-
   return {
     boards: boards || [],
     items: items || [],
     statusCells: transformedStatusCells,
-    members: transformedMembers,
+    members,
     recentActivity: recentActivity || [],
   };
 }

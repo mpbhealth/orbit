@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { assertCron } from "@/lib/auth/cron";
+import { isCompletedStatus, statusLabelFromCells } from "@/lib/columns";
 
 // Dynamic import for Google AI - may not be installed in all environments
 let GoogleGenerativeAI: any;
@@ -130,13 +131,16 @@ async function generateDigest(userId: string, workspaceId: string): Promise<Dige
       id,
       name,
       due_date,
-      column_values,
       created_at,
       updated_at,
       board:boards!inner (
         id,
         name,
         workspace_id
+      ),
+      item_cells (
+        value,
+        board_columns!inner (key, type, config)
       )
     `)
     .eq("assignee_id", userId)
@@ -144,14 +148,25 @@ async function generateDigest(userId: string, workspaceId: string): Promise<Dige
     .is("deleted_at", null)
     .order("due_date", { ascending: true, nullsFirst: false });
 
-  // Fetch items completed yesterday
-  const { data: completedYesterday } = await supabaseAdmin
-    .from("board_item_activity")
-    .select("item_id")
-    .eq("user_id", userId)
-    .gte("created_at", yesterday.toISOString())
-    .lt("created_at", today.toISOString())
-    .eq("activity_type", "status_change");
+  const completedYesterday = (tasks ?? []).filter((task) => {
+    const updatedAt = new Date((task as { updated_at?: string }).updated_at ?? "");
+    if (Number.isNaN(updatedAt.getTime()) || updatedAt < yesterday || updatedAt >= today) {
+      return false;
+    }
+    const cells = ((task as { item_cells?: Array<{
+      value: unknown;
+      board_columns?: { key?: string; type?: string; config?: unknown } | Array<{
+        key?: string;
+        type?: string;
+        config?: unknown;
+      }>;
+    }> }).item_cells ?? []);
+    return cells.some((cell) => {
+      const column = Array.isArray(cell.board_columns) ? cell.board_columns[0] : cell.board_columns;
+      if (!column || (column.type !== "status" && column.key !== "status")) return false;
+      return isCompletedStatus(cell.value, column.config);
+    });
+  });
 
   // Categorize tasks
   const overdueTasks: any[] = [];
@@ -166,7 +181,7 @@ async function generateDigest(userId: string, workspaceId: string): Promise<Dige
   tasks?.forEach((task: any) => {
     const dueDate = task.due_date ? new Date(task.due_date) : null;
     const updatedAt = new Date(task.updated_at);
-    const status = task.column_values?.status;
+    const status = statusLabelFromCells(task.item_cells);
 
     if (status === "blocked") {
       blockedTasks.push(task);
@@ -304,12 +319,28 @@ async function generateDigest(userId: string, workspaceId: string): Promise<Dige
 // AI SUMMARY GENERATION
 // ============================================================================
 
+function fallbackDigestSummary(data: {
+  priorities: DigestPriority[];
+  riskItems: DigestRisk[];
+  metrics: DigestMetrics;
+}): string {
+  const criticalCount = data.priorities.filter((priority) => priority.urgency === "critical").length;
+  if (criticalCount > 0) {
+    return `You have ${criticalCount} critical item(s) requiring immediate attention. ${data.riskItems.length > 0 ? `Watch out for ${data.riskItems.length} risk item(s).` : ""} Focus on clearing blockers first to keep momentum.`;
+  }
+  return `You have ${data.priorities.length} priorities for today. ${data.metrics.completedYesterday > 0 ? `Great progress yesterday with ${data.metrics.completedYesterday} items completed!` : ""} Stay focused and you've got this.`;
+}
+
 async function generateAISummary(data: {
   priorities: DigestPriority[];
   riskItems: DigestRisk[];
   metrics: DigestMetrics;
   focusBlocks: FocusBlock[];
 }): Promise<string> {
+  if (!genAI) {
+    return fallbackDigestSummary(data);
+  }
+
   try {
     const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
 
@@ -336,13 +367,7 @@ Write only the summary, no headers or formatting:`;
     return text.trim();
   } catch (error) {
     console.error("AI summary generation failed:", error);
-    
-    // Fallback summary
-    const criticalCount = data.priorities.filter(p => p.urgency === "critical").length;
-    if (criticalCount > 0) {
-      return `You have ${criticalCount} critical item(s) requiring immediate attention. ${data.riskItems.length > 0 ? `Watch out for ${data.riskItems.length} risk item(s).` : ""} Focus on clearing blockers first to keep momentum.`;
-    }
-    return `You have ${data.priorities.length} priorities for today. ${data.metrics.completedYesterday > 0 ? `Great progress yesterday with ${data.metrics.completedYesterday} items completed!` : ""} Stay focused and you've got this.`;
+    return fallbackDigestSummary(data);
   }
 }
 

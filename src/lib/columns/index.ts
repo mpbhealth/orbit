@@ -26,4 +26,15 @@ export {
   type ValidationResult,
 } from "./validate";
 export { comparableCellValue } from "./values";
-export { isCompletedStatus, isPendingStatusText, statusTextFromCell } from "./status";
+export {
+  isApprovalNeededStatus,
+  isCompletedStatus,
+  isPendingStatusText,
+  isWorkflowStatusColumn,
+  itemIsCompleted,
+  itemIsPending,
+  primaryStatusCell,
+  statusLabelFromCells,
+  statusTextFromCell,
+  type StatusCell,
+} from "./status";

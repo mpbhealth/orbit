@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { mapProfilesById } from "@/lib/db/profile-map";
 import type { ActivityLog, Profile } from "@/types/database.types";
 
 interface ActivityLogWithActor extends ActivityLog {
@@ -17,14 +18,7 @@ export async function getEntityActivity(
 
   const { data, error } = await supabase
     .from("activity_log")
-    .select(`
-      *,
-      actor:profiles!activity_log_actor_id_fkey (
-        id,
-        full_name,
-        avatar_url
-      )
-    `)
+    .select("*")
     .eq("entity_type", entityType)
     .eq("entity_id", entityId)
     .order("created_at", { ascending: false })
@@ -34,9 +28,14 @@ export async function getEntityActivity(
     return [];
   }
 
+  const actors = await mapProfilesById(
+    supabase,
+    data.map((log) => log.actor_id)
+  );
+
   return data.map((log) => ({
     ...log,
-    actor: log.actor as unknown as Profile,
+    actor: (log.actor_id ? actors.get(log.actor_id) : undefined) as unknown as Profile,
   }));
 }
 
@@ -51,14 +50,7 @@ export async function getWorkspaceActivity(
 
   const { data, error } = await supabase
     .from("activity_log")
-    .select(`
-      *,
-      actor:profiles!activity_log_actor_id_fkey (
-        id,
-        full_name,
-        avatar_url
-      )
-    `)
+    .select("*")
     .eq("workspace_id", workspaceId)
     .order("created_at", { ascending: false })
     .limit(limit);
@@ -67,9 +59,14 @@ export async function getWorkspaceActivity(
     return [];
   }
 
+  const actors = await mapProfilesById(
+    supabase,
+    data.map((log) => log.actor_id)
+  );
+
   return data.map((log) => ({
     ...log,
-    actor: log.actor as unknown as Profile,
+    actor: (log.actor_id ? actors.get(log.actor_id) : undefined) as unknown as Profile,
   }));
 }
 

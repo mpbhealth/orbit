@@ -16,7 +16,7 @@ interface SettingsPageProps {
   searchParams: Promise<{ tab?: string; connected?: string; setup?: string }>;
 }
 
-const SETTINGS_TABS = new Set(["general", "inbox", "members", "danger"]);
+const SETTINGS_TABS = new Set(["general", "inbox", "dock", "members", "danger"]);
 
 export default async function SettingsPage(props: SettingsPageProps) {
   const params = await props.params;
