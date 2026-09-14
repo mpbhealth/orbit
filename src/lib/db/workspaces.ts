@@ -222,6 +222,7 @@ export type WorkspaceInvitationRow = {
   invited_by: string | null;
   expires_at: string;
   created_at: string;
+  acceptUrl?: string | null;
 };
 
 /**

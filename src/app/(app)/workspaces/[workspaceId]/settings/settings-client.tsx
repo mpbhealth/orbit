@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { GraduationCap, Settings, Users, Pencil, Trash2 } from "lucide-react";
+import { GraduationCap, Settings, Users, Pencil, Trash2, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -389,6 +389,30 @@ export function SettingsClient({
                       </div>
                       {canManage ? (
                         <div className="flex items-center gap-2">
+                          {invitation.acceptUrl ? (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={async () => {
+                                try {
+                                  await navigator.clipboard.writeText(invitation.acceptUrl!);
+                                  toast({
+                                    title: "Invite link copied",
+                                    description: `Send this to ${invitation.email}. They accept at ARYX Accounts.`,
+                                  });
+                                } catch {
+                                  toast({
+                                    title: "Could not copy link",
+                                    description: invitation.acceptUrl,
+                                    variant: "destructive",
+                                  });
+                                }
+                              }}
+                            >
+                              <Copy className="mr-1 h-3.5 w-3.5" />
+                              Copy link
+                            </Button>
+                          ) : null}
                           <Button
                             variant="outline"
                             size="sm"
@@ -397,9 +421,17 @@ export function SettingsClient({
                                 workspace.id,
                                 invitation.id
                               );
+                              const acceptUrl = result.data?.acceptUrl;
+                              if (result.success && acceptUrl) {
+                                await navigator.clipboard.writeText(acceptUrl).catch(() => {});
+                              }
                               toast({
-                                title: result.success ? "Invite resent" : "Could not resend",
-                                description: result.error,
+                                title: result.success ? "Invite ready" : "Could not resend",
+                                description: result.success
+                                  ? result.warning
+                                    ? `${result.warning} Invite link copied.`
+                                    : "Invite link copied. They can accept at ARYX Accounts."
+                                  : result.error,
                                 variant: result.success ? "default" : "destructive",
                               });
                               if (result.success) router.refresh();

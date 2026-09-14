@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { publicAccountsError } from "@/lib/accounts/errors";
+import { accountsInviteFromExisting } from "@/lib/accounts/invite-result";
 import {
   accountsLoginUrl,
   isAllowedAccountsAdminUrl,
@@ -44,6 +45,27 @@ describe("Accounts admin URL allowlist", () => {
   it("rejects non-https and non-supabase hosts", () => {
     expect(isAllowedAccountsAdminUrl("http://nubejeaijuivdhggewkl.supabase.co")).toBe(false);
     expect(isAllowedAccountsAdminUrl("https://evil.example")).toBe(false);
+  });
+});
+
+describe("Accounts invite reuse", () => {
+  it("keeps the existing token when Accounts cannot resend mail", () => {
+    const existing = {
+      id: "inv-1",
+      token: "token-1",
+      expires_at: "2026-09-21T00:00:00Z",
+    };
+    expect(accountsInviteFromExisting(existing)).toEqual(existing);
+    expect(
+      accountsInviteFromExisting(existing, {
+        token: "token-2",
+        expires_at: "2026-09-28T00:00:00Z",
+      })
+    ).toEqual({
+      id: "inv-1",
+      token: "token-2",
+      expires_at: "2026-09-28T00:00:00Z",
+    });
   });
 });
 

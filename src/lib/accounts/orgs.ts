@@ -1,5 +1,7 @@
 import { tryCreateAccountsAdmin } from "./client";
+import { accountsInviteUrl } from "./config";
 import { publicAccountsError } from "./errors";
+import { accountsInviteFromExisting } from "./invite-result";
 
 export type SyncedAccountsOrg = {
   accounts_org_id: string;
@@ -67,14 +69,13 @@ export async function createAccountsOrgInvitation(input: {
     });
     if (resendError) {
       console.error("resend_org_invitation");
+      if (existing.token) {
+        return accountsInviteFromExisting(existing);
+      }
       return { error: publicAccountsError(resendError.message) };
     }
     const row = Array.isArray(resent) ? resent[0] : resent;
-    return {
-      id: existing.id,
-      token: row?.token || existing.token,
-      expires_at: row?.expires_at || existing.expires_at,
-    };
+    return accountsInviteFromExisting(existing, row);
   }
 
   const { data, error } = await admin
@@ -94,6 +95,34 @@ export async function createAccountsOrgInvitation(input: {
   }
 
   return data;
+}
+
+export async function listPendingAccountsInviteUrls(
+  orgId: string,
+  emails: string[]
+): Promise<Record<string, string>> {
+  const admin = tryCreateAccountsAdmin();
+  const normalized = [...new Set(emails.map((email) => email.trim().toLowerCase()).filter(Boolean))];
+  if (!admin || normalized.length === 0) return {};
+
+  const { data, error } = await admin
+    .from("org_invitations")
+    .select("email, token")
+    .eq("org_id", orgId)
+    .eq("status", "pending")
+    .in("email", normalized);
+
+  if (error || !data) {
+    console.error("list_pending_org_invitations");
+    return {};
+  }
+
+  const urls: Record<string, string> = {};
+  for (const row of data) {
+    if (!row.email || !row.token) continue;
+    urls[row.email.toLowerCase()] = accountsInviteUrl(row.token);
+  }
+  return urls;
 }
 
 export async function revokeAccountsOrgInvitation(inviteId: string): Promise<{ error?: string }> {

@@ -4,6 +4,7 @@ import { getInboxSetup } from "@/lib/actions/inbox";
 import { listMailAccounts } from "@/lib/actions/mail";
 import { getWorkspaceWithRole, getWorkspaceMemberships, getWorkspaceInvitations } from "@/lib/db/workspaces";
 import { listWorkspaceAccountsOrgs } from "@/lib/actions/workspaces";
+import { listPendingAccountsInviteUrls } from "@/lib/accounts/orgs";
 import { getUser } from "@/lib/supabase/server";
 import { Header } from "@/components/layout/header";
 import { SettingsClient } from "./settings-client";
@@ -41,6 +42,18 @@ export default async function SettingsPage(props: SettingsPageProps) {
     getUser(),
   ]);
 
+  const inviteUrls =
+    canManage && workspace.accounts_org_id
+      ? await listPendingAccountsInviteUrls(
+          workspace.accounts_org_id,
+          invitations.map((invitation) => invitation.email)
+        )
+      : {};
+  const invitationsWithLinks = invitations.map((invitation) => ({
+    ...invitation,
+    acceptUrl: inviteUrls[invitation.email.toLowerCase()] ?? null,
+  }));
+
   return (
     <div className="flex flex-col h-full">
       <ChecklistOnVisit itemId="invite" />
@@ -55,7 +68,7 @@ export default async function SettingsPage(props: SettingsPageProps) {
         <SettingsClient
           workspace={workspace}
           memberships={memberships}
-          invitations={invitations}
+          invitations={invitationsWithLinks}
           accountsOrgs={accountsOrgs}
           currentUserId={user?.id ?? null}
           canManage={canManage}

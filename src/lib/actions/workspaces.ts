@@ -588,7 +588,7 @@ export async function revokeWorkspaceInvitation(
 export async function resendWorkspaceInvitation(
   workspaceId: string,
   invitationId: string
-): Promise<ActionResult> {
+): Promise<ActionResult<{ acceptUrl: string }>> {
   const access = await requireWorkspaceMember(workspaceId, { minRole: "admin" });
   if (!access.ok) {
     return { success: false, error: access.error };
@@ -652,6 +652,7 @@ export async function resendWorkspaceInvitation(
   return {
     success: true,
     warning: warningIfEmailNotSent(emailed),
+    data: { acceptUrl: accountsInviteUrl(accountsInvite.token) },
   };
 }
 
