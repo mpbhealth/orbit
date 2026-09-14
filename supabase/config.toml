@@ -44,6 +44,11 @@ enable_signup = true
 double_confirm_changes = false
 enable_confirmations = false
 
+[auth.hook.send_email]
+enabled = false
+uri = "http://host.docker.internal:3000/api/auth/send-email"
+secrets = "env(SEND_EMAIL_HOOK_SECRET)"
+
 [auth.sms]
 enable_signup = false
 enable_confirmations = false

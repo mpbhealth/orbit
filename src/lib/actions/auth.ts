@@ -1,9 +1,10 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { resolvePostAuthPath } from "@/lib/auth/post-auth-path";
+import { sendOrbitAuthEmail } from "@/lib/mail/orbit-auth-email";
 
 // ============================================================================
 // VALIDATION SCHEMAS
@@ -92,7 +93,7 @@ export async function signup(formData: FormData): Promise<AuthResult> {
 
   const { email, password, fullName } = result.data;
 
-  const { error } = await supabase.auth.signUp({
+  const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
@@ -107,6 +108,15 @@ export async function signup(formData: FormData): Promise<AuthResult> {
       success: false,
       error: error.message,
     };
+  }
+
+  if (data.session) {
+    await sendOrbitAuthEmail({
+      kind: "welcome",
+      to: email,
+      recipientName: fullName,
+      actionUrl: `${process.env.NEXT_PUBLIC_APP_URL || "https://orbit.aryx.pro"}/home`,
+    }).catch(() => undefined);
   }
 
   revalidatePath("/", "layout");
@@ -166,12 +176,21 @@ export async function requestPasswordReset(formData: FormData): Promise<AuthResu
     process.env.NEXT_PUBLIC_SITE_URL ||
     "https://orbit.aryx.pro";
 
-  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, {
-    redirectTo: `${origin}/auth/callback?next=/auth/update-password`,
+  const admin = await createAdminClient();
+  const { data, error } = await admin.auth.admin.generateLink({
+    type: "recovery",
+    email: parsed.data,
+    options: {
+      redirectTo: `${origin}/auth/callback?next=/auth/update-password`,
+    },
   });
 
-  if (error) {
-    return { success: false, error: error.message };
+  if (!error && data.properties?.action_link) {
+    await sendOrbitAuthEmail({
+      kind: "recovery",
+      to: parsed.data,
+      actionUrl: data.properties.action_link,
+    }).catch(() => undefined);
   }
 
   return { success: true };
@@ -188,6 +207,22 @@ export async function updatePassword(formData: FormData): Promise<AuthResult> {
   const { error } = await supabase.auth.updateUser({ password });
   if (error) {
     return { success: false, error: error.message };
+  }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (user?.email) {
+    const name =
+      typeof user.user_metadata?.full_name === "string"
+        ? user.user_metadata.full_name
+        : undefined;
+    await sendOrbitAuthEmail({
+      kind: "password_updated",
+      to: user.email,
+      recipientName: name,
+      actionUrl: `${process.env.NEXT_PUBLIC_APP_URL || "https://orbit.aryx.pro"}/login`,
+    }).catch(() => undefined);
   }
 
   revalidatePath("/", "layout");

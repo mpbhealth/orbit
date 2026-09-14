@@ -58,5 +58,20 @@ export async function processDueSoonNotifications(): Promise<{ count: number }> 
     throw notifError;
   }
 
+  const { notifyDueSoonEmail } = await import("@/lib/mail/transactional");
+  await Promise.allSettled(
+    notifications.map((row) =>
+      notifyDueSoonEmail({
+        workspaceId: row.workspace_id,
+        userId: row.user_id,
+        itemId: String(row.payload.itemId),
+        itemName: String(row.payload.itemName),
+        boardId: String(row.payload.boardId),
+        boardName: String(row.payload.boardName),
+        dueDate: row.payload.dueDate ? String(row.payload.dueDate) : undefined,
+      })
+    )
+  );
+
   return { count: notifications.length };
 }

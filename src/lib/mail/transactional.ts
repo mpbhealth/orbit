@@ -10,6 +10,7 @@ import {
   orbitWorkNoticeText,
   type OrbitWorkNotice,
 } from "./orbit-email";
+import { postResendEmail } from "./resend";
 
 export type TransactionalTemplate =
   | "digest"
@@ -77,18 +78,6 @@ function prefColumn(template: TransactionalTemplate): keyof {
     default:
       return null;
   }
-}
-
-function humanizeResendError(status: number, body: string): string {
-  try {
-    const parsed = JSON.parse(body) as { message?: string };
-    if (parsed.message) return parsed.message;
-  } catch {
-    // keep the status fallback
-  }
-  if (status === 401 || status === 403) return "Orbit email key was rejected by Resend";
-  if (status === 422) return "Orbit email could not send. Check the from address on aryx.pro.";
-  return `Orbit email failed (${status})`;
 }
 
 export async function sendTransactionalEmail(
@@ -182,7 +171,10 @@ export async function sendTransactionalEmail(
 
 export async function sendOrbitWorkEmail(input: {
   workspaceId: string;
-  template: Extract<TransactionalTemplate, "work_share" | "work_invite" | "work_assign" | "invite" | "assignment">;
+  template: Extract<
+    TransactionalTemplate,
+    "work_share" | "work_invite" | "work_assign" | "invite" | "assignment" | "mention" | "due_soon" | "digest" | "assistant_update"
+  >;
   entityId: string;
   userId: string;
   to: string;
@@ -223,36 +215,6 @@ async function finishLedger(
   }
 
   return { sent: true, id: providerId };
-}
-
-async function postResendEmail(
-  apiKey: string,
-  idempotency: string,
-  payload: Record<string, unknown>
-): Promise<{ ok: true; id?: string } | { ok: false; reason: string }> {
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-      "Idempotency-Key": idempotency.slice(0, 256),
-    },
-    body: JSON.stringify(payload),
-  });
-
-  const raw = await response.text();
-  if (!response.ok) {
-    return { ok: false, reason: humanizeResendError(response.status, raw) };
-  }
-
-  const parsed = (() => {
-    try {
-      return JSON.parse(raw) as { id?: string };
-    } catch {
-      return {} as { id?: string };
-    }
-  })();
-  return { ok: true, id: parsed.id };
 }
 
 export async function notifyAssignmentEmail(input: {
@@ -304,14 +266,63 @@ export async function notifyMentionEmail(input: {
   const to = data.user?.email;
   if (!to) return;
 
-  await sendTransactionalEmail({
+  const actionUrl = input.itemId
+    ? absoluteOrbitUrl(`/workspaces/${input.workspaceId}`)
+    : input.channelId
+      ? absoluteOrbitUrl(`/workspaces/${input.workspaceId}/messages`)
+      : absoluteOrbitUrl(`/workspaces/${input.workspaceId}`);
+  const intro =
+    input.snippet ||
+    `${input.mentionedByName} mentioned you${input.itemName ? ` on ${input.itemName}` : ""}.`;
+
+  await sendOrbitWorkEmail({
     workspaceId: input.workspaceId,
     template: "mention",
     entityId: input.itemId || input.channelId || "mention",
     userId: input.userId,
     to,
-    subject: `${input.mentionedByName} mentioned you in Orbit`,
-    text: input.snippet || `${input.mentionedByName} mentioned you${input.itemName ? ` on ${input.itemName}` : ""}.`,
+    notice: {
+      eyebrow: "Mention",
+      headline: `${input.mentionedByName} mentioned you`,
+      intro,
+      actionLabel: "Open Orbit",
+      actionUrl,
+      subject: `${input.mentionedByName} mentioned you in Orbit`,
+    },
+  });
+}
+
+export async function notifyDueSoonEmail(input: {
+  workspaceId: string;
+  userId: string;
+  itemId: string;
+  itemName: string;
+  boardId: string;
+  boardName: string;
+  dueDate?: string;
+}): Promise<void> {
+  const admin = await createAdminClient();
+  const { data } = await admin.auth.admin.getUserById(input.userId);
+  const to = data.user?.email;
+  if (!to) return;
+
+  const when = input.dueDate ? ` (due ${input.dueDate})` : "";
+  await sendOrbitWorkEmail({
+    workspaceId: input.workspaceId,
+    template: "due_soon",
+    entityId: `${input.itemId}:${input.dueDate || "soon"}`,
+    userId: input.userId,
+    to,
+    notice: {
+      eyebrow: "Due soon",
+      headline: `${input.itemName} is due soon`,
+      intro: `“${input.itemName}” on ${input.boardName}${when} needs a look before it slips.`,
+      actionLabel: "Open task",
+      actionUrl: absoluteOrbitUrl(
+        `/workspaces/${input.workspaceId}/boards/${input.boardId}?item=${input.itemId}`
+      ),
+      subject: `Due soon: ${input.itemName}`,
+    },
   });
 }
 

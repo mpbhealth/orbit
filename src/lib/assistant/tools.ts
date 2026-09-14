@@ -248,6 +248,7 @@ export function createAssistantTools(ctx: AssistantTurnContext) {
         const user = await admin.auth.admin.getUserById(userId);
         const to = user.data.user?.email;
         if (!to) return { error: "User has no email" };
+        const { absoluteOrbitUrl } = await import("@/lib/mail/orbit-email");
         const result = await sendTransactionalEmail({
           workspaceId: ctx.workspaceId,
           template: "assistant_update",
@@ -256,6 +257,14 @@ export function createAssistantTools(ctx: AssistantTurnContext) {
           to,
           subject,
           text,
+          notice: {
+            eyebrow: "Orbit",
+            headline: subject,
+            intro: text,
+            actionLabel: "Open Orbit",
+            actionUrl: absoluteOrbitUrl(`/workspaces/${ctx.workspaceId}/station`),
+            subject,
+          },
         });
         await logToolRun(ctx, "send_notification_email", { userId, subject }, result);
         return result;
@@ -335,6 +344,7 @@ export async function executeConfirmedTool(
       const user = await admin.auth.admin.getUserById(String(args.userId));
       const to = user.data.user?.email;
       if (!to) return { success: false, error: "User has no email" };
+      const { absoluteOrbitUrl } = await import("@/lib/mail/orbit-email");
       return sendTransactionalEmail({
         workspaceId: ctx.workspaceId,
         template: "assistant_update",
@@ -343,6 +353,14 @@ export async function executeConfirmedTool(
         to,
         subject: String(args.subject),
         text: String(args.text),
+        notice: {
+          eyebrow: "Orbit",
+          headline: String(args.subject),
+          intro: String(args.text),
+          actionLabel: "Open Orbit",
+          actionUrl: absoluteOrbitUrl(`/workspaces/${ctx.workspaceId}/station`),
+          subject: String(args.subject),
+        },
       });
     }
     case "draft_mailbox_email":

@@ -382,15 +382,25 @@ async function sendDigestEmail(digest: DigestData): Promise<{ sent: boolean; rea
     return { sent: false, reason: "user email not found" };
   }
 
-  const { sendTransactionalEmail } = await import("@/lib/mail/transactional");
-  const result = await sendTransactionalEmail({
+  const { sendOrbitWorkEmail } = await import("@/lib/mail/transactional");
+  const { absoluteOrbitUrl } = await import("@/lib/mail/orbit-email");
+  const dateLabel = new Date(digest.date).toLocaleDateString();
+  const priorities =
+    digest.priorities.map((p) => p.name).filter(Boolean).join(", ") || "none listed";
+  const result = await sendOrbitWorkEmail({
     workspaceId: digest.workspaceId,
     template: "digest",
     entityId: digest.date,
     userId: digest.userId,
     to,
-    subject: `Your Daily Briefing - ${new Date(digest.date).toLocaleDateString()}`,
-    text: `${digest.summary}\n\nPriorities: ${digest.priorities.map((p) => p.name).join(", ") || "none"}`,
+    notice: {
+      eyebrow: "Daily briefing",
+      headline: `Your briefing for ${dateLabel}`,
+      intro: `${digest.summary} Priorities: ${priorities}.`,
+      actionLabel: "Open Station",
+      actionUrl: absoluteOrbitUrl(`/workspaces/${digest.workspaceId}/station`),
+      subject: `Your Daily Briefing — ${dateLabel}`,
+    },
   });
   return result.sent ? { sent: true } : { sent: false, reason: result.reason };
 }
