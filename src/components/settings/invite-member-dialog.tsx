@@ -90,8 +90,10 @@ export function InviteMemberDialog({
 
       if (result.success) {
         toast({
-          title: "Invite sent",
-          description: `${email} will get access as ${role} after they accept at ARYX Accounts.`,
+          title: "Invite created",
+          description: result.warning
+            ? `${email} is pending as ${role}. ${result.warning}`
+            : `${email} will get access as ${role} after they accept at ARYX Accounts.`,
         });
         setEmail("");
         setRole("member");

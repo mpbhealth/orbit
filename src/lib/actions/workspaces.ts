@@ -47,6 +47,7 @@ const inviteMemberSchema = z.object({
 export interface ActionResult<T = void> {
   success: boolean;
   error?: string;
+  warning?: string;
   data?: T;
 }
 
@@ -518,8 +519,11 @@ export async function inviteMemberByEmail(input: {
     metadata: { role, email, pending: true },
   });
 
+  let warning: string | undefined;
   if (input.notify !== false) {
-    const { notifyInviteEmail } = await import("@/lib/mail/transactional");
+    const { notifyInviteEmail, warningIfEmailNotSent } = await import(
+      "@/lib/mail/transactional"
+    );
     const emailed = await notifyInviteEmail({
       workspaceId,
       workspaceName: workspace.name || "Orbit",
@@ -530,16 +534,15 @@ export async function inviteMemberByEmail(input: {
       entityId: accountsInvite.id,
       actionUrl: accountsInviteUrl(accountsInvite.token),
     });
-    if (!emailed.sent && !emailed.skipped) {
-      return {
-        success: false,
-        error: `Invite saved, but Orbit email failed: ${emailed.reason}`,
-      };
-    }
+    warning = warningIfEmailNotSent(emailed);
   }
 
   revalidatePath("/", "layout");
-  return { success: true, data: { userId: found.user?.id, alreadyMember: false, pending: true } };
+  return {
+    success: true,
+    warning,
+    data: { userId: found.user?.id, alreadyMember: false, pending: true },
+  };
 }
 
 export async function revokeWorkspaceInvitation(
@@ -632,7 +635,9 @@ export async function resendWorkspaceInvitation(
     })
     .eq("id", invitation.id);
 
-  const { notifyInviteEmail } = await import("@/lib/mail/transactional");
+  const { notifyInviteEmail, warningIfEmailNotSent } = await import(
+    "@/lib/mail/transactional"
+  );
   const emailed = await notifyInviteEmail({
     workspaceId,
     workspaceName: workspace.name || "Orbit",
@@ -643,12 +648,11 @@ export async function resendWorkspaceInvitation(
     entityId: `${accountsInvite.id}:resend`,
     actionUrl: accountsInviteUrl(accountsInvite.token),
   });
-  if (!emailed.sent && !emailed.skipped) {
-    return { success: false, error: emailed.reason };
-  }
-
   revalidatePath("/", "layout");
-  return { success: true };
+  return {
+    success: true,
+    warning: warningIfEmailNotSent(emailed),
+  };
 }
 
 /**
@@ -670,7 +674,7 @@ export async function inviteMember(formData: FormData): Promise<ActionResult> {
   if (!invited.success) {
     return { success: false, error: invited.error };
   }
-  return { success: true };
+  return { success: true, warning: invited.warning };
 }
 
 /**

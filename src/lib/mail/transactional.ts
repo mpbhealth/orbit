@@ -39,6 +39,19 @@ export type TransactionalSendResult =
   | { sent: true; id?: string; skipped?: false }
   | { sent: false; reason: string; skipped?: boolean };
 
+export const UNCONFIGURED_ORBIT_EMAIL =
+  "Orbit email is not set up. Add the Resend key under Inbox settings.";
+
+export function unconfiguredTransactionalEmail(): TransactionalSendResult {
+  return { sent: false, skipped: true, reason: UNCONFIGURED_ORBIT_EMAIL };
+}
+
+export function warningIfEmailNotSent(
+  result: TransactionalSendResult
+): string | undefined {
+  return result.sent ? undefined : result.reason;
+}
+
 function idempotencyKey(input: TransactionalSendInput): string {
   return `resend:${input.workspaceId}:${input.template}:${input.entityId}:${input.userId}`;
 }
@@ -83,7 +96,7 @@ export async function sendTransactionalEmail(
 ): Promise<TransactionalSendResult> {
   const apiKey = await resolveAppSecret(input.workspaceId, "resend_api_key");
   if (!apiKey) {
-    return { sent: false, reason: "Orbit email is not set up. Add the Resend key under Inbox settings." };
+    return unconfiguredTransactionalEmail();
   }
 
   const admin = await createAdminClient();
