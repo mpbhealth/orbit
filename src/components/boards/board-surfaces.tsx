@@ -33,13 +33,15 @@ interface TableSurfaceProps {
 export function TableSurface({ board, members, workspaceRole }: TableSurfaceProps) {
   const { visibleItems, visibleColumns } = useBoardView();
   return (
-    <BoardDataTable
-      board={board}
-      items={visibleItems}
-      members={members}
-      workspaceRole={workspaceRole}
-      displayColumns={visibleColumns}
-    />
+    <div className="h-full min-h-0">
+      <BoardDataTable
+        board={board}
+        items={visibleItems}
+        members={members}
+        workspaceRole={workspaceRole}
+        displayColumns={visibleColumns}
+      />
+    </div>
   );
 }
 

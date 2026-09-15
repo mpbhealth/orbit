@@ -17,7 +17,7 @@ import { getRoleBadgeColor, getRoleDisplayName } from "@/lib/utils/permissions";
 import { workspaceLandingPath } from "@/lib/workspaces/last-board";
 import { CreateWorkspaceDialog } from "./create-workspace-dialog";
 
-export function WorkspaceSwitcher() {
+export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
   const router = useRouter();
   const { workspaces, currentWorkspace, setCurrentWorkspace, isLoading } = useWorkspace();
   const [open, setOpen] = useState(false);
@@ -34,10 +34,10 @@ export function WorkspaceSwitcher() {
 
   if (isLoading) {
     return (
-      <Button variant="ghost" className="w-full justify-between" disabled>
+      <Button variant="ghost" className={cn("w-full", compact ? "h-9 w-9 justify-center p-0" : "justify-between")} disabled>
         <span className="flex items-center gap-2">
           <Building2 className="h-4 w-4" />
-          Loading...
+          {!compact && "Loading..."}
         </span>
       </Button>
     );
@@ -51,15 +51,18 @@ export function WorkspaceSwitcher() {
             variant="ghost"
             role="combobox"
             aria-expanded={open}
-            className="w-full justify-between font-normal"
+            className={cn("w-full font-normal", compact ? "h-9 w-9 justify-center p-0" : "justify-between")}
+            aria-label={currentWorkspace?.name ?? "Select workspace"}
           >
             <span className="flex items-center gap-2 truncate">
               <Building2 className="h-4 w-4 shrink-0" />
-              <span className="truncate">
-                {currentWorkspace?.name ?? "Select workspace"}
-              </span>
+              {!compact && (
+                <span className="truncate">
+                  {currentWorkspace?.name ?? "Select workspace"}
+                </span>
+              )}
             </span>
-            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+            {!compact && <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />}
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-64 p-0" align="start">

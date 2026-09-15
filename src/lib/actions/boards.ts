@@ -98,6 +98,14 @@ export async function createBoard(formData: FormData): Promise<ActionResult<{ id
     }
   }
 
+  const { data: lastBoard } = await admin
+    .from("boards")
+    .select("position")
+    .eq("workspace_id", workspaceId)
+    .order("position", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
   const { data, error } = await admin
     .from("boards")
     .insert({
@@ -109,6 +117,7 @@ export async function createBoard(formData: FormData): Promise<ActionResult<{ id
       visibility: isBoardVisibility(visibility) ? visibility : "workspace",
       color: color || null,
       icon: icon || null,
+      position: (lastBoard?.position ?? -1) + 1,
     })
     .select("id")
     .single();
@@ -564,6 +573,23 @@ export async function listWorkspaceNavAction(
     getWorkspaceBoards(workspaceId),
   ]);
 
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  let favoriteIds = new Set<string>();
+  if (user) {
+    const { data: favorites, error } = await supabase
+      .from("board_favorites")
+      .select("board_id")
+      .eq("workspace_id", workspaceId)
+      .eq("user_id", user.id);
+    if (!error) {
+      favoriteIds = new Set((favorites ?? []).map((row) => row.board_id));
+    }
+  }
+
   return {
     folders: folders.map((folder) => ({ id: folder.id, name: folder.name })),
     boards: boards.map((board) => ({
@@ -572,7 +598,67 @@ export async function listWorkspaceNavAction(
       folder_id: board.folder_id,
       color: board.color,
       icon: board.icon,
+      isFavorite: favoriteIds.has(board.id),
+      position: board.position,
     })),
   };
+}
+
+export async function toggleBoardFavoriteAction(
+  workspaceId: string,
+  boardId: string,
+  favorite: boolean
+): Promise<ActionResult> {
+  const access = await requireWorkspaceMember(workspaceId);
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
+
+  const { supabase, user } = access;
+  if (favorite) {
+    const { error } = await supabase.from("board_favorites").upsert({
+      user_id: user.id,
+      board_id: boardId,
+      workspace_id: workspaceId,
+    });
+    if (error) return { success: false, error: error.message };
+  } else {
+    const { error } = await supabase
+      .from("board_favorites")
+      .delete()
+      .eq("user_id", user.id)
+      .eq("board_id", boardId);
+    if (error) return { success: false, error: error.message };
+  }
+
+  revalidatePath("/", "layout");
+  return { success: true };
+}
+
+export async function renameBoardAction(
+  boardId: string,
+  name: string
+): Promise<ActionResult> {
+  const parsed = z.string().min(1, "Name is required").max(100).safeParse(name.trim());
+  if (!parsed.success) {
+    return { success: false, error: parsed.error.errors[0].message };
+  }
+
+  const access = await requireBoardAccess(boardId);
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
+
+  const { error } = await access.supabase
+    .from("boards")
+    .update({ name: parsed.data })
+    .eq("id", boardId);
+
+  if (error) {
+    return { success: false, error: error.message };
+  }
+
+  revalidatePath("/", "layout");
+  return { success: true };
 }
 

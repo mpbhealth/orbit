@@ -33,10 +33,10 @@ const priorityConfig: Record<
   BroadcastPriority,
   { icon: React.ElementType; color: string; bgColor: string }
 > = {
-  info: { icon: Megaphone, color: "text-cyan-400", bgColor: "bg-cyan-500/10" },
-  warning: { icon: AlertTriangle, color: "text-amber-400", bgColor: "bg-amber-500/10" },
-  critical: { icon: AlertOctagon, color: "text-rose-400", bgColor: "bg-rose-500/10" },
-  celebration: { icon: PartyPopper, color: "text-violet-400", bgColor: "bg-violet-500/10" },
+  info: { icon: Megaphone, color: "text-cyan-700 dark:text-cyan-400", bgColor: "bg-cyan-500/10" },
+  warning: { icon: AlertTriangle, color: "text-amber-700 dark:text-amber-400", bgColor: "bg-amber-500/10" },
+  critical: { icon: AlertOctagon, color: "text-rose-700 dark:text-rose-400", bgColor: "bg-rose-500/10" },
+  celebration: { icon: PartyPopper, color: "text-violet-700 dark:text-violet-400", bgColor: "bg-violet-500/10" },
 };
 
 export function NotificationInbox() {

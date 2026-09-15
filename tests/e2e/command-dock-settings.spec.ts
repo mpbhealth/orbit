@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { ensureLearnE2EWorkspace } from "./helpers/ensure-learn-user";
-import { gotoStable } from "./helpers/navigation";
+import { enterWorkspace } from "./helpers/navigation";
 
 test("changes a Command Dock icon from settings", async ({ page }) => {
   const { email, password, workspaceId } = await ensureLearnE2EWorkspace();
@@ -10,7 +10,7 @@ test("changes a Command Dock icon from settings", async ({ page }) => {
   await page.locator("#password").fill(password);
   await page.getByRole("button", { name: /sign in/i }).click();
   await expect(page).not.toHaveURL(/\/login/, { timeout: 20000 });
-  await gotoStable(page, `/workspaces/${workspaceId}/station`);
+  await enterWorkspace(page, workspaceId);
 
   const search = page.locator('[data-dock-action="search"]');
   await expect(search).toBeVisible({ timeout: 15000 });

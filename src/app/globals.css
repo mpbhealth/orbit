@@ -59,6 +59,12 @@
     --orbit-text-primary: 222.2 47% 11.2%;
     --orbit-text-secondary: 215.4 20% 35%;
     --orbit-text-tertiary: 215.4 15% 50%;
+
+    --board-row-h: 36px;
+    --board-header-h: 36px;
+    --board-group-rail: 6px;
+    --board-row-hover: 210 28% 96%;
+    --board-row-selected: 16 86% 42% / 0.1;
   }
 
   .dark {
@@ -104,6 +110,12 @@
     --orbit-text-primary: 210 40% 98%;
     --orbit-text-secondary: 215 16% 78%;
     --orbit-text-tertiary: 215 12% 68%;
+
+    --board-row-h: 36px;
+    --board-header-h: 36px;
+    --board-group-rail: 6px;
+    --board-row-hover: 234 20% 22%;
+    --board-row-selected: 29 100% 50% / 0.1;
   }
 }
 
@@ -587,13 +599,13 @@
 .orbit-badge-cyan {
   background: rgba(255, 90, 31, 0.15);
   border-color: rgba(255, 90, 31, 0.30);
-  color: #67e8f9;
+  color: hsl(var(--primary));
 }
 
 .orbit-badge-violet {
   background: rgba(255, 195, 0, 0.15);
   border-color: rgba(255, 195, 0, 0.30);
-  color: #c4b5fd;
+  color: hsl(var(--secondary));
 }
 
 .orbit-badge-emerald {
@@ -624,13 +636,13 @@
 :root:not(.dark) .orbit-badge-cyan {
   background: rgba(255, 122, 0, 0.12);
   border-color: rgba(255, 122, 0, 0.25);
-  color: #0e7490;
+  color: hsl(var(--primary));
 }
 
 :root:not(.dark) .orbit-badge-violet {
   background: rgba(255, 122, 0, 0.12);
   border-color: rgba(255, 122, 0, 0.25);
-  color: #6d28d9;
+  color: hsl(var(--secondary-foreground));
 }
 
 :root:not(.dark) .orbit-badge-emerald {
@@ -667,7 +679,7 @@
 .orbit-tab-active {
   background: rgba(255, 90, 31, 0.10);
   border: 1px solid rgba(255, 163, 77, 0.20);
-  color: #67e8f9;
+  color: hsl(var(--primary));
 }
 
 /* Light mode tabs */
@@ -683,7 +695,7 @@
 :root:not(.dark) .orbit-tab-active {
   background: rgba(255, 122, 0, 0.10);
   border: 1px solid rgba(255, 122, 0, 0.25);
-  color: #0e7490;
+  color: hsl(var(--primary));
 }
 
 /* === KEYBOARD SHORTCUTS === */
@@ -1255,12 +1267,14 @@ kbd.orbit-kbd {
 /* === DESKTOP SIDEBAR RESPONSIVE === */
 
 /* Persistent sidebar only on lg+; phone/tablet use the drawer */
-.desktop-sidebar {
+.desktop-sidebar,
+.workspace-rail {
   display: none;
 }
 
 @media (min-width: 1024px) {
-  .desktop-sidebar {
+  .desktop-sidebar,
+  .workspace-rail {
     display: flex;
   }
 }

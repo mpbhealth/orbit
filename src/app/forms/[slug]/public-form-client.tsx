@@ -248,7 +248,7 @@ export function PublicFormClient({ form, captcha }: PublicFormClientProps) {
 
       {/* Footer */}
       <div className="fixed bottom-4 left-0 right-0 text-center">
-        <p className="text-xs text-white/40">
+        <p className="text-xs text-muted-foreground">
           Powered by <span className="font-semibold">Orbit</span>
         </p>
       </div>

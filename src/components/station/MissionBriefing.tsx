@@ -69,11 +69,11 @@ export function MissionBriefing({ data, config, lastUpdated }: MissionBriefingPr
     onClick?: () => void;
   }) => {
     const colorStyles = {
-      cyan: "bg-cyan-500/20 border-cyan-400/40 text-cyan-300",
-      amber: "bg-amber-500/20 border-amber-400/40 text-amber-300",
-      rose: "bg-rose-500/20 border-rose-400/40 text-rose-300",
-      emerald: "bg-emerald-500/20 border-emerald-400/40 text-emerald-300",
-      violet: "bg-violet-500/20 border-violet-400/40 text-violet-300",
+      cyan: "bg-cyan-500/20 border-cyan-400/40 text-cyan-700 dark:text-cyan-400",
+      amber: "bg-amber-500/20 border-amber-400/40 text-amber-700 dark:text-amber-400",
+      rose: "bg-rose-500/20 border-rose-400/40 text-rose-700 dark:text-rose-400",
+      emerald: "bg-emerald-500/20 border-emerald-400/40 text-emerald-700 dark:text-emerald-400",
+      violet: "bg-violet-500/20 border-violet-400/40 text-violet-700 dark:text-violet-400",
     };
 
     return (

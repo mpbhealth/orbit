@@ -5,6 +5,8 @@ import { Header } from "@/components/layout/header";
 import { ChecklistOnVisit } from "@/components/learn/ChecklistOnVisit";
 import { BoardViewProvider } from "./board-view-context";
 import { BoardViewToolbar } from "./board-view-toolbar";
+import { BoardTitleBar } from "./board-title-bar";
+import { BoardViewTabs } from "./board-view-tabs";
 import type { BoardDisplay } from "@/lib/views/config";
 import type { ItemWithCells } from "@/types/app.types";
 import type { BoardColumn, BoardGroup, BoardView, Profile, WorkspaceMembership } from "@/types/database.types";
@@ -14,6 +16,8 @@ interface BoardChromeProps {
   boardId: string;
   workspaceName: string;
   boardName: string;
+  boardColor?: string | null;
+  boardIcon?: string | null;
   display: BoardDisplay;
   columns: BoardColumn[];
   items: ItemWithCells[];
@@ -31,6 +35,8 @@ function BoardChromeInner({
   boardId,
   workspaceName,
   boardName,
+  boardColor,
+  boardIcon,
   display,
   columns,
   items,
@@ -55,11 +61,7 @@ function BoardChromeInner({
   return (
     <div className="flex flex-col h-full">
       <ChecklistOnVisit itemId="board" />
-      <Header
-        breadcrumbs={breadcrumbs}
-        boardId={boardId}
-        workspaceId={workspaceId}
-      />
+      <Header breadcrumbs={breadcrumbs} />
       <BoardViewProvider
         boardId={boardId}
         workspaceId={workspaceId}
@@ -72,6 +74,14 @@ function BoardChromeInner({
         members={members}
         workspaceRole={workspaceRole}
       >
+        <BoardTitleBar
+          workspaceId={workspaceId}
+          boardId={boardId}
+          boardName={boardName}
+          boardColor={boardColor}
+          boardIcon={boardIcon}
+        />
+        <BoardViewTabs />
         <BoardViewToolbar showColumns={showColumns} />
         <div className="flex-1 overflow-hidden">{children}</div>
       </BoardViewProvider>
@@ -89,8 +99,6 @@ export function BoardChrome(props: BoardChromeProps) {
               { label: props.workspaceName, href: `/workspaces/${props.workspaceId}/boards` },
               { label: props.boardName },
             ]}
-            boardId={props.boardId}
-            workspaceId={props.workspaceId}
           />
           <div className="flex-1" />
         </div>

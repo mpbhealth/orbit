@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { ensureLearnE2EWorkspace } from "./helpers/ensure-learn-user";
-import { gotoStable } from "./helpers/navigation";
+import { enterWorkspace, gotoStable } from "./helpers/navigation";
 
 test.describe("Assistant and Mail", () => {
   test("bubble, messages composer, and mail page load", async ({ page }) => {
@@ -13,6 +13,7 @@ test.describe("Assistant and Mail", () => {
     await expect(page).not.toHaveURL(/\/login/, { timeout: 20000 });
 
     // Assert the app chrome on a page that stays put, not mid redirect chain.
+    await enterWorkspace(page, workspaceId);
     await gotoStable(page, `/workspaces/${workspaceId}/messages`);
     await expect(page.getByText(/Message #|No channel selected|Messages/i).first()).toBeVisible({
       timeout: 20000,

@@ -160,7 +160,7 @@ async function hydrateLiveColumns(
     }
   }
 
-  let remoteCells: Record<string, Record<string, ItemCell>> = {};
+  const remoteCells: Record<string, Record<string, ItemCell>> = {};
   let remoteColumns: BoardColumn[] = [];
   if (remoteItemIds.size > 0 && mirrorColumns.length > 0) {
     const { data: remoteItems } = await supabase

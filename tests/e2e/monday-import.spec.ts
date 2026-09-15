@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { ensureLearnE2EUser } from "./helpers/ensure-learn-user";
-import { gotoStable } from "./helpers/navigation";
+import { completeOnboarding, gotoStable } from "./helpers/navigation";
 
 function envValue(name: string): string | undefined {
   const fromProcess = process.env[name];
@@ -45,8 +45,7 @@ test.describe("Monday dump import", () => {
     await page.getByLabel(/workspace name/i).fill(`Monday import ${Date.now()}`);
     await page.getByRole("button", { name: /create workspace/i }).click();
     await expect(page).toHaveURL(/\/onboarding/, { timeout: 20000 });
-    await page.getByRole("button", { name: /leadership/i }).click();
-    await page.getByRole("button", { name: /launch my station/i }).click();
+    await completeOnboarding(page);
     await expect(page).toHaveURL(/\/station/, { timeout: 20000 });
     const skip = page.getByRole("button", { name: /^skip$/i });
     if (await skip.isVisible().catch(() => false)) {
@@ -74,7 +73,9 @@ test.describe("Monday dump import", () => {
     await page.getByTestId("open-item").first().click();
     const drawer = page.locator('[data-tour="item-drawer"]');
     await expect(drawer).toBeVisible();
-    await expect(drawer.getByRole("heading", { name: "Columns" })).toBeVisible();
+    await expect(drawer.getByRole("heading", { name: "Columns" })).toBeVisible({
+      timeout: 15000,
+    });
     await drawer.getByRole("tab", { name: /^time$/i }).click();
     await expect(drawer.getByTestId("time-logged")).toBeVisible({ timeout: 15000 });
     await drawer.getByRole("tab", { name: /comments/i }).click();

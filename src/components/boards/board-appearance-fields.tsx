@@ -149,26 +149,36 @@ export function BoardAppearanceFields({
   );
 }
 
+const GLYPH_SIZE = {
+  sm: { box: "h-5 w-5 rounded", icon: "h-3 w-3" },
+  md: { box: "h-7 w-7 rounded-md", icon: "h-3.5 w-3.5" },
+  lg: { box: "h-10 w-10 rounded-lg", icon: "h-5 w-5" },
+} as const;
+
 export function BoardGlyph({
   color,
   icon,
   className,
+  size = "lg",
 }: {
   color?: string | null;
   icon?: string | null;
   className?: string;
+  size?: keyof typeof GLYPH_SIZE;
 }) {
   const Icon = icon && icon in ICON_MAP ? ICON_MAP[icon as BoardIconName] : LayoutGrid;
+  const metrics = GLYPH_SIZE[size];
   return (
     <div
       className={cn(
-        "flex h-10 w-10 items-center justify-center rounded-lg",
+        "flex items-center justify-center shrink-0",
+        metrics.box,
         !color && "bg-primary/10 text-primary",
         className
       )}
       style={color ? tintedChipStyle(color) : undefined}
     >
-      <Icon className="h-5 w-5" />
+      <Icon className={metrics.icon} />
     </div>
   );
 }

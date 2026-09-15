@@ -68,6 +68,19 @@ export function splitPinnedColumns<T extends { id: string }>(
   };
 }
 
+export function tableGridMinWidth(
+  itemWidth: number,
+  columnWidths: number[],
+  includeAddColumn = false
+): number {
+  return (
+    CHECKBOX_COLUMN_WIDTH +
+    itemWidth +
+    columnWidths.reduce((sum, width) => sum + width, 0) +
+    (includeAddColumn ? CHECKBOX_COLUMN_WIDTH : 0)
+  );
+}
+
 export function pinnedColumnOffsets(
   pinnedColumns: { id: string }[],
   widths: Record<string, number>,

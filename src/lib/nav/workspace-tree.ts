@@ -4,6 +4,8 @@ export type NavBoard = {
   folder_id: string | null;
   color: string | null;
   icon: string | null;
+  isFavorite?: boolean;
+  position?: number;
 };
 
 export type NavFolder = {
@@ -16,6 +18,25 @@ export type NavFolderGroup = {
   boards: NavBoard[];
 };
 
+export function sortNavBoards(boards: NavBoard[]): NavBoard[] {
+  return boards
+    .map((board, index) => ({ board, index }))
+    .sort((a, b) => {
+      const aPos = a.board.position;
+      const bPos = b.board.position;
+      if (aPos != null || bPos != null) {
+        const byPosition = (aPos ?? Number.MAX_SAFE_INTEGER) - (bPos ?? Number.MAX_SAFE_INTEGER);
+        if (byPosition !== 0) return byPosition;
+      }
+      return a.index - b.index;
+    })
+    .map(({ board }) => board);
+}
+
+export function favoriteBoards(boards: NavBoard[]): NavBoard[] {
+  return sortNavBoards(boards.filter((board) => board.isFavorite));
+}
+
 export function groupBoardsForNav(
   folders: NavFolder[],
   boards: NavBoard[]
@@ -23,9 +44,9 @@ export function groupBoardsForNav(
   return {
     folders: folders.map((folder) => ({
       folder,
-      boards: boards.filter((board) => board.folder_id === folder.id),
+      boards: sortNavBoards(boards.filter((board) => board.folder_id === folder.id)),
     })),
-    unfiled: boards.filter((board) => !board.folder_id),
+    unfiled: sortNavBoards(boards.filter((board) => !board.folder_id)),
   };
 }
 

@@ -149,7 +149,7 @@ class Parser {
   }
 
   private parseComparison(): FormulaValue {
-    let left = this.parseAdd();
+    const left = this.parseAdd();
     const token = this.peek();
     if (token.kind !== "op") return left;
     const op = token.value;

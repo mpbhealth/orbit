@@ -344,7 +344,8 @@ export function InlineCell({
   return (
     <div
       className={cn(
-        "inline-edit-cell h-full min-h-[40px]",
+        "inline-edit-cell h-full",
+        variant === "drawer" ? "min-h-[40px]" : "min-h-[var(--board-row-h)]",
         variant === "drawer" ? "w-full" : "shrink-0 border-r",
         variant !== "drawer" && (bleed ? "p-0" : "px-3 py-2"),
         stickyLeft != null && "sticky z-10 bg-card"
@@ -495,7 +496,7 @@ function StatusCell({
   if (!canEdit) {
     return (
       <div
-        className="flex h-full min-h-[40px] w-full items-center justify-center text-xs font-medium"
+        className="flex h-full min-h-[var(--board-row-h)] w-full items-center justify-center text-xs font-medium"
         style={fill ? { backgroundColor: fill, color: contrastText(fill) } : undefined}
       >
         {label}
@@ -505,14 +506,12 @@ function StatusCell({
 
   return (
     <Select value={value || ""} onValueChange={onSave}>
-      <SelectTrigger className="h-full min-h-[40px] w-full rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus:ring-0 [&>svg]:hidden">
+      <SelectTrigger
+        className="flex h-full min-h-[var(--board-row-h)] w-full items-stretch justify-center rounded-none border-0 px-0 py-0 shadow-none focus:ring-0 [&>svg]:hidden [&>span]:flex [&>span]:h-full [&>span]:w-full [&>span]:items-center [&>span]:justify-center"
+        style={fill ? { backgroundColor: fill, color: contrastText(fill) } : undefined}
+      >
         <SelectValue placeholder="">
-          <div
-            className="flex h-full min-h-[40px] w-full items-center justify-center text-xs font-medium"
-            style={fill ? { backgroundColor: fill, color: contrastText(fill) } : undefined}
-          >
-            {label}
-          </div>
+          <span className="text-xs font-medium">{label}</span>
         </SelectValue>
       </SelectTrigger>
       <SelectContent>
@@ -598,19 +597,23 @@ function PersonCell({
   const person = members.find((m) => m.id === value) || itemAssignee;
 
   if (!canEdit) {
-    return person ? (
-      <Avatar className="h-6 w-6">
-        <AvatarImage src={person.avatar_url || undefined} />
-        <AvatarFallback className="text-xs">
-          {person.full_name?.slice(0, 2).toUpperCase() || "?"}
-        </AvatarFallback>
-      </Avatar>
-    ) : null;
+    return (
+      <div className="flex h-full w-full items-center justify-center">
+        {person ? (
+          <Avatar className="h-6 w-6">
+            <AvatarImage src={person.avatar_url || undefined} />
+            <AvatarFallback className="text-xs">
+              {person.full_name?.slice(0, 2).toUpperCase() || "?"}
+            </AvatarFallback>
+          </Avatar>
+        ) : null}
+      </div>
+    );
   }
 
   return (
     <Select value={value || ""} onValueChange={(v) => onSave(v || null)}>
-      <SelectTrigger className="h-7 text-xs border-0 bg-transparent p-0 focus:ring-0">
+      <SelectTrigger className="flex h-full min-h-[var(--board-row-h)] w-full items-center justify-center border-0 bg-transparent p-0 shadow-none focus:ring-0 [&>svg]:hidden">
         <SelectValue placeholder="">
           {person ? (
             <Avatar className="h-5 w-5">

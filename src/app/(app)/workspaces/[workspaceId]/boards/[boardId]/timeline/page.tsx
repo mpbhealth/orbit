@@ -25,6 +25,8 @@ export default async function TimelinePage(props: TimelinePageProps) {
       boardId={boardId}
       workspaceName={workspace.name}
       boardName={board.name}
+      boardColor={board.color}
+      boardIcon={board.icon}
       display="timeline"
       extraCrumb="Timeline"
       columns={board.columns}

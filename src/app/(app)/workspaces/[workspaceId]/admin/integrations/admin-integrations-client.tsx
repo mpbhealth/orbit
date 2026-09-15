@@ -192,7 +192,7 @@ export function AdminIntegrationsClient({
           <div className="flex items-start gap-3">
             <AlertCircle className="w-5 h-5 text-cyan-700 dark:text-cyan-400 shrink-0 mt-0.5" />
             <div>
-              <p className="text-sm text-cyan-300 font-medium">How Integrations Work</p>
+              <p className="text-sm text-cyan-700 dark:text-cyan-400 font-medium">How Integrations Work</p>
               <p className="text-sm text-muted-foreground mt-1">
                 <strong>Pull Signals:</strong> Orbit fetches counts from your systems periodically.<br />
                 <strong>Webhooks:</strong> Your systems push events to Orbit in real-time.
@@ -346,7 +346,7 @@ export function AdminIntegrationsClient({
                   {integration.last_sync_error && (
                     <div className="mt-4 p-3 rounded-lg bg-rose-500/10 border border-rose-500/20">
                       <p className="text-xs text-rose-600 dark:text-rose-400 font-medium">Last Error</p>
-                      <p className="text-sm text-rose-300 mt-1">{integration.last_sync_error}</p>
+                      <p className="text-sm text-rose-700 dark:text-rose-400 mt-1">{integration.last_sync_error}</p>
                     </div>
                   )}
                 </motion.div>
@@ -432,7 +432,7 @@ export function AdminIntegrationsClient({
 
             {configuring?.type !== "signals_pull" && (
               <div className="p-3 rounded-lg bg-violet-500/10 border border-violet-500/20">
-                <p className="text-xs text-violet-300 font-medium mb-1">Webhook Endpoint</p>
+                <p className="text-xs text-violet-700 dark:text-violet-400 font-medium mb-1">Webhook Endpoint</p>
                 <code className="text-sm text-violet-600 dark:text-violet-400 font-mono">
                   POST /api/orbit/webhooks/{configuring?.key}
                 </code>

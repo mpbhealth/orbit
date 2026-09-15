@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boardsForSidebar, filterNavTree, groupBoardsForNav } from "@/lib/nav/workspace-tree";
+import { boardsForSidebar, favoriteBoards, filterNavTree, groupBoardsForNav } from "@/lib/nav/workspace-tree";
 import { lastBoardStorageKey } from "@/lib/workspaces/last-board";
 
 const folders = [
@@ -47,6 +47,21 @@ describe("boardsForSidebar", () => {
     expect(boardsForSidebar(mixed, "").map((board) => board.id)).toEqual(["b-1", "b-2", "b-3"]);
     expect(filterNavTree(folders, mixed, "subitems").unfiled.map((board) => board.id)).toEqual([
       "b-4",
+    ]);
+  });
+});
+
+describe("favoriteBoards", () => {
+  it("splits starred boards above the folder tree", () => {
+    const starred = [
+      { id: "b-1", name: "Member Portal", folder_id: "f-1", color: null, icon: null, isFavorite: true, position: 0 },
+      { id: "b-3", name: "Intake", folder_id: null, color: null, icon: null, isFavorite: true, position: 1 },
+      { id: "b-2", name: "Landing Page", folder_id: "f-1", color: null, icon: null, isFavorite: false, position: 2 },
+    ];
+    expect(favoriteBoards(starred).map((board) => board.id)).toEqual(["b-1", "b-3"]);
+    expect(groupBoardsForNav(folders, starred).folders[0].boards.map((board) => board.id)).toEqual([
+      "b-1",
+      "b-2",
     ]);
   });
 });

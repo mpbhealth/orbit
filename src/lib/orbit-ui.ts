@@ -171,26 +171,26 @@ export const orbitSeverity = {
   info: {
     bg: "bg-orange-400/10",
     border: "border-orange-400/20",
-    text: "text-orange-400",
-    icon: "text-orange-400",
+    text: "text-orange-700 dark:text-orange-400",
+    icon: "text-orange-700 dark:text-orange-400",
   },
   success: {
     bg: "bg-emerald-400/10",
     border: "border-emerald-400/20",
-    text: "text-emerald-400",
-    icon: "text-emerald-400",
+    text: "text-emerald-700 dark:text-emerald-400",
+    icon: "text-emerald-700 dark:text-emerald-400",
   },
   warning: {
     bg: "bg-amber-400/10",
     border: "border-amber-400/20",
-    text: "text-amber-400",
-    icon: "text-amber-400",
+    text: "text-amber-700 dark:text-amber-400",
+    icon: "text-amber-700 dark:text-amber-400",
   },
   error: {
     bg: "bg-rose-400/10",
     border: "border-rose-400/20",
-    text: "text-rose-400",
-    icon: "text-rose-400",
+    text: "text-rose-700 dark:text-rose-400",
+    icon: "text-rose-700 dark:text-rose-400",
   },
 } as const;
 

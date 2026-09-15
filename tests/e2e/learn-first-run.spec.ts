@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { ensureLearnE2EUser } from "./helpers/ensure-learn-user";
-import { gotoStable } from "./helpers/navigation";
+import { completeOnboarding, gotoStable } from "./helpers/navigation";
 
 test.describe("Learning Center first-run", () => {
   test("signed-in path: role, station, board row, learn video, explain", async ({
@@ -29,8 +29,7 @@ test.describe("Learning Center first-run", () => {
     await expect(page.getByText(/row-level security|failed to create/i)).toHaveCount(0);
 
     await expect(page).toHaveURL(/\/onboarding/, { timeout: 20000 });
-    await page.getByRole("button", { name: /leadership/i }).click();
-    await page.getByRole("button", { name: /launch my station/i }).click();
+    await completeOnboarding(page);
 
     await expect(page).toHaveURL(/\/station/, { timeout: 20000 });
     const skip = page.getByRole("button", { name: /^skip$/i });
@@ -42,10 +41,11 @@ test.describe("Learning Center first-run", () => {
     await expect(page).toHaveURL(/\/boards(?:\/|$)/, { timeout: 15000 });
     await expect(page.getByRole("heading", { name: /^boards$/i })).toBeVisible();
 
-    const emptyBoards = page.getByText(/no boards yet/i);
-    await expect(emptyBoards.or(page.locator('main a[href*="/boards/"]'))).toBeVisible({
-      timeout: 15000,
-    });
+    // Match the heading, not any text: the sidebar board tree has its own
+    // "No boards yet" copy.
+    const emptyBoards = page.getByRole("heading", { name: /no boards yet/i });
+    const existingBoard = page.locator('main a[href*="/boards/"]').first();
+    await expect(emptyBoards.or(existingBoard)).toBeVisible({ timeout: 15000 });
 
     if (await emptyBoards.isVisible()) {
       await page.getByRole("button", { name: /new board/i }).first().click();
@@ -55,7 +55,7 @@ test.describe("Learning Center first-run", () => {
       await createBoard.getByRole("button", { name: /create board/i }).click();
       await expect(createBoard.getByText(/row-level security|failed to create/i)).toHaveCount(0);
     } else {
-      await page.locator('main a[href*="/boards/"]').first().click();
+      await existingBoard.click();
     }
 
     await expect(page).toHaveURL(/\/boards\/[0-9a-f-]+/i, { timeout: 15000 });

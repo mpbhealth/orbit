@@ -25,6 +25,8 @@ export default async function WorkloadPage(props: WorkloadPageProps) {
       boardId={boardId}
       workspaceName={workspace.name}
       boardName={board.name}
+      boardColor={board.color}
+      boardIcon={board.icon}
       display="workload"
       extraCrumb="Workload"
       columns={board.columns}

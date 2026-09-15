@@ -211,6 +211,7 @@ export interface Database {
           visibility: "workspace" | "private" | "shareable";
           color: string | null;
           icon: string | null;
+          position: number;
           external_source: string | null;
           external_id: string | null;
         };
@@ -226,6 +227,7 @@ export interface Database {
           visibility?: "workspace" | "private" | "shareable";
           color?: string | null;
           icon?: string | null;
+          position?: number;
           external_source?: string | null;
           external_id?: string | null;
         };
@@ -241,8 +243,30 @@ export interface Database {
           visibility?: "workspace" | "private" | "shareable";
           color?: string | null;
           icon?: string | null;
+          position?: number;
           external_source?: string | null;
           external_id?: string | null;
+        };
+        Relationships: [];
+      };
+      board_favorites: {
+        Row: {
+          user_id: string;
+          board_id: string;
+          workspace_id: string;
+          created_at: string;
+        };
+        Insert: {
+          user_id: string;
+          board_id: string;
+          workspace_id: string;
+          created_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          board_id?: string;
+          workspace_id?: string;
+          created_at?: string;
         };
         Relationships: [];
       };
@@ -2700,6 +2724,7 @@ export interface DockActionConfig {
 export interface DockLayout {
   actions: DockActionConfig[];
   collapsed: boolean;
+  sidebarCollapsed?: boolean;
 }
 
 // Insertable types

@@ -116,6 +116,18 @@ export async function toggleDockCollapsed(
   });
 }
 
+export async function toggleSidebarCollapsed(
+  workspaceId: string,
+  sidebarCollapsed: boolean
+): Promise<{ success: boolean; error?: string }> {
+  const layout = await getDockPrefs(workspaceId);
+
+  return saveDockPrefs(workspaceId, {
+    ...layout,
+    sidebarCollapsed,
+  });
+}
+
 /**
  * Change the icon for one dock action
  */

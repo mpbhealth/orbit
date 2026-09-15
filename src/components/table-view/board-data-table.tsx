@@ -29,7 +29,9 @@ import {
   pinnedColumnOffsets,
   resolveColumnWidth,
   splitPinnedColumns,
+  tableGridMinWidth,
 } from "@/lib/views/column-widths";
+import { BOARD_HEADER_HEIGHT, BOARD_ROW_HEIGHT, groupRailStyle } from "@/lib/views/board-density";
 import { groupItemsForView, type DisplayGroup } from "@/lib/views/group-by";
 import type { BoardWithGroups, ItemWithCells } from "@/types/app.types";
 import type { BoardColumn, Profile, WorkspaceMembership } from "@/types/database.types";
@@ -43,14 +45,14 @@ interface BoardDataTableProps {
 }
 
 const VIRTUALIZATION_THRESHOLD = 50;
-const ROW_HEIGHT = 44;
+const ROW_HEIGHT = BOARD_ROW_HEIGHT;
 
 type VirtualRow =
   | { type: "group-header"; group: DisplayGroup }
   | { type: "item"; item: ItemWithCells; isExpanded: boolean; groupColor: string | null }
   | { type: "subitem"; item: ItemWithCells; parentId: string; groupColor: string | null }
   | { type: "add-subitem"; parentId: string; groupColor: string | null }
-  | { type: "add-item"; groupId: string }
+  | { type: "add-item"; groupId: string; groupColor: string | null }
   | { type: "group-footer"; group: DisplayGroup };
 
 export function BoardDataTable({
@@ -112,6 +114,15 @@ export function BoardDataTable({
   const pinOffsets = useMemo(
     () => pinnedColumnOffsets(pinnedColumns, resolvedWidths, displayItemWidth),
     [pinnedColumns, resolvedWidths, displayItemWidth]
+  );
+  const gridMinWidth = useMemo(
+    () =>
+      tableGridMinWidth(
+        displayItemWidth,
+        orderedColumns.map((column) => resolvedWidths[column.id]),
+        canEdit
+      ),
+    [canEdit, displayItemWidth, orderedColumns, resolvedWidths]
   );
 
   const displayGroups = useMemo(
@@ -184,7 +195,11 @@ export function BoardDataTable({
           }
         }
         if (canEdit && !virtualGrouping && group.sourceGroupId) {
-          rows.push({ type: "add-item", groupId: group.sourceGroupId });
+          rows.push({
+            type: "add-item",
+            groupId: group.sourceGroupId,
+            groupColor: group.color,
+          });
         }
         rows.push({ type: "group-footer", group });
       }
@@ -456,8 +471,8 @@ export function BoardDataTable({
         return (
           <div
             key={`group-${row.group.id}`}
-            className="flex items-center w-full px-3 py-2 bg-card hover:bg-muted/40 transition-colors border-b"
-            style={style}
+            className="flex items-stretch border-b bg-card hover:bg-muted/40 transition-colors"
+            style={{ ...style, minWidth: gridMinWidth, ...groupRailStyle(row.group.color) }}
             draggable={canEdit && !row.group.isVirtual}
             onDragStart={(event) => {
               if ((event.target as HTMLElement).closest("button")) {
@@ -473,33 +488,51 @@ export function BoardDataTable({
               if (row.group.sourceGroupId) void dropGroup(row.group.sourceGroupId);
             }}
           >
-            <button
-              type="button"
-              onClick={() => toggleGroup(row.group.id)}
-              className="w-9 shrink-0"
-              aria-label={collapsedGroups.has(row.group.id) ? "Expand group" : "Collapse group"}
+            <div className="sticky left-0 z-10 flex w-12 shrink-0 items-center justify-center bg-card">
+              <button
+                type="button"
+                onClick={() => toggleGroup(row.group.id)}
+                className="flex h-8 w-8 items-center justify-center"
+                aria-label={collapsedGroups.has(row.group.id) ? "Expand group" : "Collapse group"}
+              >
+                {collapsedGroups.has(row.group.id) ? (
+                  <ChevronRight className="h-4 w-4" />
+                ) : (
+                  <ChevronDown className="h-4 w-4" />
+                )}
+              </button>
+            </div>
+            <div
+              className="sticky left-12 z-10 flex shrink-0 items-center border-r bg-card px-4 py-2"
+              style={{ width: displayItemWidth }}
             >
-              {collapsedGroups.has(row.group.id) ? (
-                <ChevronRight className="h-4 w-4" />
-              ) : (
-                <ChevronDown className="h-4 w-4" />
-              )}
-            </button>
-            <GroupHeader
-              groupId={row.group.sourceGroupId || row.group.id}
-              name={row.group.name}
-              color={row.group.color}
-              itemCount={row.group.items.length}
-              canEdit={canEdit}
-              boardId={board.id}
-              nextPosition={board.groups.length}
-              isVirtual={row.group.isVirtual}
-              onMove={
-                row.group.sourceGroupId
-                  ? (direction) => moveStoredGroup(row.group.sourceGroupId as string, direction)
-                  : undefined
-              }
-            />
+              <GroupHeader
+                groupId={row.group.sourceGroupId || row.group.id}
+                name={row.group.name}
+                color={row.group.color}
+                itemCount={row.group.items.length}
+                canEdit={canEdit}
+                boardId={board.id}
+                nextPosition={board.groups.length}
+                isVirtual={row.group.isVirtual}
+                onMove={
+                  row.group.sourceGroupId
+                    ? (direction) => moveStoredGroup(row.group.sourceGroupId as string, direction)
+                    : undefined
+                }
+              />
+            </div>
+            {orderedColumns.map((column) => (
+              <div
+                key={column.id}
+                className={cn("shrink-0 border-r", pinOffsets[column.id] != null && "sticky z-10 bg-card")}
+                style={{
+                  width: resolvedWidths[column.id],
+                  ...(pinOffsets[column.id] != null ? { left: pinOffsets[column.id] } : {}),
+                }}
+              />
+            ))}
+            {canEdit && <div className="w-12 shrink-0" />}
           </div>
         );
 
@@ -557,7 +590,7 @@ export function BoardDataTable({
           <div
             key={`add-subitem-${row.parentId}`}
             className="flex border-b bg-muted/10 hover:bg-muted/15 transition-colors"
-            style={style}
+            style={{ ...style, minWidth: gridMinWidth, ...groupRailStyle(row.groupColor) }}
           >
             <div className="w-12 shrink-0 sticky left-0 bg-card" />
             <div
@@ -583,7 +616,7 @@ export function BoardDataTable({
                     }))
                   }
                   disabled={isAddingSubitem[row.parentId]}
-                  className="h-8 border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 px-0"
+                  className="h-7 border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 px-0"
                 />
                 {newSubitemName[row.parentId]?.trim() && (
                   <Button
@@ -608,6 +641,7 @@ export function BoardDataTable({
                 }}
               />
             ))}
+            {canEdit && <div className="w-12 shrink-0 border-l" />}
           </div>
         );
 
@@ -618,7 +652,7 @@ export function BoardDataTable({
             key={`add-${row.groupId}`}
             data-tour="board-add-item"
             className="flex border-b bg-muted/5 hover:bg-muted/10 transition-colors"
-            style={style}
+            style={{ ...style, minWidth: gridMinWidth, ...groupRailStyle(row.groupColor) }}
           >
             <div className="w-12 shrink-0 sticky left-0 bg-card" />
             <div className="shrink-0 px-4 py-2 border-r sticky left-12 bg-card" style={{ width: displayItemWidth }}>
@@ -641,7 +675,7 @@ export function BoardDataTable({
                     }))
                   }
                   disabled={isAddingItem[row.groupId]}
-                  className="h-8 border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 px-0"
+                  className="h-7 border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 px-0"
                 />
                 {newItemName[row.groupId]?.trim() && (
                   <Button
@@ -666,6 +700,7 @@ export function BoardDataTable({
                 }}
               />
             ))}
+            {canEdit && <div className="w-12 shrink-0 border-l" />}
           </div>
           </LearnSpot>
         );
@@ -673,7 +708,15 @@ export function BoardDataTable({
       case "group-footer":
         return (
           <div key={`footer-${row.group.id}`} style={style}>
-            <GroupFooter items={row.group.items} columns={columns} />
+            <GroupFooter
+              items={row.group.items}
+              columns={orderedColumns}
+              itemWidth={displayItemWidth}
+              columnWidths={resolvedWidths}
+              pinOffsets={pinOffsets}
+              canEdit={canEdit}
+              groupColor={row.group.color}
+            />
           </div>
         );
     }
@@ -684,113 +727,101 @@ export function BoardDataTable({
   const firstAddGroup = displayGroups.find((group) => group.sourceGroupId);
 
   return (
-    <div className="h-full flex flex-col">
-      <div
-        className={cn(
-          "sticky top-0 z-20 flex border-b bg-card",
-          isMobile && "overflow-x-auto scrollbar-hide"
-        )}
-      >
-        <div
-          className={cn(
-            "w-12 shrink-0 flex items-center justify-center sticky left-0 z-10 bg-card"
-          )}
-        >
-          {canEdit && (
-            <Checkbox
-              checked={allItemsSelected ? true : someItemsSelected ? "indeterminate" : false}
-              onCheckedChange={(checked) => {
-                if (checked) selectAllItems();
-                else clearSelection();
-              }}
-              className="touch-target"
-            />
-          )}
-        </div>
-        <div
-          className={cn(
-            "relative shrink-0 px-4 py-2 text-xs font-medium text-muted-foreground border-r sticky left-12 z-10 bg-card"
-          )}
-          style={{ width: displayItemWidth }}
-        >
-          Item
-          <ColumnResizeHandle
-            width={displayItemWidth}
-            onResize={(next) =>
-              setDraftWidths((prev) => ({
-                ...prev,
-                [ITEM_WIDTH_KEY]: clampColumnWidth(next, ITEM_WIDTH_KEY),
-              }))
-            }
-            onResizeEnd={(next) => commitWidth(ITEM_WIDTH_KEY, ITEM_WIDTH_KEY, next)}
-          />
-        </div>
-        {orderedColumns.map((column) => (
-          <ColumnHeader
-            key={column.id}
-            column={column}
-            canManage={canEdit}
-            width={resolvedWidths[column.id]}
-            pinned={(config.pinnedColumns ?? []).includes(column.id)}
-            stickyLeft={pinOffsets[column.id]}
-            onWidthChange={(next) =>
-              setDraftWidths((prev) => ({
-                ...prev,
-                [column.id]: clampColumnWidth(next, column.type),
-              }))
-            }
-            onWidthCommit={(next) => commitWidth(column.id, column.type, next)}
-            onTogglePin={() => void togglePin(column.id)}
-            onDragStart={() => setDragColumnId(column.id)}
-            onDrop={() => void dropColumn(column.id)}
-          />
-        ))}
-        {canEdit && (
-          <div className="w-12 shrink-0 flex items-center justify-center border-l">
-            <AddColumnDialog boardId={board.id} position={board.columns.length} />
-          </div>
-        )}
-      </div>
-
+    <div className="flex h-full min-h-0 flex-col">
       <div
         ref={parentRef}
-        className={cn("flex-1 overflow-auto", isMobile && "scroll-smooth-mobile")}
-        style={{ contain: "strict" }}
+        className={cn("min-h-0 flex-1 overflow-auto", isMobile && "scroll-smooth-mobile")}
       >
-        {shouldVirtualize ? (
-          <div
-            style={{
-              height: `${rowVirtualizer.getTotalSize()}px`,
-              width: "100%",
-              position: "relative",
-            }}
-          >
-            {rowVirtualizer.getVirtualItems().map((virtualItem) => {
-              const row = virtualRows[virtualItem.index];
-              return (
-                <div
-                  key={virtualItem.key}
-                  style={{
-                    position: "absolute",
-                    top: 0,
-                    left: 0,
-                    width: "100%",
-                    height: `${virtualItem.size}px`,
-                    transform: `translateY(${virtualItem.start}px)`,
+        <div className="min-w-max" style={{ minWidth: gridMinWidth }}>
+          <div className="sticky top-0 z-20 flex border-b bg-card" style={{ minHeight: BOARD_HEADER_HEIGHT }}>
+            <div className="sticky left-0 z-10 flex w-12 shrink-0 items-center justify-center bg-card">
+              {canEdit && (
+                <Checkbox
+                  checked={allItemsSelected ? true : someItemsSelected ? "indeterminate" : false}
+                  onCheckedChange={(checked) => {
+                    if (checked) selectAllItems();
+                    else clearSelection();
                   }}
-                >
-                  {renderRow(row)}
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="min-w-max">
-            {virtualRows.map((row, index) => (
-              <div key={index}>{renderRow(row)}</div>
+                  className="touch-target"
+                />
+              )}
+            </div>
+            <div
+              className="sticky left-12 z-10 relative shrink-0 border-r bg-card px-4 py-2 text-xs font-medium text-muted-foreground"
+              style={{ width: displayItemWidth }}
+            >
+              Item
+              <ColumnResizeHandle
+                width={displayItemWidth}
+                onResize={(next) =>
+                  setDraftWidths((prev) => ({
+                    ...prev,
+                    [ITEM_WIDTH_KEY]: clampColumnWidth(next, ITEM_WIDTH_KEY),
+                  }))
+                }
+                onResizeEnd={(next) => commitWidth(ITEM_WIDTH_KEY, ITEM_WIDTH_KEY, next)}
+              />
+            </div>
+            {orderedColumns.map((column) => (
+              <ColumnHeader
+                key={column.id}
+                column={column}
+                canManage={canEdit}
+                width={resolvedWidths[column.id]}
+                pinned={(config.pinnedColumns ?? []).includes(column.id)}
+                stickyLeft={pinOffsets[column.id]}
+                onWidthChange={(next) =>
+                  setDraftWidths((prev) => ({
+                    ...prev,
+                    [column.id]: clampColumnWidth(next, column.type),
+                  }))
+                }
+                onWidthCommit={(next) => commitWidth(column.id, column.type, next)}
+                onTogglePin={() => void togglePin(column.id)}
+                onDragStart={() => setDragColumnId(column.id)}
+                onDrop={() => void dropColumn(column.id)}
+              />
             ))}
+            {canEdit && (
+              <div className="flex w-12 shrink-0 items-center justify-center border-l">
+                <AddColumnDialog boardId={board.id} position={board.columns.length} />
+              </div>
+            )}
           </div>
-        )}
+
+          {shouldVirtualize ? (
+            <div
+              style={{
+                height: `${rowVirtualizer.getTotalSize()}px`,
+                width: "100%",
+                position: "relative",
+              }}
+            >
+              {rowVirtualizer.getVirtualItems().map((virtualItem) => {
+                const row = virtualRows[virtualItem.index];
+                return (
+                  <div
+                    key={virtualItem.key}
+                    style={{
+                      position: "absolute",
+                      top: 0,
+                      left: 0,
+                      width: "100%",
+                      height: `${virtualItem.size}px`,
+                      transform: `translateY(${virtualItem.start}px)`,
+                    }}
+                  >
+                    {renderRow(row)}
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            virtualRows.map((row, index) => (
+              <div key={index}>{renderRow(row)}</div>
+            ))
+          )}
+        </div>
       </div>
 
       {canEdit && (

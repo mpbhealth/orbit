@@ -13,7 +13,8 @@ export async function getWorkspaceBoards(workspaceId: string): Promise<Board[]> 
     .select("*")
     .eq("workspace_id", workspaceId)
     .is("deleted_at", null)
-    .order("created_at", { ascending: false });
+    .order("position", { ascending: true })
+    .order("created_at", { ascending: true });
 
   if (error) {
     console.error("Error fetching boards:", error);

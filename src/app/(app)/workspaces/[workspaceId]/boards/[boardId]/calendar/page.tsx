@@ -25,6 +25,8 @@ export default async function CalendarPage(props: CalendarPageProps) {
       boardId={boardId}
       workspaceName={workspace.name}
       boardName={board.name}
+      boardColor={board.color}
+      boardIcon={board.icon}
       display="calendar"
       extraCrumb="Calendar"
       columns={board.columns}

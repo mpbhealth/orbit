@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { ensureLearnE2EWorkspace } from "./helpers/ensure-learn-user";
-import { gotoStable } from "./helpers/navigation";
+import { completeOnboarding, enterWorkspace, gotoStable } from "./helpers/navigation";
 
 test.describe("Learn mode, monday catalog, import", () => {
   test("toggle hover, click through Boards, monday card, import lesson", async ({
@@ -33,17 +33,7 @@ test.describe("Learn mode, monday catalog, import", () => {
     await expect(page.getByTestId("lesson-live-fallback").or(page.getByTestId("lesson-video"))).toBeVisible();
     await expect(page.getByTestId("learn-mode-banner")).toBeVisible();
 
-    await gotoStable(page, `/workspaces/${workspaceId}/station`);
-    await page.waitForURL(/\/(station|onboarding)/, { timeout: 20000 });
-    if (page.url().includes("/onboarding") || (await page.getByRole("button", { name: /launch my station/i }).isVisible().catch(() => false))) {
-      await page.getByRole("button", { name: /leadership/i }).click();
-      await page.getByRole("button", { name: /launch my station/i }).click();
-    }
-    await expect(page).toHaveURL(/\/station/, { timeout: 20000 });
-    const skip = page.getByRole("button", { name: /^skip$/i });
-    if (await skip.isVisible().catch(() => false)) {
-      await skip.click();
-    }
+    await enterWorkspace(page, workspaceId);
     await expect(page.getByTestId("learn-mode-banner")).toBeVisible();
 
     const boardsSpot = page.locator('[data-learn-spot="nav.boards"]').first();
@@ -60,8 +50,7 @@ test.describe("Learn mode, monday catalog, import", () => {
     await boardsLink.click();
     await page.waitForURL(/\/(boards|onboarding)/, { timeout: 15000 });
     if (page.url().includes("/onboarding")) {
-      await page.getByRole("button", { name: /leadership/i }).click();
-      await page.getByRole("button", { name: /launch my station/i }).click();
+      await completeOnboarding(page);
       await gotoStable(page, `/workspaces/${workspaceId}/boards`);
     }
     await expect(page).toHaveURL(new RegExp(`/workspaces/${workspaceId}/boards`), {

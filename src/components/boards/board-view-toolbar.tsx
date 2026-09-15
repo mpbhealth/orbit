@@ -1,11 +1,10 @@
 "use client";
 
-import { Plus, Search, User, Layers } from "lucide-react";
+import { ChevronDown, Layers, Plus, Search, User } from "lucide-react";
 import { FilterBuilder } from "@/components/views/filter-builder";
 import { SortBuilder } from "@/components/views/sort-builder";
 import { ColumnVisibility } from "@/components/views/column-visibility";
 import { ColorRules } from "@/components/views/color-rules";
-import { ViewSelector } from "@/components/views/view-selector";
 import { useBoardView } from "./board-view-context";
 import { BoardCsvMenu } from "./board-csv-dialog";
 import { Button } from "@/components/ui/button";
@@ -23,32 +22,69 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useUser } from "@/providers/supabase-provider";
 import { canGroupByColumn } from "@/lib/views/group-by";
 import { cn } from "@/lib/utils/cn";
+import { createGroup } from "@/lib/actions/boards";
+import { toast } from "@/lib/hooks/use-toast";
+import { useRouter } from "next/navigation";
 
 export function BoardViewToolbar({ showColumns = true }: { showColumns?: boolean }) {
   const {
     boardId,
     columns,
+    groups,
     members,
-    views,
-    currentView,
     config,
     setConfig,
-    setCurrentView,
-    refreshViews,
     requestAddItem,
   } = useBoardView();
   const { user } = useUser();
+  const router = useRouter();
   const groupable = columns.filter(canGroupByColumn);
+
+  const addGroup = async () => {
+    const result = await createGroup(boardId, "New Group", groups.length);
+    if (!result.success) {
+      toast({ title: result.error || "Could not add group", variant: "destructive" });
+      return;
+    }
+    router.refresh();
+  };
 
   return (
     <div className="flex flex-wrap items-center gap-1.5 border-b bg-card px-3 py-1.5 sm:px-4">
-      <Button variant="ghost" size="sm" className="h-8 gap-1.5" onClick={requestAddItem}>
-        <Plus className="h-4 w-4" />
-        New item
-      </Button>
+      <div className="inline-flex overflow-hidden rounded-md">
+        <Button
+          size="sm"
+          className="h-8 gap-1.5 rounded-r-none"
+          onClick={requestAddItem}
+        >
+          <Plus className="h-4 w-4" />
+          New item
+        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              size="sm"
+              className="h-8 w-8 rounded-l-none border-l border-primary-foreground/20 px-0"
+              aria-label="More new actions"
+            >
+              <ChevronDown className="h-3.5 w-3.5" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            <DropdownMenuItem onClick={requestAddItem}>New item</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => void addGroup()}>New group</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
 
       <div className="relative">
         <Search className="absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -116,14 +152,6 @@ export function BoardViewToolbar({ showColumns = true }: { showColumns?: boolean
         </PopoverContent>
       </Popover>
 
-      <ViewSelector
-        views={views}
-        currentView={currentView}
-        currentConfig={config}
-        onViewChange={setCurrentView}
-        onViewSaved={refreshViews}
-        boardId={boardId}
-      />
       <FilterBuilder
         columns={columns}
         members={members}
@@ -134,11 +162,6 @@ export function BoardViewToolbar({ showColumns = true }: { showColumns?: boolean
         columns={columns}
         sorts={config.sorts}
         onChange={(sorts) => setConfig({ ...config, sorts })}
-      />
-      <ColorRules
-        columns={columns}
-        rules={config.colorRules ?? []}
-        onChange={(colorRules) => setConfig({ ...config, colorRules })}
       />
       {showColumns && (
         <ColumnVisibility
@@ -170,9 +193,25 @@ export function BoardViewToolbar({ showColumns = true }: { showColumns?: boolean
         </SelectContent>
       </Select>
 
-      <div className="ml-auto">
-        <BoardCsvMenu />
-      </div>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="sm" className="h-8">
+            More
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <div className="px-1 py-1">
+            <ColorRules
+              columns={columns}
+              rules={config.colorRules ?? []}
+              onChange={(colorRules) => setConfig({ ...config, colorRules })}
+            />
+          </div>
+          <div className="px-1 py-1">
+            <BoardCsvMenu />
+          </div>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }

@@ -92,4 +92,22 @@ describe("theme accent tokens", () => {
     expect(token(root, "--accent")).not.toBe(token(root, "--primary"));
     expect(token(dark, "--accent")).not.toBe(token(dark, "--primary"));
   });
+
+  it("keeps board density tokens at monday scale", () => {
+    expect(token(root, "--board-row-h")).toBe("36px");
+    expect(token(root, "--board-group-rail")).toBe("6px");
+  });
+});
+
+describe("brand remaps", () => {
+  const css = readFileSync(resolve("src/app/globals.css"), "utf8");
+
+  it("does not ship cyan or violet hex on orange badge or tab fills", () => {
+    const rules = [
+      css.slice(css.indexOf(".orbit-badge-cyan"), css.indexOf(".orbit-badge-emerald")),
+      css.slice(css.indexOf(".orbit-badge-violet"), css.indexOf(".orbit-badge-emerald")),
+      css.slice(css.indexOf(".orbit-tab-active"), css.indexOf("/* Light mode tabs */")),
+    ].join("\n");
+    expect(rules).not.toMatch(/#67e8f9|#c4b5fd/i);
+  });
 });

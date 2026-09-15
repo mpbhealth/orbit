@@ -378,7 +378,7 @@ export function AdminToolsClient({ workspaceId, tools: initialTools, categories 
                         color === "emerald" && "bg-emerald-500",
                         color === "amber" && "bg-amber-500",
                         color === "rose" && "bg-rose-500",
-                        formColor === color && "ring-2 ring-white ring-offset-2 ring-offset-slate-900"
+                        formColor === color && "ring-2 ring-foreground ring-offset-2 ring-offset-background"
                       )}
                     />
                   ))}
@@ -447,7 +447,7 @@ export function AdminToolsClient({ workspaceId, tools: initialTools, categories 
                       type="checkbox"
                       checked={formTargetRoles.includes(role.value)}
                       onChange={() => handleRoleToggle(role.value)}
-                      className="w-4 h-4 rounded border-slate-600 bg-slate-800 text-cyan-500 focus:ring-cyan-500/20"
+                      className="w-4 h-4 rounded border-border bg-muted text-primary focus:ring-primary/20"
                     />
                     <span className="text-sm text-foreground">{role.label}</span>
                   </label>

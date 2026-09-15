@@ -520,7 +520,7 @@ export function QuicklinksClient({
                     className={cn(
                       "w-8 h-8 rounded-lg",
                       color.class,
-                      newGalaxyColor === color.value && "ring-2 ring-white ring-offset-2 ring-offset-slate-900"
+                      newGalaxyColor === color.value && "ring-2 ring-foreground ring-offset-2 ring-offset-background"
                     )}
                   />
                 ))}

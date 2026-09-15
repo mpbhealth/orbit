@@ -25,6 +25,8 @@ export default async function KanbanPage(props: KanbanPageProps) {
       boardId={boardId}
       workspaceName={workspace.name}
       boardName={board.name}
+      boardColor={board.color}
+      boardIcon={board.icon}
       display="kanban"
       extraCrumb="Kanban"
       columns={board.columns}

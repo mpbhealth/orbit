@@ -72,6 +72,12 @@ export function ColumnHeader({
     <div
       className={cn(
         "relative shrink-0 px-3 py-2 text-xs font-medium text-muted-foreground border-r flex items-center justify-between group",
+        (column.type === "status" ||
+          column.type === "person" ||
+          column.type === "date" ||
+          column.type === "dropdown" ||
+          column.type === "checkbox") &&
+          "justify-center text-center",
         pinned && "sticky z-10 bg-card"
       )}
       style={{ width, ...(pinned && stickyLeft != null ? { left: stickyLeft } : {}) }}

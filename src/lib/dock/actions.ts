@@ -38,6 +38,7 @@ export const DEFAULT_DOCK_LAYOUT: DockLayout = {
     hotkey: def.shortcut,
   })),
   collapsed: false,
+  sidebarCollapsed: false,
 };
 
 export function overlayDockIcons<T extends { id: string; icon: DockIconName }>(
@@ -70,7 +71,11 @@ export function withDockActionIcon(
       hotkey: existing?.hotkey ?? def.shortcut,
     };
   });
-  return { collapsed: layout.collapsed, actions };
+  return {
+    collapsed: layout.collapsed,
+    sidebarCollapsed: layout.sidebarCollapsed ?? false,
+    actions,
+  };
 }
 
 export function notifyDockPrefsUpdated(layout?: DockLayout) {

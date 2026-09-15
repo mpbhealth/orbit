@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { ensureLearnE2EUser } from "./helpers/ensure-learn-user";
-import { gotoStable } from "./helpers/navigation";
+import { completeOnboarding, gotoStable } from "./helpers/navigation";
 
 test.describe("Board flexibility", () => {
   test("login defaults to dark theme", async ({ page }) => {
@@ -32,8 +32,7 @@ test.describe("Board flexibility", () => {
     await page.getByLabel(/workspace name/i).fill(`Board polish ${Date.now()}`);
     await page.getByRole("button", { name: /create workspace/i }).click();
     await expect(page).toHaveURL(/\/onboarding/, { timeout: 20000 });
-    await page.getByRole("button", { name: /leadership/i }).click();
-    await page.getByRole("button", { name: /launch my station/i }).click();
+    await completeOnboarding(page);
     await expect(page).toHaveURL(/\/station/, { timeout: 20000 });
     const skip = page.getByRole("button", { name: /^skip$/i });
     if (await skip.isVisible().catch(() => false)) {
@@ -43,7 +42,12 @@ test.describe("Board flexibility", () => {
     await page.getByRole("link", { name: /^boards$/i }).first().click();
     await expect(page).toHaveURL(/\/boards(?:\/|$)/, { timeout: 15000 });
 
-    const emptyBoards = page.getByText(/no boards yet/i);
+    // Match the heading, not any text: the sidebar board tree has its own
+    // "No boards yet" copy. isVisible() does not wait, so settle the list first.
+    const emptyBoards = page.getByRole("heading", { name: /no boards yet/i });
+    const existingBoard = page.locator('main a[href*="/boards/"]').first();
+    await expect(emptyBoards.or(existingBoard)).toBeVisible({ timeout: 20000 });
+
     if (await emptyBoards.isVisible().catch(() => false)) {
       await page.getByRole("button", { name: /new board/i }).first().click();
       const createBoard = page.getByRole("dialog", { name: /create board/i });
@@ -51,15 +55,20 @@ test.describe("Board flexibility", () => {
       await createBoard.getByLabel(/board name/i).fill(`Polish board ${Date.now()}`);
       await createBoard.getByRole("button", { name: /create board/i }).click();
     } else {
-      await page.locator('main a[href*="/boards/"]').first().click();
+      await existingBoard.click();
     }
 
     await expect(page).toHaveURL(/\/boards\/[0-9a-f-]+/i, { timeout: 15000 });
     await expect(page.locator("html")).toHaveClass(/dark/);
+    await expect(page.getByTestId("board-view-tabs")).toBeVisible();
+    await expect(page.getByRole("link", { name: /^table$/i })).toBeVisible();
     await expect(page.getByRole("button", { name: /new item/i })).toBeVisible();
-    await expect(page.getByPlaceholder("Search")).toBeVisible();
+    // Exact: the sidebar board tree also has a "Search boards" input.
+    const boardSearch = page.getByPlaceholder("Search", { exact: true });
+    await expect(boardSearch).toBeVisible();
     await expect(page.getByRole("button", { name: /person/i })).toBeVisible();
-    await expect(page.getByRole("button", { name: /^hide/i })).toBeVisible();
+    // Exact: the Command Dock also has a "Hide command dock" button.
+    await expect(page.getByRole("button", { name: "Hide", exact: true })).toBeVisible();
     await expect(page.getByRole("combobox").filter({ hasText: /group by/i })).toBeVisible();
 
     const resize = page.getByRole("separator", { name: /resize column/i }).first();
@@ -72,9 +81,9 @@ test.describe("Board flexibility", () => {
       await page.mouse.up();
     }
 
-    await page.getByPlaceholder("Search").fill("polish");
+    await boardSearch.fill("polish");
     await page.reload();
-    await expect(page.getByPlaceholder("Search")).toHaveValue("polish");
+    await expect(boardSearch).toHaveValue("polish");
 
     await page.getByRole("button", { name: /new item/i }).click();
     const add = page.getByPlaceholder(/add new item/i).first();

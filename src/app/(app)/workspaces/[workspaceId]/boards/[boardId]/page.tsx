@@ -25,6 +25,8 @@ export default async function BoardPage(props: BoardPageProps) {
       boardId={boardId}
       workspaceName={workspace.name}
       boardName={board.name}
+      boardColor={board.color}
+      boardIcon={board.icon}
       display="table"
       columns={board.columns}
       items={items}

@@ -25,6 +25,8 @@ export default async function ChartPage(props: ChartPageProps) {
       boardId={boardId}
       workspaceName={workspace.name}
       boardName={board.name}
+      boardColor={board.color}
+      boardIcon={board.icon}
       display="chart"
       extraCrumb="Chart"
       columns={board.columns}

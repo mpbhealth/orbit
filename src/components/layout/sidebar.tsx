@@ -5,19 +5,16 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Bell,
   Settings,
   LayoutDashboard,
   Zap,
   FileStack,
   Upload,
   Eye,
-  User,
   MessageSquare,
   Mail,
   Calendar,
   Loader2,
-  Rocket,
   Link as LinkIcon,
   Wrench,
   Plug,
@@ -26,8 +23,11 @@ import {
   Trash2,
   BookOpen,
   FileText,
+  User,
   ChevronDown,
   ChevronRight,
+  PanelLeftClose,
+  PanelLeft,
 } from "lucide-react";
 import { AryxLogo } from "@/components/brand/aryx-logo";
 import { cn } from "@/lib/utils/cn";
@@ -41,8 +41,14 @@ import { LearnSpot } from "@/components/learn/LearnSpot";
 import { useCurrentWorkspace } from "@/providers/workspace-provider";
 import { useMobile } from "@/providers/mobile-provider";
 import { APP, workspacePath } from "@/lib/nav";
+import {
+  SIDEBAR_FAVORITES_EVENT,
+  SIDEBAR_MORE_EVENT,
+} from "@/lib/nav/sidebar-events";
 import { rememberBoardFromPath } from "@/lib/workspaces/last-board";
 import { WorkspaceBoardTree } from "./workspace-board-tree";
+import { MobileRailSection } from "./workspace-rail";
+import { getDockPrefs, toggleSidebarCollapsed } from "@/lib/actions/dock";
 
 interface NavItem {
   href: string;
@@ -63,42 +69,40 @@ export function Sidebar() {
   const isGuest = Boolean(workspace?.isGuest);
   const ws = (page: string) => (workspaceId ? workspacePath(workspaceId, page) : "");
   const [moreOpen, setMoreOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
 
   useEffect(() => {
     rememberBoardFromPath(pathname);
   }, [pathname]);
 
-  const mainNavItems: NavItem[] = [
-    ...(!isGuest
-      ? [
-          {
-            href: ws("station"),
-            label: "Station",
-            icon: Rocket,
-            requiresWorkspace: true,
-            tourId: "nav-station",
-            learnSpotId: "nav.station",
-          } satisfies NavItem,
-        ]
-      : []),
+  useEffect(() => {
+    if (!workspaceId) return;
+    void getDockPrefs(workspaceId).then((layout) => {
+      setCollapsed(Boolean(layout.sidebarCollapsed));
+    });
+  }, [workspaceId]);
+
+  useEffect(() => {
+    const openMore = () => setMoreOpen(true);
+    const showFavorites = () => {
+      document.getElementById("nav-favorites")?.scrollIntoView({ block: "nearest" });
+    };
+    window.addEventListener(SIDEBAR_MORE_EVENT, openMore);
+    window.addEventListener(SIDEBAR_FAVORITES_EVENT, showFavorites);
+    return () => {
+      window.removeEventListener(SIDEBAR_MORE_EVENT, openMore);
+      window.removeEventListener(SIDEBAR_FAVORITES_EVENT, showFavorites);
+    };
+  }, []);
+
+  const moreItems: NavItem[] = [
     {
       href: APP.myWork,
       label: "My Work",
       icon: User,
-      requiresWorkspace: false,
-      tourId: "nav-my-work",
       learnSpotId: "nav.my-work",
+      tourId: "nav-my-work",
     },
-    {
-      href: APP.notifications,
-      label: "Notifications",
-      icon: Bell,
-      requiresWorkspace: false,
-      learnSpotId: "nav.notifications",
-    },
-  ];
-
-  const moreItems: NavItem[] = [
     {
       href: ws("docs"),
       label: "Docs",
@@ -213,20 +217,26 @@ export function Sidebar() {
   ];
 
   const handleNavClick = () => {
-    // Close sidebar on mobile after navigation
     if (isMobile) {
       setSidebarOpen(false);
     }
   };
 
-  const sidebarContent = (
+  const persistCollapsed = (next: boolean) => {
+    setCollapsed(next);
+    if (workspaceId) {
+      void toggleSidebarCollapsed(workspaceId, next);
+    }
+  };
+
+  const sidebarContent = (opts: { compact: boolean; includeRail: boolean }) => (
     <>
-      {/* Logo */}
-      <div className="flex h-16 items-center justify-between gap-2 px-4 border-b">
-        <Link href={APP.home} className="min-w-0" aria-label="ARYX Orbit home">
-          <AryxLogo size="sm" />
-        </Link>
-        {/* Close button on mobile */}
+      <div className={cn("flex h-14 items-center justify-between gap-2 border-b", opts.compact ? "px-2" : "px-3")}>
+        {!opts.compact && (
+          <Link href={APP.home} className="min-w-0" aria-label="ARYX Orbit home">
+            <AryxLogo size="sm" />
+          </Link>
+        )}
         {isMobile && (
           <Button
             variant="ghost"
@@ -237,30 +247,30 @@ export function Sidebar() {
             <X className="h-5 w-5" />
           </Button>
         )}
+        {!isMobile && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8"
+            aria-label={opts.compact ? "Expand sidebar" : "Collapse sidebar"}
+            onClick={() => persistCollapsed(!opts.compact)}
+          >
+            {opts.compact ? <PanelLeft className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+          </Button>
+        )}
       </div>
 
-      {/* Workspace Switcher */}
-      <div className="p-3 border-b">
-        <WorkspaceSwitcher />
+      <div className={cn("border-b", opts.compact ? "p-2" : "p-3")}>
+        <WorkspaceSwitcher compact={opts.compact} />
       </div>
 
-      <ScrollArea className="flex-1 px-3 py-3">
-        <nav className="space-y-1">
-          {mainNavItems.map((item) => {
-            const isDisabled = item.requiresWorkspace && !workspaceId;
-            return (
-              <NavLink
-                key={item.label}
-                item={item}
-                isActive={pathname === item.href || pathname.startsWith(item.href + "/")}
-                disabled={isDisabled}
-                onClick={handleNavClick}
-              />
-            );
-          })}
-        </nav>
-
-        <Separator className="my-3" />
+      <ScrollArea className={cn("flex-1 py-3", opts.compact ? "px-1" : "px-3")}>
+        {opts.includeRail && (
+          <>
+            <MobileRailSection onNavigate={handleNavClick} />
+            <Separator className="my-3" />
+          </>
+        )}
 
         {isLoading ? (
           <div className="flex items-center justify-center py-4">
@@ -268,17 +278,21 @@ export function Sidebar() {
           </div>
         ) : workspaceId ? (
           <WorkspaceBoardTree
+            key={workspaceId}
             workspaceId={workspaceId}
             workspaceRole={workspace?.role ?? null}
             onNavigate={handleNavClick}
+            compact={opts.compact}
           />
         ) : (
-          <p className="px-3 py-2 text-xs text-muted-foreground">
-            Select a workspace to see boards
-          </p>
+          !opts.compact && (
+            <p className="px-3 py-2 text-xs text-muted-foreground">
+              Select a workspace to see boards
+            </p>
+          )
         )}
 
-        {!isGuest && (
+        {!isGuest && !opts.compact && (
           <>
             <Separator className="my-3" />
             <button
@@ -360,19 +374,20 @@ export function Sidebar() {
         )}
       </ScrollArea>
 
-      {/* Footer */}
-      <div className="border-t p-3 space-y-3">
-        <NavLink
-          item={{
-            href: APP.learn,
-            label: "Learn",
-            icon: BookOpen,
-            learnSpotId: "nav.learn",
-          }}
-          isActive={pathname.startsWith("/learn")}
-          onClick={handleNavClick}
-        />
-        <div className="flex items-center justify-between">
+      <div className={cn("border-t space-y-3", opts.compact ? "p-2" : "p-3")}>
+        {!opts.compact && (
+          <NavLink
+            item={{
+              href: APP.learn,
+              label: "Learn",
+              icon: BookOpen,
+              learnSpotId: "nav.learn",
+            }}
+            isActive={pathname.startsWith("/learn")}
+            onClick={handleNavClick}
+          />
+        )}
+        <div className={cn("flex items-center", opts.compact ? "flex-col gap-2" : "justify-between")}>
           <UserMenu />
           <ThemeToggle />
         </div>
@@ -380,20 +395,20 @@ export function Sidebar() {
     </>
   );
 
-  // Desktop sidebar - show on lg+ screens, hide on mobile/tablet
-  // Mobile sidebar uses the drawer below
   return (
     <>
-      {/* Desktop sidebar - visible on lg+ screens only */}
-      <aside className="desktop-sidebar h-full w-64 flex-col border-r bg-card flex-shrink-0">
-        {sidebarContent}
+      <aside
+        className={cn(
+          "desktop-sidebar h-full flex-col border-r bg-card flex-shrink-0",
+          collapsed ? "w-14" : "w-60"
+        )}
+      >
+        {sidebarContent({ compact: collapsed, includeRail: false })}
       </aside>
 
-      {/* Mobile/Tablet sidebar drawer */}
       <AnimatePresence>
         {isSidebarOpen && (
           <>
-            {/* Backdrop */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -402,8 +417,7 @@ export function Sidebar() {
               onClick={() => setSidebarOpen(false)}
               className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
             />
-            
-            {/* Sidebar Drawer */}
+
             <motion.div
               id="mobile-sidebar"
               initial={{ x: "-100%" }}
@@ -417,7 +431,7 @@ export function Sidebar() {
                 "lg:hidden"
               )}
             >
-              {sidebarContent}
+              {sidebarContent({ compact: false, includeRail: true })}
             </motion.div>
           </>
         )}

@@ -30,6 +30,7 @@ import { InlineCell } from "./inline-cell";
 import { updateItem, deleteItem } from "@/lib/actions/items";
 import { useBoardView } from "@/components/boards/board-view-context";
 import { rowColorForItem } from "@/lib/views/apply";
+import { BOARD_ROW_HEIGHT, groupRailStyle } from "@/lib/views/board-density";
 import { cn } from "@/lib/utils/cn";
 import type { ItemWithCells } from "@/types/app.types";
 import type { BoardColumn, Profile } from "@/types/database.types";
@@ -99,13 +100,14 @@ export function TableRow({
   return (
     <div
       className={cn(
-        "flex group border-t hover:bg-muted/30 transition-colors",
+        "flex items-stretch group border-t transition-colors hover:bg-[hsl(var(--board-row-hover))]",
         isDeleting && "opacity-50 pointer-events-none",
         isSubitem && "bg-muted/10",
-        isSelected && "bg-primary/5"
+        isSelected && "bg-[hsl(var(--board-row-selected))]"
       )}
       style={{
-        ...(groupColor ? { boxShadow: `inset 3px 0 0 ${groupColor}` } : {}),
+        minHeight: BOARD_ROW_HEIGHT,
+        ...groupRailStyle(groupColor),
         ...(rowColor ? { backgroundColor: `${rowColor}22` } : {}),
       }}
     >
@@ -224,6 +226,40 @@ export function TableRow({
             </span>
             <div className="flex items-center gap-1 shrink-0">
               {!isSubitem && (
+                <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-6 w-6"
+                    aria-label="Open item"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onItemClick?.(item.id);
+                    }}
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </Button>
+                  {showExpandToggle && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6"
+                      aria-label={isExpanded ? "Collapse subitems" : "Expand subitems"}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onToggleExpand?.();
+                      }}
+                    >
+                      {isExpanded ? (
+                        <ChevronDown className="h-3.5 w-3.5" />
+                      ) : (
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      )}
+                    </Button>
+                  )}
+                </div>
+              )}
+              {!isSubitem && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
@@ -259,8 +295,7 @@ export function TableRow({
               {subitemCount > 0 && (
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <span className="inline-flex items-center gap-0.5 text-[10px] text-muted-foreground">
-                      <ListTree className="h-3 w-3" />
+                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-muted px-1.5 text-[11px] font-medium text-foreground">
                       {subitemCount}
                     </span>
                   </TooltipTrigger>

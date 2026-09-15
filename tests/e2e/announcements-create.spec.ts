@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { ensureLearnE2EWorkspace } from "./helpers/ensure-learn-user";
+import { enterWorkspace } from "./helpers/navigation";
 
 test("owner can publish an announcement from the announcements page", async ({ page }) => {
   const { email, password, workspaceId } = await ensureLearnE2EWorkspace();
@@ -10,6 +11,8 @@ test("owner can publish an announcement from the announcements page", async ({ p
   await page.locator("#password").fill(password);
   await page.getByRole("button", { name: /sign in/i }).click();
   await expect(page).not.toHaveURL(/\/login/, { timeout: 20000 });
+
+  await enterWorkspace(page, workspaceId);
   await expect(page.getByRole("link", { name: "Announcements" })).toBeVisible({ timeout: 15000 });
 
   await page.getByRole("link", { name: "Announcements" }).click();

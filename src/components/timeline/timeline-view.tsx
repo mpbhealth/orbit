@@ -466,7 +466,7 @@ export function TimelineView({
                           <button
                             type="button"
                             aria-label="Resize start"
-                            className="absolute left-0 top-0 h-full w-1.5 cursor-ew-resize rounded-l bg-white/40"
+                            className="absolute left-0 top-0 h-full w-1.5 cursor-ew-resize rounded-l bg-foreground/40"
                             onPointerDown={(event) => {
                               event.preventDefault();
                               event.stopPropagation();
@@ -490,7 +490,7 @@ export function TimelineView({
                           <button
                             type="button"
                             aria-label="Resize end"
-                            className="absolute right-0 top-0 h-full w-1.5 cursor-ew-resize rounded-r bg-white/40"
+                            className="absolute right-0 top-0 h-full w-1.5 cursor-ew-resize rounded-r bg-foreground/40"
                             onPointerDown={(event) => {
                               event.preventDefault();
                               event.stopPropagation();
