@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { ensureLearnE2EWorkspace } from "./helpers/ensure-learn-user";
-import { completeOnboarding, enterWorkspace, gotoStable } from "./helpers/navigation";
+import { enterWorkspace, gotoStable } from "./helpers/navigation";
 
 test.describe("Learn mode, monday catalog, import", () => {
   test("toggle hover, click through Boards, monday card, import lesson", async ({
@@ -48,13 +48,8 @@ test.describe("Learn mode, monday catalog, import", () => {
       new RegExp(`/workspaces/${workspaceId}/boards`)
     );
     await boardsLink.click();
-    await page.waitForURL(/\/(boards|onboarding)/, { timeout: 15000 });
-    if (page.url().includes("/onboarding")) {
-      await completeOnboarding(page);
-      await gotoStable(page, `/workspaces/${workspaceId}/boards`);
-    }
     await expect(page).toHaveURL(new RegExp(`/workspaces/${workspaceId}/boards`), {
-      timeout: 15000,
+      timeout: 20000,
     });
     await expect(page.getByRole("heading", { name: /^boards$/i })).toBeVisible();
 

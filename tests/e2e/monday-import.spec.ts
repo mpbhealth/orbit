@@ -73,12 +73,14 @@ test.describe("Monday dump import", () => {
     await page.getByTestId("open-item").first().click();
     const drawer = page.locator('[data-tour="item-drawer"]');
     await expect(drawer).toBeVisible();
+    // The drawer opens on Updates; imported cells live under Details.
+    await drawer.getByRole("tab", { name: /details/i }).click();
     await expect(drawer.getByRole("heading", { name: "Columns" })).toBeVisible({
       timeout: 15000,
     });
     await drawer.getByRole("tab", { name: /^time$/i }).click();
     await expect(drawer.getByTestId("time-logged")).toBeVisible({ timeout: 15000 });
-    await drawer.getByRole("tab", { name: /comments/i }).click();
+    await drawer.getByRole("tab", { name: /updates/i }).click();
     await expect(drawer.getByText(/ready for review/i)).toBeVisible({ timeout: 15000 });
     await drawer.getByRole("tab", { name: /files/i }).click();
     await expect(drawer.getByText(/brief.pdf/i)).toBeVisible({ timeout: 15000 });

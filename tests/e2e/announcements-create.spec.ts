@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { ensureLearnE2EWorkspace } from "./helpers/ensure-learn-user";
-import { enterWorkspace } from "./helpers/navigation";
+import { enterWorkspace, gotoStable } from "./helpers/navigation";
 
 test("owner can publish an announcement from the announcements page", async ({ page }) => {
   const { email, password, workspaceId } = await ensureLearnE2EWorkspace();
@@ -13,9 +13,10 @@ test("owner can publish an announcement from the announcements page", async ({ p
   await expect(page).not.toHaveURL(/\/login/, { timeout: 20000 });
 
   await enterWorkspace(page, workspaceId);
-  await expect(page.getByRole("link", { name: "Announcements" })).toBeVisible({ timeout: 15000 });
 
-  await page.getByRole("link", { name: "Announcements" }).click();
+  // Go straight to the page; this spec is about publishing, and the two-tier nav
+  // keeps Announcements behind a disclosure.
+  await gotoStable(page, `/workspaces/${workspaceId}/announcements`);
   await expect(page).toHaveURL(new RegExp(`/workspaces/${workspaceId}/announcements`));
   // The button renders before hydration attaches its handler, so a first click can
   // land on inert markup. Retry until the dialog actually opens.

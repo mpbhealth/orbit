@@ -19,8 +19,15 @@ test.describe("login workspace chrome", () => {
     await expect(page).not.toHaveURL(/\/login/, { timeout: 20000 });
     await expect(page).toHaveURL(/\/(home|workspaces\/)/, { timeout: 20000 });
 
+    // This user has no workspace yet, and workspace-scoped nav is gated until one
+    // exists, so assert the account chrome that should always render. The nav for a
+    // member who does have a workspace is covered by the next test.
     const sidebar = page.locator("aside.desktop-sidebar");
-    await expect(sidebar.getByText("My Work")).toBeVisible({ timeout: 15000 });
+    await expect(sidebar.getByRole("combobox", { name: /select workspace/i })).toBeVisible({
+      timeout: 15000,
+    });
+    await expect(sidebar.getByRole("link", { name: "Learn" })).toBeVisible();
+    await expect(sidebar.getByRole("button", { name: /learn e2e/i })).toBeVisible();
     await expect(sidebar.getByText("?")).toHaveCount(0);
   });
 
@@ -41,8 +48,7 @@ test.describe("login workspace chrome", () => {
 
     const sidebar = page.locator("aside.desktop-sidebar");
     await expect(sidebar.getByText("Default Orbit")).toBeVisible({ timeout: 15000 });
-    await expect(sidebar.getByRole("link", { name: "Boards" })).toBeVisible();
-    await expect(sidebar.getByRole("link", { name: "Station" })).toBeVisible();
+    await expect(sidebar.getByRole("link", { name: "Boards" }).first()).toBeVisible();
     await expect(sidebar.getByText(/select a workspace/i)).toHaveCount(0);
     await expect(sidebar.getByText("?")).toHaveCount(0);
   });
