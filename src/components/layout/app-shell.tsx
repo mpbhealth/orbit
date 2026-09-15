@@ -3,6 +3,7 @@
 import { ReactNode } from "react";
 import { LearnModeBanner } from "@/components/learn/LearnModeBanner";
 import { TrainingModeBanner } from "@/components/learn/TrainingModeBanner";
+import { MobileAppBar } from "@/components/layout/mobile-app-bar";
 import { cn } from "@/lib/utils/cn";
 
 interface AppShellProps {
@@ -24,6 +25,7 @@ export function AppShell({ children }: AppShellProps) {
     >
       <TrainingModeBanner />
       <LearnModeBanner />
+      <MobileAppBar />
       <div className="flex min-h-0 flex-1 overflow-hidden">{children}</div>
     </div>
   );

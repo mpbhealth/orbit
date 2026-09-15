@@ -28,7 +28,7 @@ interface HeaderProps {
 
 export function Header({ title, breadcrumbs, boardId, workspaceId }: HeaderProps) {
   const pathname = usePathname();
-  const { isMobile, isTablet, toggleSidebar } = useMobile();
+  const { isMobile } = useMobile();
 
   const boardBase =
     boardId && workspaceId ? `/workspaces/${workspaceId}/boards/${boardId}` : "";
@@ -86,21 +86,9 @@ export function Header({ title, breadcrumbs, boardId, workspaceId }: HeaderProps
   return (
     <header className={cn(
       "flex h-14 items-center justify-between border-b bg-card",
-      "px-3 sm:px-4 lg:px-6",
-      "safe-area-top"
+      "px-3 sm:px-4 lg:px-6"
     )}>
       <div className="flex items-center gap-2 min-w-0 flex-1">
-        {/* Hamburger menu for mobile */}
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={toggleSidebar}
-          className="h-10 w-10 flex-shrink-0 lg:hidden"
-          aria-label="Toggle menu"
-        >
-          <Menu className="h-5 w-5" />
-        </Button>
-
         <PageBackButton />
 
         {/* Mobile logo (shown when no breadcrumbs) */}

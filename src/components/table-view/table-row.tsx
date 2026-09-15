@@ -43,6 +43,8 @@ interface TableRowProps {
   isSubitem?: boolean;
   isExpanded?: boolean;
   onToggleExpand?: () => void;
+  onAddSubitem?: () => void;
+  onConvertToItem?: () => void;
   hasSubitems?: boolean;
   isSelected?: boolean;
   onSelectionChange?: (itemId: string) => void;
@@ -62,6 +64,8 @@ export function TableRow({
   isSubitem = false,
   isExpanded = false,
   onToggleExpand,
+  onAddSubitem,
+  onConvertToItem,
   hasSubitems = false,
   isSelected = false,
   onSelectionChange,
@@ -78,7 +82,7 @@ export function TableRow({
   const rowColor = rowColorForItem(item, columns, config.colorRules);
 
   const subitemCount = item.subitemCount || 0;
-  const showExpandToggle = !isSubitem && (hasSubitems || subitemCount > 0);
+  const showExpandToggle = !isSubitem && Boolean(onToggleExpand);
 
   const handleNameSave = async () => {
     if (name.trim() !== item.name) {
@@ -106,29 +110,24 @@ export function TableRow({
       }}
     >
       {/* Row actions / expand toggle / checkbox */}
-      <div className="w-12 shrink-0 flex items-center justify-center sticky left-0 z-10 bg-card">
-        {/* Show checkbox or expand toggle based on context */}
-        {onSelectionChange && !isSubitem ? (
-          <div className={cn(
-            "transition-opacity",
-            isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-100"
-          )}>
-            <Checkbox
-              checked={isSelected}
-              onCheckedChange={() => onSelectionChange(item.id)}
-            />
-          </div>
-        ) : showExpandToggle ? (
+      <div className="w-12 shrink-0 flex items-center justify-center gap-0.5 sticky left-0 z-10 bg-card">
+        {showExpandToggle ? (
           <Button
             variant="ghost"
             size="icon"
-            className="h-7 w-7"
+            className="h-6 w-6"
+            aria-expanded={isExpanded}
+            aria-label={isExpanded ? "Collapse subitems" : "Expand subitems"}
             onClick={onToggleExpand}
           >
-            {isExpanded ? (
-              <ChevronDown className="h-4 w-4" />
+            {isExpanded || hasSubitems || subitemCount > 0 ? (
+              isExpanded ? (
+                <ChevronDown className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronRight className="h-3.5 w-3.5" />
+              )
             ) : (
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/50" />
             )}
           </Button>
         ) : (
@@ -138,8 +137,8 @@ export function TableRow({
                 variant="ghost"
                 size="icon"
                 className={cn(
-                  "h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity",
-                  isSubitem && "ml-4"
+                  "h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity",
+                  isSubitem && "ml-1"
                 )}
               >
                 <MoreHorizontal className="h-4 w-4" />
@@ -150,6 +149,12 @@ export function TableRow({
                 <ExternalLink className="mr-2 h-4 w-4" />
                 Open
               </DropdownMenuItem>
+              {canEdit && onConvertToItem && (
+                <DropdownMenuItem onClick={onConvertToItem}>
+                  <ListTree className="mr-2 h-4 w-4" />
+                  Convert to item
+                </DropdownMenuItem>
+              )}
               {canEdit && (
                 <DropdownMenuItem
                   onClick={handleDelete}
@@ -161,6 +166,17 @@ export function TableRow({
               )}
             </DropdownMenuContent>
           </DropdownMenu>
+        )}
+        {onSelectionChange && !isSubitem && (
+          <Checkbox
+            checked={isSelected}
+            onCheckedChange={() => onSelectionChange(item.id)}
+            className={cn(
+              "h-3.5 w-3.5",
+              !isSelected && "opacity-0 group-hover:opacity-100"
+            )}
+            aria-label={`Select ${item.name}`}
+          />
         )}
       </div>
 
@@ -207,6 +223,39 @@ export function TableRow({
               {item.name}
             </span>
             <div className="flex items-center gap-1 shrink-0">
+              {!isSubitem && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6 opacity-0 group-hover:opacity-100"
+                      onClick={(event) => event.stopPropagation()}
+                      aria-label="Item actions"
+                    >
+                      <MoreHorizontal className="h-3.5 w-3.5" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" onClick={(event) => event.stopPropagation()}>
+                    <DropdownMenuItem onClick={() => onItemClick?.(item.id)}>
+                      <ExternalLink className="mr-2 h-4 w-4" />
+                      Open
+                    </DropdownMenuItem>
+                    {canEdit && onAddSubitem && (
+                      <DropdownMenuItem onClick={onAddSubitem}>
+                        <ListTree className="mr-2 h-4 w-4" />
+                        Add subitem
+                      </DropdownMenuItem>
+                    )}
+                    {canEdit && (
+                      <DropdownMenuItem onClick={handleDelete} className="text-destructive">
+                        <Trash2 className="mr-2 h-4 w-4" />
+                        Delete
+                      </DropdownMenuItem>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
               {subitemCount > 0 && (
                 <Tooltip>
                   <TooltipTrigger asChild>

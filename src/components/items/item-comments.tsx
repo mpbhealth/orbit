@@ -227,7 +227,7 @@ export function ItemComments({
           <LearnSpot id="item.comments">
           <FeatureTip tipId="boards.mentions">
           <RichEditor
-            placeholder="Write a comment… Use @name to mention"
+            placeholder="Write an update / mention others with @"
             onChange={(html, text) => {
               setBodyHtml(html);
               setBody(text);

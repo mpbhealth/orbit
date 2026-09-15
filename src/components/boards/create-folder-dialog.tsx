@@ -16,12 +16,15 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { createFolder } from "@/lib/actions/folders";
+import type { ReactNode } from "react";
 
 interface CreateFolderDialogProps {
   workspaceId: string;
+  trigger?: ReactNode;
+  onCreated?: () => void;
 }
 
-export function CreateFolderDialog({ workspaceId }: CreateFolderDialogProps) {
+export function CreateFolderDialog({ workspaceId, trigger, onCreated }: CreateFolderDialogProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,16 +43,19 @@ export function CreateFolderDialog({ workspaceId }: CreateFolderDialogProps) {
     }
 
     setOpen(false);
+    onCreated?.();
     router.refresh();
   };
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline">
-          <FolderPlus className="mr-2 h-4 w-4" />
-          New Folder
-        </Button>
+        {trigger ?? (
+          <Button variant="outline">
+            <FolderPlus className="mr-2 h-4 w-4" />
+            New Folder
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent className="sm:max-w-[400px]">
         <DialogHeader>

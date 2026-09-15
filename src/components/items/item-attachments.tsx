@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, useRef } from "react";
-import { Upload, File, Trash2, Download, Loader2 } from "lucide-react";
+import { useRef, useState } from "react";
+import { Download, File, Loader2, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { useSupabaseClient, useUser } from "@/providers/supabase-provider";
+import { ingestFile } from "@/lib/files/ingest";
+import { useSupabaseClient } from "@/providers/supabase-provider";
 import { formatRelativeTime } from "@/lib/utils/dates";
+import { cn } from "@/lib/utils/cn";
 import type { AttachmentWithUrl } from "@/types/app.types";
 
 interface ItemAttachmentsProps {
@@ -15,96 +17,76 @@ interface ItemAttachmentsProps {
   attachments: AttachmentWithUrl[];
   canEdit: boolean;
   onAttachmentAdded: (attachment: AttachmentWithUrl) => void;
+  onAttachmentRemoved?: (attachment: AttachmentWithUrl) => void;
+}
+
+function isImage(attachment: AttachmentWithUrl) {
+  return attachment.mime_type.startsWith("image/") || /\.(png|jpe?g|gif|webp|svg)$/i.test(attachment.file_name);
 }
 
 export function ItemAttachments({
   itemId,
   workspaceId,
-  boardId,
   attachments,
   canEdit,
   onAttachmentAdded,
+  onAttachmentRemoved,
 }: ItemAttachmentsProps) {
   const supabase = useSupabaseClient();
-  const { user } = useUser();
   const [isUploading, setIsUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
+  const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !user) return;
-
+  const uploadFiles = async (fileList: File[]) => {
+    if (!canEdit || fileList.length === 0) return;
     setIsUploading(true);
-    setUploadProgress(0);
-
     try {
-      // Generate unique path
-      const timestamp = Date.now();
-      const safeName = file.name.replace(/[^a-zA-Z0-9.-]/g, "_");
-      const storagePath = `${workspaceId}/${boardId}/${itemId}/${timestamp}-${safeName}`;
-
-      // Upload to Supabase Storage
-      const { error: uploadError } = await supabase.storage
-        .from("attachments")
-        .upload(storagePath, file, {
-          cacheControl: "3600",
-          upsert: false,
+      for (const file of fileList) {
+        const formData = new FormData();
+        formData.append("workspaceId", workspaceId);
+        formData.append("ownerType", "item");
+        formData.append("ownerId", itemId);
+        formData.append("file", file);
+        const result = await ingestFile(formData);
+        if (!result.success || !result.data) continue;
+        const [{ data: urlData }, { data: row }] = await Promise.all([
+          supabase.storage.from("attachments").createSignedUrl(result.data.storagePath, 3600),
+          supabase
+            .from("item_attachments")
+            .select("*")
+            .eq("item_id", itemId)
+            .eq("storage_path", result.data.storagePath)
+            .maybeSingle(),
+        ]);
+        onAttachmentAdded({
+          ...(row ?? {
+            id: result.data.id,
+            item_id: itemId,
+            storage_path: result.data.storagePath,
+            file_name: result.data.fileName,
+            mime_type: result.data.mimeType,
+            size: result.data.sizeBytes,
+            created_by: "",
+            created_at: new Date().toISOString(),
+            deleted_at: null,
+          }),
+          url: urlData?.signedUrl || "",
         });
-
-      if (uploadError) throw uploadError;
-
-      // Create attachment record
-      const { data: attachment, error: dbError } = await supabase
-        .from("item_attachments")
-        .insert({
-          item_id: itemId,
-          storage_path: storagePath,
-          file_name: file.name,
-          mime_type: file.type,
-          size: file.size,
-          created_by: user.id,
-        })
-        .select()
-        .single();
-
-      if (dbError) throw dbError;
-
-      // Get signed URL
-      const { data: urlData } = await supabase.storage
-        .from("attachments")
-        .createSignedUrl(storagePath, 3600);
-
-      onAttachmentAdded({
-        ...attachment,
-        url: urlData?.signedUrl || "",
-      });
-    } catch (error) {
-      console.error("Upload failed:", error);
+      }
     } finally {
       setIsUploading(false);
-      setUploadProgress(0);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
   const handleDelete = async (attachment: AttachmentWithUrl) => {
-    try {
-      // Delete from storage
-      await supabase.storage
-        .from("attachments")
-        .remove([attachment.storage_path]);
-
-      // Delete record
-      await supabase
-        .from("item_attachments")
-        .delete()
-        .eq("id", attachment.id);
-    } catch (error) {
-      console.error("Delete failed:", error);
+    if (attachment.storage_path) {
+      await supabase.storage.from("attachments").remove([attachment.storage_path]);
     }
+    if (!attachment.id.startsWith("cell-file-")) {
+      await supabase.from("item_attachments").delete().eq("id", attachment.id);
+    }
+    onAttachmentRemoved?.(attachment);
   };
 
   const formatFileSize = (bytes: number): string => {
@@ -114,14 +96,29 @@ export function ItemAttachments({
   };
 
   return (
-    <div className="flex flex-col h-full">
-      {/* Upload button */}
+    <div className="flex h-full flex-col">
       {canEdit && (
-        <div className="mb-4">
+        <div
+          className={cn(
+            "mb-4 rounded-lg border border-dashed p-4 text-center",
+            dragOver && "border-primary bg-primary/5"
+          )}
+          onDragOver={(event) => {
+            event.preventDefault();
+            setDragOver(true);
+          }}
+          onDragLeave={() => setDragOver(false)}
+          onDrop={(event) => {
+            event.preventDefault();
+            setDragOver(false);
+            void uploadFiles(Array.from(event.dataTransfer.files));
+          }}
+        >
           <input
             ref={fileInputRef}
             type="file"
-            onChange={handleUpload}
+            multiple
+            onChange={(event) => void uploadFiles(Array.from(event.target.files ?? []))}
             className="hidden"
             disabled={isUploading}
           />
@@ -139,46 +136,44 @@ export function ItemAttachments({
             ) : (
               <>
                 <Upload className="mr-2 h-4 w-4" />
-                Upload File
+                Drop files or browse
               </>
             )}
           </Button>
         </div>
       )}
 
-      {/* Attachments list */}
       <ScrollArea className="flex-1 -mx-4 px-4">
         {attachments.length === 0 ? (
-          <p className="text-center text-muted-foreground py-8">
-            No attachments yet.
-          </p>
+          <p className="py-8 text-center text-muted-foreground">No files yet.</p>
         ) : (
           <div className="space-y-2">
             {attachments.map((attachment) => (
               <div
                 key={attachment.id}
-                className="flex items-center gap-3 p-3 rounded-lg border bg-muted/30 hover:bg-muted/50 transition-colors group"
+                className="group flex items-center gap-3 rounded-lg border bg-muted/30 p-3 transition-colors hover:bg-muted/50"
               >
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <File className="h-5 w-5" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate">
-                    {attachment.file_name}
-                  </p>
+                {isImage(attachment) && attachment.url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={attachment.url}
+                    alt=""
+                    className="h-10 w-10 rounded-md object-cover"
+                  />
+                ) : (
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <File className="h-5 w-5" />
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{attachment.file_name}</p>
                   <p className="text-xs text-muted-foreground">
-                    {formatFileSize(attachment.size)} •{" "}
-                    {formatRelativeTime(attachment.created_at)}
+                    {formatFileSize(attachment.size)} • {formatRelativeTime(attachment.created_at)}
                   </p>
                 </div>
-                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                <div className="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
                   {attachment.url && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8"
-                      asChild
-                    >
+                    <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
                       <a
                         href={attachment.url}
                         download={attachment.file_name}
@@ -194,7 +189,7 @@ export function ItemAttachments({
                       variant="ghost"
                       size="icon"
                       className="h-8 w-8 text-destructive"
-                      onClick={() => handleDelete(attachment)}
+                      onClick={() => void handleDelete(attachment)}
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
@@ -208,4 +203,3 @@ export function ItemAttachments({
     </div>
   );
 }
-

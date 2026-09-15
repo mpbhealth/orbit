@@ -775,6 +775,56 @@ export async function createSubitem(
   return { success: true, data: { id: data.id } };
 }
 
+export async function convertSubitemToItem(
+  itemId: string
+): Promise<ActionResult> {
+  const access = await requireItemAccess(itemId);
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
+  const guestBlock = guestWriteBlocked(access);
+  if (guestBlock) return guestBlock;
+
+  const { data: item, error: itemError } = await access.supabase
+    .from("board_items")
+    .select("parent_id, group_id")
+    .eq("id", itemId)
+    .is("deleted_at", null)
+    .single();
+
+  if (itemError || !item) {
+    return { success: false, error: "Item not found" };
+  }
+  if (!item.parent_id) {
+    return { success: false, error: "Item is not a subitem" };
+  }
+
+  const { data: lastItem } = await access.supabase
+    .from("board_items")
+    .select("position")
+    .eq("group_id", item.group_id)
+    .is("parent_id", null)
+    .is("deleted_at", null)
+    .order("position", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const { error } = await access.supabase
+    .from("board_items")
+    .update({
+      parent_id: null,
+      position: (lastItem?.position ?? -1) + 1,
+    })
+    .eq("id", itemId);
+
+  if (error) {
+    return { success: false, error: error.message };
+  }
+
+  revalidatePath("/", "layout");
+  return { success: true };
+}
+
 // ============================================================================
 // DEPENDENCY ACTIONS
 // ============================================================================

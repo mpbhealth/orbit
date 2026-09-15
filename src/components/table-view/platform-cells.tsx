@@ -358,29 +358,31 @@ export function FileCell({
   const [url, setUrl] = useState("");
   const [uploading, setUploading] = useState(false);
 
-  const label = files.length === 0 ? "" : files.length === 1 ? files[0].name : `${files.length} files`;
+  const [dragOver, setDragOver] = useState(false);
+  const label = files.length === 0 ? "Add file" : files.length === 1 ? files[0].name : `${files.length} files`;
 
-  const handleUpload = async (file: File) => {
-    if (!itemId || !workspaceId) return;
+  const handleUpload = async (incoming: File[]) => {
+    if (!itemId || !workspaceId || incoming.length === 0) return;
     setUploading(true);
     try {
       const { ingestFile } = await import("@/lib/files/ingest");
       const { createClient } = await import("@/lib/supabase/client");
-      const formData = new FormData();
-      formData.append("workspaceId", workspaceId);
-      formData.append("ownerType", "item");
-      formData.append("ownerId", itemId);
-      formData.append("file", file);
-      const result = await ingestFile(formData);
-      if (!result.success || !result.data) return;
       const supabase = createClient();
-      const { data } = await supabase.storage
-        .from("attachments")
-        .createSignedUrl(result.data.storagePath, 60 * 60 * 24 * 7);
-      onSave([
-        ...files,
-        { name: result.data.fileName, url: data?.signedUrl || result.data.storagePath },
-      ]);
+      const next = [...files];
+      for (const file of incoming) {
+        const formData = new FormData();
+        formData.append("workspaceId", workspaceId);
+        formData.append("ownerType", "item");
+        formData.append("ownerId", itemId);
+        formData.append("file", file);
+        const result = await ingestFile(formData);
+        if (!result.success || !result.data) continue;
+        const { data } = await supabase.storage
+          .from("attachments")
+          .createSignedUrl(result.data.storagePath, 60 * 60 * 24 * 7);
+        next.push({ name: result.data.fileName, url: data?.signedUrl || result.data.storagePath });
+      }
+      onSave(next);
     } finally {
       setUploading(false);
     }
@@ -392,13 +394,26 @@ export function FileCell({
         <Button
           variant="ghost"
           size="sm"
+          onDragOver={(event) => {
+            if (!canEdit) return;
+            event.preventDefault();
+            setDragOver(true);
+          }}
+          onDragLeave={() => setDragOver(false)}
+          onDrop={(event) => {
+            if (!canEdit) return;
+            event.preventDefault();
+            setDragOver(false);
+            void handleUpload(Array.from(event.dataTransfer.files));
+          }}
           className={cn(
             "h-7 px-1 text-sm justify-start font-normal w-full",
-            files.length === 0 && "text-muted-foreground"
+            files.length === 0 && "text-muted-foreground",
+            dragOver && "bg-primary/10"
           )}
         >
-          {files.length > 0 && <Paperclip className="mr-1 h-3 w-3 shrink-0" />}
-          <span className="truncate">{label}</span>
+          <Paperclip className="mr-1 h-3 w-3 shrink-0" />
+          <span className="truncate">{uploading ? "Uploading…" : label}</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-72 space-y-2 p-3" align="start">
@@ -440,11 +455,11 @@ export function FileCell({
             {itemId && workspaceId && (
               <Input
                 type="file"
+                multiple
                 className="h-8 text-xs"
                 disabled={uploading}
                 onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  if (file) void handleUpload(file);
+                  void handleUpload(Array.from(event.target.files ?? []));
                   event.target.value = "";
                 }}
               />

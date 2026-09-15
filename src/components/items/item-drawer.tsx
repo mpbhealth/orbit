@@ -22,6 +22,7 @@ import { InlineCell } from "@/components/table-view/inline-cell";
 import { ChecklistOnVisit } from "@/components/learn/ChecklistOnVisit";
 import { LearnSpot } from "@/components/learn/LearnSpot";
 import { updateItem } from "@/lib/actions/items";
+import { appendFileRefsToItemColumns, removeFileRefsFromItemColumns } from "@/lib/files/sync-cells";
 import { formatDate, isOverdue, isDueSoon } from "@/lib/utils/dates";
 import { cn } from "@/lib/utils/cn";
 import { useSupabaseClient } from "@/providers/supabase-provider";
@@ -110,10 +111,17 @@ export function ItemDrawer({
           return value?.files ?? [];
         });
 
-      const fromStorage = (attachmentsRes.data || []).map((attachment) => ({
-        ...attachment,
-        url: "",
-      }));
+      const fromStorage = await Promise.all(
+        (attachmentsRes.data || []).map(async (attachment) => {
+          const { data: urlData } = attachment.storage_path
+            ? await supabase.storage.from("attachments").createSignedUrl(attachment.storage_path, 3600)
+            : { data: null };
+          return {
+            ...attachment,
+            url: urlData?.signedUrl || "",
+          };
+        })
+      );
       const fromCells = cellFiles
         .filter((file) => !fromStorage.some((attachment) => attachment.file_name === file.name))
         .map((file, index) => ({
@@ -282,8 +290,17 @@ export function ItemDrawer({
       </div>
 
       {/* Tabs */}
-      <Tabs defaultValue="details" className="flex-1 flex flex-col overflow-hidden">
+      <Tabs defaultValue="comments" className="flex-1 flex flex-col overflow-hidden">
         <TabsList className="mx-4 mt-4 flex-wrap h-auto gap-1">
+          <LearnSpot id="item.comments">
+            <TabsTrigger value="comments">Updates ({comments.length})</TabsTrigger>
+          </LearnSpot>
+          <LearnSpot id="item.files">
+            <TabsTrigger value="attachments">Files ({attachments.length})</TabsTrigger>
+          </LearnSpot>
+          <LearnSpot id="item.activity">
+            <TabsTrigger value="activity">Activity</TabsTrigger>
+          </LearnSpot>
           <LearnSpot id="item.subitems">
             <TabsTrigger value="details" className="gap-1.5">
               <ListTree className="h-3.5 w-3.5" />
@@ -295,19 +312,6 @@ export function ItemDrawer({
               <Timer className="h-3.5 w-3.5" />
               Time
             </TabsTrigger>
-          </LearnSpot>
-          <LearnSpot id="item.comments">
-            <TabsTrigger value="comments">
-              Comments ({comments.length})
-            </TabsTrigger>
-          </LearnSpot>
-          <LearnSpot id="item.files">
-            <TabsTrigger value="attachments">
-              Files ({attachments.length})
-            </TabsTrigger>
-          </LearnSpot>
-          <LearnSpot id="item.activity">
-            <TabsTrigger value="activity">Activity</TabsTrigger>
           </LearnSpot>
         </TabsList>
 
@@ -401,9 +405,19 @@ export function ItemDrawer({
               boardId={item.board_id}
               attachments={attachments}
               canEdit={canEdit}
-              onAttachmentAdded={(attachment) =>
-                setAttachments((prev) => [attachment, ...prev])
-              }
+              onAttachmentAdded={(attachment) => {
+                setAttachments((prev) => [attachment, ...prev]);
+                if (attachment.url) {
+                  void appendFileRefsToItemColumns(item, columns, {
+                    name: attachment.file_name,
+                    url: attachment.url,
+                  });
+                }
+              }}
+              onAttachmentRemoved={(attachment) => {
+                setAttachments((prev) => prev.filter((entry) => entry.id !== attachment.id));
+                void removeFileRefsFromItemColumns(item, columns, attachment.file_name);
+              }}
             />
             <LearnSpot id="item.mail">
               <ItemMailLinks workspaceId={workspaceId} itemId={item.id} />

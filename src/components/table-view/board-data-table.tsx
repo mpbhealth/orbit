@@ -16,7 +16,7 @@ import { AddColumnDialog } from "./add-column-dialog";
 import { BulkActionToolbar } from "./bulk-action-toolbar";
 import { ItemDrawer } from "@/components/items/item-drawer";
 import { LearnSpot } from "@/components/learn/LearnSpot";
-import { createItem } from "@/lib/actions/items";
+import { convertSubitemToItem, createItem, createSubitem } from "@/lib/actions/items";
 import { reorderBoardColumns, updateGroup } from "@/lib/actions/boards";
 import { toast } from "@/lib/hooks/use-toast";
 import { canEditItems } from "@/lib/utils/permissions";
@@ -49,6 +49,7 @@ type VirtualRow =
   | { type: "group-header"; group: DisplayGroup }
   | { type: "item"; item: ItemWithCells; isExpanded: boolean; groupColor: string | null }
   | { type: "subitem"; item: ItemWithCells; parentId: string; groupColor: string | null }
+  | { type: "add-subitem"; parentId: string; groupColor: string | null }
   | { type: "add-item"; groupId: string }
   | { type: "group-footer"; group: DisplayGroup };
 
@@ -67,6 +68,10 @@ export function BoardDataTable({
   const [subitemsByParent, setSubitemsByParent] = useState<Record<string, ItemWithCells[]>>({});
   const [newItemName, setNewItemName] = useState<Record<string, string>>({});
   const [isAddingItem, setIsAddingItem] = useState<Record<string, boolean>>({});
+  const [newSubitemName, setNewSubitemName] = useState<Record<string, string>>({});
+  const [isAddingSubitem, setIsAddingSubitem] = useState<Record<string, boolean>>({});
+  const addSubitemRef = useRef<HTMLInputElement | null>(null);
+  const [focusSubitemParentId, setFocusSubitemParentId] = useState<string | null>(null);
   const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set());
   const [openItemId, setOpenItemId] = useState<string | null>(null);
   const [draftWidths, setDraftWidths] = useState<Record<string, number>>({});
@@ -160,11 +165,18 @@ export function BoardDataTable({
         for (const item of group.items) {
           const isExpanded = expandedItems.has(item.id);
           rows.push({ type: "item", item, isExpanded, groupColor: group.color });
-          if (isExpanded && subitemsByParent[item.id]) {
-            for (const subitem of subitemsByParent[item.id]) {
+          if (isExpanded) {
+            for (const subitem of subitemsByParent[item.id] ?? []) {
               rows.push({
                 type: "subitem",
                 item: subitem,
+                parentId: item.id,
+                groupColor: group.color,
+              });
+            }
+            if (canEdit) {
+              rows.push({
+                type: "add-subitem",
                 parentId: item.id,
                 groupColor: group.color,
               });
@@ -307,6 +319,16 @@ export function BoardDataTable({
     [board.groups, router]
   );
 
+  const loadSubitems = useCallback(async (itemId: string) => {
+    const response = await fetch(`/api/items/${itemId}/subitems`);
+    if (!response.ok) return;
+    const data = await response.json();
+    setSubitemsByParent((prev) => ({
+      ...prev,
+      [itemId]: data.subitems || [],
+    }));
+  }, []);
+
   const toggleItemExpanded = useCallback(
     async (itemId: string) => {
       const isCurrentlyExpanded = expandedItems.has(itemId);
@@ -318,18 +340,28 @@ export function BoardDataTable({
       });
 
       if (!isCurrentlyExpanded && !subitemsByParent[itemId]) {
-        const response = await fetch(`/api/items/${itemId}/subitems`);
-        if (response.ok) {
-          const data = await response.json();
-          setSubitemsByParent((prev) => ({
-            ...prev,
-            [itemId]: data.subitems || [],
-          }));
-        }
+        await loadSubitems(itemId);
       }
     },
-    [expandedItems, subitemsByParent]
+    [expandedItems, loadSubitems, subitemsByParent]
   );
+
+  const openSubitems = useCallback(
+    async (itemId: string) => {
+      setExpandedItems((prev) => new Set(prev).add(itemId));
+      if (!subitemsByParent[itemId]) {
+        await loadSubitems(itemId);
+      }
+      setFocusSubitemParentId(itemId);
+    },
+    [loadSubitems, subitemsByParent]
+  );
+
+  useEffect(() => {
+    if (!focusSubitemParentId) return;
+    const timer = window.setTimeout(() => addSubitemRef.current?.focus(), 50);
+    return () => window.clearTimeout(timer);
+  }, [focusSubitemParentId, virtualRows.length]);
 
   const handleAddItem = async (groupId: string) => {
     const name = newItemName[groupId]?.trim();
@@ -356,6 +388,46 @@ export function BoardDataTable({
     } finally {
       setIsAddingItem((prev) => ({ ...prev, [groupId]: false }));
     }
+  };
+
+  const handleAddSubitem = async (parentId: string) => {
+    const name = newSubitemName[parentId]?.trim();
+    if (!name) return;
+
+    setIsAddingSubitem((prev) => ({ ...prev, [parentId]: true }));
+    try {
+      const result = await createSubitem(parentId, name);
+      if (!result.success) {
+        toast({
+          title: "Could not add subitem",
+          description: result.error,
+          variant: "destructive",
+        });
+        return;
+      }
+      setNewSubitemName((prev) => ({ ...prev, [parentId]: "" }));
+      await loadSubitems(parentId);
+      router.refresh();
+    } finally {
+      setIsAddingSubitem((prev) => ({ ...prev, [parentId]: false }));
+    }
+  };
+
+  const handleConvertSubitem = async (itemId: string, parentId: string) => {
+    const result = await convertSubitemToItem(itemId);
+    if (!result.success) {
+      toast({
+        title: "Could not convert subitem",
+        description: result.error,
+        variant: "destructive",
+      });
+      return;
+    }
+    setSubitemsByParent((prev) => ({
+      ...prev,
+      [parentId]: (prev[parentId] || []).filter((entry) => entry.id !== itemId),
+    }));
+    router.refresh();
   };
 
   useEffect(() => {
@@ -432,7 +504,8 @@ export function BoardDataTable({
         );
 
       case "item": {
-        const hasSubitems = (row.item.subitemCount || 0) > 0;
+        const hasSubitems =
+          (row.item.subitemCount || 0) > 0 || (subitemsByParent[row.item.id]?.length || 0) > 0;
         return (
           <div key={row.item.id} style={style}>
             <TableRow
@@ -443,7 +516,8 @@ export function BoardDataTable({
               onItemClick={setOpenItemId}
               isExpanded={row.isExpanded}
               hasSubitems={hasSubitems}
-              onToggleExpand={hasSubitems ? () => toggleItemExpanded(row.item.id) : undefined}
+              onToggleExpand={() => toggleItemExpanded(row.item.id)}
+              onAddSubitem={canEdit ? () => void openSubitems(row.item.id) : undefined}
               isSelected={selectedItems.has(row.item.id)}
               onSelectionChange={canEdit ? toggleItemSelection : undefined}
               itemWidth={displayItemWidth}
@@ -466,12 +540,74 @@ export function BoardDataTable({
               canEdit={canEdit}
               onItemClick={setOpenItemId}
               isSubitem
+              onConvertToItem={
+                canEdit ? () => void handleConvertSubitem(row.item.id, row.parentId) : undefined
+              }
               itemWidth={displayItemWidth}
               columnWidths={resolvedWidths}
               groupColor={row.groupColor}
               workspaceId={board.workspace_id}
               pinOffsets={pinOffsets}
             />
+          </div>
+        );
+
+      case "add-subitem":
+        return (
+          <div
+            key={`add-subitem-${row.parentId}`}
+            className="flex border-b bg-muted/10 hover:bg-muted/15 transition-colors"
+            style={style}
+          >
+            <div className="w-12 shrink-0 sticky left-0 bg-card" />
+            <div
+              className="shrink-0 px-4 py-2 border-r sticky left-12 bg-card pl-8"
+              style={{ width: displayItemWidth }}
+            >
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void handleAddSubitem(row.parentId);
+                }}
+                className="flex items-center gap-2"
+              >
+                <Plus className="h-4 w-4 text-muted-foreground shrink-0" />
+                <Input
+                  ref={focusSubitemParentId === row.parentId ? addSubitemRef : undefined}
+                  placeholder="Add subitem..."
+                  value={newSubitemName[row.parentId] || ""}
+                  onChange={(event) =>
+                    setNewSubitemName((prev) => ({
+                      ...prev,
+                      [row.parentId]: event.target.value,
+                    }))
+                  }
+                  disabled={isAddingSubitem[row.parentId]}
+                  className="h-8 border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 px-0"
+                />
+                {newSubitemName[row.parentId]?.trim() && (
+                  <Button
+                    type="submit"
+                    size="sm"
+                    variant="ghost"
+                    className="h-7"
+                    disabled={isAddingSubitem[row.parentId]}
+                  >
+                    Add
+                  </Button>
+                )}
+              </form>
+            </div>
+            {orderedColumns.map((column) => (
+              <div
+                key={column.id}
+                className={cn("shrink-0 border-r", pinOffsets[column.id] != null && "sticky z-10 bg-card")}
+                style={{
+                  width: resolvedWidths[column.id],
+                  ...(pinOffsets[column.id] != null ? { left: pinOffsets[column.id] } : {}),
+                }}
+              />
+            ))}
           </div>
         );
 

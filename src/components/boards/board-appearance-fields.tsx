@@ -25,7 +25,7 @@ import {
   BOARD_VISIBILITY_OPTIONS,
   type BoardIconName,
 } from "@/lib/boards/appearance";
-import type { BoardFolder, BoardVisibility } from "@/types/database.types";
+import type { BoardVisibility } from "@/types/database.types";
 
 const ICON_MAP: Record<BoardIconName, ElementType> = {
   "layout-grid": LayoutGrid,
@@ -37,7 +37,7 @@ const ICON_MAP: Record<BoardIconName, ElementType> = {
 };
 
 interface BoardAppearanceFieldsProps {
-  folders: BoardFolder[];
+  folders: Array<{ id: string; name: string }>;
   folderId: string;
   visibility: BoardVisibility;
   color: string;

@@ -1250,14 +1250,12 @@ kbd.orbit-kbd {
 
 /* === DESKTOP SIDEBAR RESPONSIVE === */
 
-/* Desktop sidebar - hidden on small mobile, visible on larger screens
-   Note: Using 640px (sm) for compatibility, ideally should be 1024px (lg) for production */
+/* Persistent sidebar only on lg+; phone/tablet use the drawer */
 .desktop-sidebar {
   display: none;
 }
 
-/* Show sidebar on sm+ screens (640px) */
-@media (min-width: 640px) {
+@media (min-width: 1024px) {
   .desktop-sidebar {
     display: flex;
   }

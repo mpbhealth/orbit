@@ -11,8 +11,10 @@ import {
   validateColumnConfig,
 } from "@/lib/columns";
 import { isBoardColor, isBoardIcon, isBoardVisibility } from "@/lib/boards/appearance";
-import { restoreBoard, softDeleteBoard } from "@/lib/db/boards";
+import { getWorkspaceBoards, restoreBoard, softDeleteBoard } from "@/lib/db/boards";
+import { getWorkspaceFolders } from "@/lib/db/folders";
 import { requireBoardAccess, requireWorkspaceMember } from "@/lib/auth/tenant";
+import type { NavBoard, NavFolder } from "@/lib/nav/workspace-tree";
 
 // ============================================================================
 // VALIDATION SCHEMAS
@@ -552,5 +554,25 @@ export async function deleteColumn(columnId: string): Promise<ActionResult> {
 
   revalidatePath("/", "layout");
   return { success: true };
+}
+
+export async function listWorkspaceNavAction(
+  workspaceId: string
+): Promise<{ folders: NavFolder[]; boards: NavBoard[] }> {
+  const [folders, boards] = await Promise.all([
+    getWorkspaceFolders(workspaceId),
+    getWorkspaceBoards(workspaceId),
+  ]);
+
+  return {
+    folders: folders.map((folder) => ({ id: folder.id, name: folder.name })),
+    boards: boards.map((board) => ({
+      id: board.id,
+      name: board.name,
+      folder_id: board.folder_id,
+      color: board.color,
+      icon: board.icon,
+    })),
+  };
 }
 

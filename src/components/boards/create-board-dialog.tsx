@@ -19,11 +19,14 @@ import {
 } from "@/components/ui/dialog";
 import { createBoard } from "@/lib/actions/boards";
 import { BoardAppearanceFields } from "./board-appearance-fields";
-import type { BoardFolder, BoardVisibility } from "@/types/database.types";
+import type { BoardVisibility } from "@/types/database.types";
+import type { ReactNode } from "react";
 
 interface CreateBoardDialogProps {
   workspaceId: string;
-  folders?: BoardFolder[];
+  folders?: Array<{ id: string; name: string }>;
+  trigger?: ReactNode;
+  onCreated?: (boardId: string) => void;
 }
 
 function SubmitButton() {
@@ -43,7 +46,12 @@ function SubmitButton() {
   );
 }
 
-export function CreateBoardDialog({ workspaceId, folders = [] }: CreateBoardDialogProps) {
+export function CreateBoardDialog({
+  workspaceId,
+  folders = [],
+  trigger,
+  onCreated,
+}: CreateBoardDialogProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -68,8 +76,8 @@ export function CreateBoardDialog({ workspaceId, folders = [] }: CreateBoardDial
     }
 
     setOpen(false);
-
     if (result.data?.id) {
+      onCreated?.(result.data.id);
       router.push(`/workspaces/${workspaceId}/boards/${result.data.id}`);
     }
   };
@@ -89,10 +97,12 @@ export function CreateBoardDialog({ workspaceId, folders = [] }: CreateBoardDial
       }}
     >
       <DialogTrigger asChild>
-        <Button>
-          <Plus className="mr-2 h-4 w-4" />
-          New Board
-        </Button>
+        {trigger ?? (
+          <Button>
+            <Plus className="mr-2 h-4 w-4" />
+            New Board
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent className="sm:max-w-[480px]">
         <DialogHeader>

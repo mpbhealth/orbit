@@ -1,0 +1,45 @@
+import { describe, expect, it } from "vitest";
+import { filterNavTree, groupBoardsForNav } from "@/lib/nav/workspace-tree";
+import { lastBoardStorageKey } from "@/lib/workspaces/last-board";
+
+const folders = [
+  { id: "f-1", name: "Final Adjustments" },
+  { id: "f-2", name: "Bugs" },
+];
+
+const boards = [
+  { id: "b-1", name: "Member Portal", folder_id: "f-1", color: null, icon: null },
+  { id: "b-2", name: "Landing Page", folder_id: "f-1", color: null, icon: null },
+  { id: "b-3", name: "Intake", folder_id: null, color: null, icon: null },
+];
+
+describe("groupBoardsForNav", () => {
+  it("nests boards under folders and keeps unfiled separate", () => {
+    const tree = groupBoardsForNav(folders, boards);
+    expect(tree.folders[0].boards.map((board) => board.id)).toEqual(["b-1", "b-2"]);
+    expect(tree.unfiled.map((board) => board.id)).toEqual(["b-3"]);
+  });
+});
+
+describe("filterNavTree", () => {
+  it("matches board names and keeps their folder", () => {
+    const tree = filterNavTree(folders, boards, "landing");
+    expect(tree.folders).toHaveLength(1);
+    expect(tree.folders[0].folder.name).toBe("Final Adjustments");
+    expect(tree.folders[0].boards.map((board) => board.name)).toEqual(["Landing Page"]);
+    expect(tree.unfiled).toEqual([]);
+  });
+
+  it("shows every board in a folder when the folder name matches", () => {
+    const tree = filterNavTree(folders, boards, "bugs");
+    expect(tree.folders[0].folder.name).toBe("Bugs");
+    expect(tree.folders[0].boards).toEqual([]);
+    expect(tree.unfiled).toEqual([]);
+  });
+});
+
+describe("lastBoardStorageKey", () => {
+  it("scopes the last board to a workspace", () => {
+    expect(lastBoardStorageKey("ws-1")).toBe("orbit-last-board:ws-1");
+  });
+});

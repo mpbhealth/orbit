@@ -1,11 +1,10 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  LayoutGrid,
   Bell,
   Settings,
   LayoutDashboard,
@@ -27,6 +26,8 @@ import {
   Trash2,
   BookOpen,
   FileText,
+  ChevronDown,
+  ChevronRight,
 } from "lucide-react";
 import { AryxLogo } from "@/components/brand/aryx-logo";
 import { cn } from "@/lib/utils/cn";
@@ -40,6 +41,8 @@ import { LearnSpot } from "@/components/learn/LearnSpot";
 import { useCurrentWorkspace } from "@/providers/workspace-provider";
 import { useMobile } from "@/providers/mobile-provider";
 import { APP, workspacePath } from "@/lib/nav";
+import { rememberBoardFromPath } from "@/lib/workspaces/last-board";
+import { WorkspaceBoardTree } from "./workspace-board-tree";
 
 interface NavItem {
   href: string;
@@ -59,6 +62,11 @@ export function Sidebar() {
   const workspaceId = workspace?.id;
   const isGuest = Boolean(workspace?.isGuest);
   const ws = (page: string) => (workspaceId ? workspacePath(workspaceId, page) : "");
+  const [moreOpen, setMoreOpen] = useState(false);
+
+  useEffect(() => {
+    rememberBoardFromPath(pathname);
+  }, [pathname]);
 
   const mainNavItems: NavItem[] = [
     ...(!isGuest
@@ -68,7 +76,6 @@ export function Sidebar() {
             label: "Station",
             icon: Rocket,
             requiresWorkspace: true,
-            badge: "NEW",
             tourId: "nav-station",
             learnSpotId: "nav.station",
           } satisfies NavItem,
@@ -83,37 +90,28 @@ export function Sidebar() {
       learnSpotId: "nav.my-work",
     },
     {
-      href: ws("boards"),
-      label: "Boards",
-      icon: LayoutGrid,
-      requiresWorkspace: true,
-      tourId: "nav-boards",
-      learnSpotId: "nav.boards",
-    },
-    ...(!isGuest
-      ? [
-          {
-            href: ws("docs"),
-            label: "Docs",
-            icon: FileText,
-            requiresWorkspace: true,
-            learnSpotId: "nav.docs",
-          },
-          {
-            href: ws("recycle-bin"),
-            label: "Recycle Bin",
-            icon: Trash2,
-            requiresWorkspace: true,
-            learnSpotId: "nav.recycle",
-          },
-        ]
-      : []),
-    {
       href: APP.notifications,
       label: "Notifications",
       icon: Bell,
       requiresWorkspace: false,
       learnSpotId: "nav.notifications",
+    },
+  ];
+
+  const moreItems: NavItem[] = [
+    {
+      href: ws("docs"),
+      label: "Docs",
+      icon: FileText,
+      requiresWorkspace: true,
+      learnSpotId: "nav.docs",
+    },
+    {
+      href: ws("recycle-bin"),
+      label: "Recycle Bin",
+      icon: Trash2,
+      requiresWorkspace: true,
+      learnSpotId: "nav.recycle",
     },
   ];
 
@@ -246,8 +244,7 @@ export function Sidebar() {
         <WorkspaceSwitcher />
       </div>
 
-      {/* Navigation */}
-      <ScrollArea className="flex-1 px-3 py-4">
+      <ScrollArea className="flex-1 px-3 py-3">
         <nav className="space-y-1">
           {mainNavItems.map((item) => {
             const isDisabled = item.requiresWorkspace && !workspaceId;
@@ -263,90 +260,101 @@ export function Sidebar() {
           })}
         </nav>
 
+        <Separator className="my-3" />
+
+        {isLoading ? (
+          <div className="flex items-center justify-center py-4">
+            <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+          </div>
+        ) : workspaceId ? (
+          <WorkspaceBoardTree
+            workspaceId={workspaceId}
+            workspaceRole={workspace?.role ?? null}
+            onNavigate={handleNavClick}
+          />
+        ) : (
+          <p className="px-3 py-2 text-xs text-muted-foreground">
+            Select a workspace to see boards
+          </p>
+        )}
+
         {!isGuest && (
           <>
-            <Separator className="my-4" />
-
-            <div className="mb-2">
-              <p className="px-3 text-xs font-semibold text-foreground/65 uppercase tracking-wider">
-                Workspace
-              </p>
-            </div>
-
-            {isLoading ? (
-              <div className="flex items-center justify-center py-4">
-                <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+            <Separator className="my-3" />
+            <button
+              type="button"
+              onClick={() => setMoreOpen((open) => !open)}
+              className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs font-semibold uppercase tracking-wider text-foreground/65 hover:text-foreground"
+            >
+              {moreOpen ? (
+                <ChevronDown className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronRight className="h-3.5 w-3.5" />
+              )}
+              More
+            </button>
+            {moreOpen && (
+              <div className="space-y-1 pb-2">
+                {workspaceId ? (
+                  <>
+                    <nav className="space-y-1">
+                      {moreItems.map((item) => (
+                        <NavLink
+                          key={item.label}
+                          item={item}
+                          isActive={pathname === item.href || pathname.startsWith(`${item.href}/`)}
+                          onClick={handleNavClick}
+                        />
+                      ))}
+                      {phase2Items.map((item) => (
+                        <NavLink
+                          key={item.label}
+                          item={item}
+                          isActive={pathname === item.href || pathname.startsWith(`${item.href}/`)}
+                          onClick={handleNavClick}
+                        />
+                      ))}
+                    </nav>
+                    <Separator className="my-2" />
+                    <nav className="space-y-1">
+                      {adminItems.map((item) => (
+                        <NavLink
+                          key={item.label}
+                          item={item}
+                          isActive={pathname === item.href || pathname.startsWith(`${item.href}/`)}
+                          onClick={handleNavClick}
+                        />
+                      ))}
+                      <NavLink
+                        item={{
+                          href: ws("webhooks"),
+                          label: "Webhooks",
+                          icon: Plug,
+                          requiresWorkspace: true,
+                          learnSpotId: "nav.webhooks",
+                        }}
+                        isActive={pathname.includes("/webhooks")}
+                        onClick={handleNavClick}
+                      />
+                      <NavLink
+                        item={{
+                          href: ws("settings"),
+                          label: "Settings",
+                          icon: Settings,
+                          requiresWorkspace: true,
+                          learnSpotId: "nav.settings",
+                        }}
+                        isActive={pathname.includes("/settings")}
+                        onClick={handleNavClick}
+                      />
+                    </nav>
+                  </>
+                ) : (
+                  <p className="px-3 py-2 text-xs text-muted-foreground">
+                    Select a workspace to access these features
+                  </p>
+                )}
               </div>
-            ) : !workspaceId ? (
-              <div className="px-3 py-2 text-xs text-muted-foreground">
-                Select a workspace to access these features
-              </div>
-            ) : (
-              <nav className="space-y-1">
-                {phase2Items.map((item) => (
-                  <NavLink
-                    key={item.label}
-                    item={item}
-                    isActive={pathname === item.href || pathname.startsWith(item.href + "/")}
-                    disabled={false}
-                    onClick={handleNavClick}
-                  />
-                ))}
-              </nav>
-            )}
-
-            <Separator className="my-4" />
-
-            <div className="mb-2">
-              <p className="px-3 text-xs font-semibold text-foreground/65 uppercase tracking-wider">
-                Admin
-              </p>
-            </div>
-
-            {isLoading ? (
-              <div className="flex items-center justify-center py-4">
-                <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-              </div>
-            ) : !workspaceId ? (
-              <div className="px-3 py-2 text-xs text-muted-foreground">
-                Select a workspace to manage settings
-              </div>
-            ) : (
-              <nav className="space-y-1">
-                {adminItems.map((item) => (
-                  <NavLink
-                    key={item.label}
-                    item={item}
-                    isActive={pathname === item.href || pathname.startsWith(item.href + "/")}
-                    disabled={false}
-                    onClick={handleNavClick}
-                  />
-                ))}
-                <NavLink
-                  item={{
-                    href: ws("webhooks"),
-                    label: "Webhooks",
-                    icon: Plug,
-                    requiresWorkspace: true,
-                    learnSpotId: "nav.webhooks",
-                  }}
-                  isActive={pathname.includes("/webhooks")}
-                  disabled={false}
-                  onClick={handleNavClick}
-                />
-                <NavLink
-                  item={{
-                    href: ws("settings"),
-                    label: "Settings",
-                    icon: Settings,
-                    requiresWorkspace: true,
-                    learnSpotId: "nav.settings",
-                  }}
-                  isActive={pathname.includes("/settings")}
-                  disabled={false}
-                  onClick={handleNavClick}
-                />
-              </nav>
             )}
           </>
         )}
