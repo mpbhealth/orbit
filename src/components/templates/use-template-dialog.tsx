@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { createBoardFromTemplateAction } from "@/lib/actions/templates";
+import { themedTint } from "@/lib/utils/contrast";
 import { parseTemplateJson } from "@/lib/utils/templates";
 import type { BoardTemplate } from "@/types/database.types";
 
@@ -98,7 +99,10 @@ export function UseTemplateDialog({
                       key={i}
                       variant="outline"
                       className="text-xs"
-                      style={{ borderColor: group.color, color: group.color }}
+                      style={{
+                        borderColor: group.color,
+                        color: themedTint(group.color),
+                      }}
                     >
                       {group.name}
                     </Badge>

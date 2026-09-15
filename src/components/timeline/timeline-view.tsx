@@ -36,6 +36,7 @@ import {
 } from "@/components/ui/tooltip";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils/cn";
+import { contrastText } from "@/lib/utils/contrast";
 import { getBoardBlockEdgesAction, updateCell, updateItem } from "@/lib/actions/items";
 import { criticalPathIds } from "@/lib/gantt/critical-path";
 import type { ItemWithCells, BoardWithGroups } from "@/types/app.types";
@@ -453,6 +454,7 @@ export function TimelineView({
                           left: barStyle.left,
                           width: barStyle.width,
                           backgroundColor: color,
+                          color: contrastText(color),
                         }}
                         draggable={canEdit && !resizing}
                         onDragStart={(event) => {
@@ -481,7 +483,7 @@ export function TimelineView({
                             }}
                           />
                         )}
-                        <span className="px-2 text-xs text-white font-medium truncate block leading-6">
+                        <span className="px-2 text-xs font-medium truncate block leading-6">
                           {item.name}
                         </span>
                         {canEdit && (

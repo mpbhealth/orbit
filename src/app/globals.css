@@ -28,8 +28,11 @@
     --muted: 210 30% 94%;
     --muted-foreground: 215.4 20% 35%;  /* much darker for better contrast (was 46.9%) */
 
-    --accent: 16 86% 42%;
-    --accent-foreground: 210 40% 98%;
+    /* Subtle highlight — never brand orange. Orange is --primary.
+       Ghost/outline hover uses accent + accent-foreground; if foreground
+       is white/black here, labels vanish on light/dark chrome. */
+    --accent: 210 28% 93%;
+    --accent-foreground: 222.2 47% 11.2%;
 
     --destructive: 346 87% 48%;
     --destructive-foreground: 210 40% 98%;
@@ -77,8 +80,8 @@
     --muted: 234 22% 20%;
     --muted-foreground: 215 16% 78%;
 
-    --accent: 29 100% 50%;
-    --accent-foreground: 240 8% 8%;
+    --accent: 234 20% 24%;
+    --accent-foreground: 210 40% 98%;
 
     --destructive: 346 87% 60%;
     --destructive-foreground: 210 40% 98%;
@@ -401,6 +404,7 @@
 
 .orbit-input {
   @apply rounded-xl border transition-all duration-200;
+  color: hsl(var(--foreground));
   background: rgba(15, 23, 42, 0.40);
   border-color: rgba(255, 255, 255, 0.10);
 }
@@ -1271,6 +1275,10 @@ kbd.orbit-kbd {
 /* For pages with bottom dock */
 .pb-dock {
   padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+}
+
+html[data-dock-collapsed="true"] .app-main {
+  padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
 }
 
 /* === RESPONSIVE VISIBILITY === */

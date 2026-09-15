@@ -113,7 +113,7 @@ export function WorkspaceBoardTree({
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Search boards"
-          className="h-8 pl-8 text-sm"
+          className="h-7 border-0 bg-muted/50 pl-8 text-xs shadow-none"
         />
       </div>
 
@@ -194,11 +194,11 @@ function BoardRow({
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "relative flex min-h-9 items-center gap-2 rounded-md px-2 py-1.5 text-sm",
+        "relative flex min-h-8 items-center gap-2 rounded-md px-2 py-1 text-sm",
         indented && "pl-8",
         active
-          ? "bg-accent font-medium text-foreground"
-          : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
+          ? "bg-primary/12 font-medium text-foreground"
+          : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
       )}
     >
       <span

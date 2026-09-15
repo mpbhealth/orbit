@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils/cn";
+import { tintedChipStyle } from "@/lib/utils/contrast";
 import {
   BOARD_COLORS,
   BOARD_ICONS,
@@ -165,11 +166,7 @@ export function BoardGlyph({
         !color && "bg-primary/10 text-primary",
         className
       )}
-      style={
-        color
-          ? { backgroundColor: `${color}22`, color }
-          : undefined
-      }
+      style={color ? tintedChipStyle(color) : undefined}
     >
       <Icon className="h-5 w-5" />
     </div>

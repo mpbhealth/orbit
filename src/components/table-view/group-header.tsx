@@ -8,6 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useRouter } from "next/navigation";
 import { createGroup, deleteGroup, updateGroup } from "@/lib/actions/boards";
 import { toast } from "@/lib/hooks/use-toast";
+import { themedTint } from "@/lib/utils/contrast";
 
 const GROUP_COLORS = ["#6b7280", "#3b82f6", "#8b5cf6", "#ec4899", "#f59e0b", "#10b981", "#ef4444"];
 
@@ -135,8 +136,8 @@ export function GroupHeader({
       ) : (
         <button
           type="button"
-          className="font-medium text-sm truncate text-left"
-          style={{ color: color || undefined }}
+          className="font-medium text-sm truncate text-left text-foreground"
+          style={color ? { color: themedTint(color) } : undefined}
           onClick={(event) => {
             if (!editable) return;
             event.stopPropagation();

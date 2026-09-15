@@ -24,6 +24,7 @@ import { formulaDisplayForItem } from "@/lib/formulas/item";
 import { updateCell } from "@/lib/actions/items";
 import { toast } from "@/lib/hooks/use-toast";
 import { cn } from "@/lib/utils/cn";
+import { contrastText, tintedChipStyle } from "@/lib/utils/contrast";
 import type { ItemWithCells, StatusOption, CellValue } from "@/types/app.types";
 import type { BoardColumn, Profile, Json } from "@/types/database.types";
 import {
@@ -41,15 +42,6 @@ import {
   TimelineCell,
   WeekCell,
 } from "./platform-cells";
-
-function contrastText(color?: string): string {
-  if (!color || !color.startsWith("#") || color.length < 7) return "#111827";
-  const r = parseInt(color.slice(1, 3), 16);
-  const g = parseInt(color.slice(3, 5), 16);
-  const b = parseInt(color.slice(5, 7), 16);
-  const yiq = (r * 299 + g * 587 + b * 114) / 1000;
-  return yiq >= 150 ? "#111827" : "#f8fafc";
-}
 
 interface InlineCellProps {
   item: ItemWithCells;
@@ -568,7 +560,7 @@ function DateCell({
           variant="ghost"
           size="sm"
           className={cn(
-            "h-7 px-0 text-sm justify-start font-normal",
+            "h-7 px-0 text-sm justify-start font-normal hover:text-foreground",
             !value && "text-muted-foreground"
           )}
         >
@@ -698,10 +690,7 @@ function TagsCell({
         {selectedOptions.map((option) => (
           <Badge
             key={option.id}
-            style={{
-              backgroundColor: `${option.color}20`,
-              color: option.color,
-            }}
+            style={tintedChipStyle(option.color)}
             className="text-xs"
           >
             {option.label}
@@ -723,10 +712,7 @@ function TagsCell({
               selectedOptions.map((option) => (
                 <Badge
                   key={option.id}
-                  style={{
-                    backgroundColor: `${option.color}20`,
-                    color: option.color,
-                  }}
+                  style={tintedChipStyle(option.color)}
                   className="text-xs"
                 >
                   {option.label}
@@ -747,10 +733,7 @@ function TagsCell({
               className="flex items-center justify-between w-full px-2 py-1.5 rounded hover:bg-muted"
             >
               <Badge
-                style={{
-                  backgroundColor: `${option.color}20`,
-                  color: option.color,
-                }}
+                style={tintedChipStyle(option.color)}
                 className="text-xs"
               >
                 {option.label}

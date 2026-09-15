@@ -288,9 +288,9 @@ export function MessagesContent({
                       key={channel.id}
                       onClick={() => setSelectedChannel(channel)}
                       className={cn(
-                        "w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-sm",
-                        "hover:bg-accent transition-colors",
-                        selectedChannel?.id === channel.id && "bg-accent font-medium"
+                        "w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-sm text-foreground",
+                        "hover:bg-accent hover:text-accent-foreground transition-colors",
+                        selectedChannel?.id === channel.id && "bg-primary/12 font-medium"
                       )}
                     >
                       {getChannelIcon(channel)}
@@ -315,9 +315,9 @@ export function MessagesContent({
                         key={channel.id}
                         onClick={() => setSelectedChannel(channel)}
                         className={cn(
-                          "w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-sm",
-                          "hover:bg-accent transition-colors",
-                          selectedChannel?.id === channel.id && "bg-accent font-medium"
+                        "w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-sm text-foreground",
+                        "hover:bg-accent hover:text-accent-foreground transition-colors",
+                        selectedChannel?.id === channel.id && "bg-primary/12 font-medium"
                         )}
                       >
                         <LayoutGrid className="w-4 h-4 text-muted-foreground" />
@@ -338,7 +338,7 @@ export function MessagesContent({
                 {initialData.members.slice(0, 10).map((member) => (
                   <button
                     key={member.user_id}
-                    className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors"
+                    className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-sm text-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
                   >
                     <div className="relative">
                       <Avatar className="h-6 w-6">

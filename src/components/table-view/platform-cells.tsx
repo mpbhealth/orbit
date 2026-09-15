@@ -311,7 +311,7 @@ export function TimelineCell({
           variant="ghost"
           size="sm"
           className={cn(
-            "h-7 px-2 text-sm justify-start font-normal",
+            "h-7 px-2 text-sm justify-start font-normal hover:text-foreground",
             !start && !end && "text-muted-foreground"
           )}
         >
@@ -359,7 +359,7 @@ export function FileCell({
   const [uploading, setUploading] = useState(false);
 
   const [dragOver, setDragOver] = useState(false);
-  const label = files.length === 0 ? "Add file" : files.length === 1 ? files[0].name : `${files.length} files`;
+  const label = files.length === 0 ? "" : files.length === 1 ? files[0].name : `${files.length} files`;
 
   const handleUpload = async (incoming: File[]) => {
     if (!itemId || !workspaceId || incoming.length === 0) return;
@@ -407,12 +407,17 @@ export function FileCell({
             void handleUpload(Array.from(event.dataTransfer.files));
           }}
           className={cn(
-            "h-7 px-1 text-sm justify-start font-normal w-full",
+            "h-7 px-1 text-sm justify-start font-normal w-full hover:text-foreground",
             files.length === 0 && "text-muted-foreground",
             dragOver && "bg-primary/10"
           )}
         >
-          <Paperclip className="mr-1 h-3 w-3 shrink-0" />
+          <Paperclip
+            className={cn(
+              "h-3 w-3 shrink-0",
+              files.length === 0 ? "opacity-0 group-hover:opacity-50" : "mr-1"
+            )}
+          />
           <span className="truncate">{uploading ? "Uploading…" : label}</span>
         </Button>
       </PopoverTrigger>
@@ -591,7 +596,7 @@ export function LocationCell({
         <Button
           variant="ghost"
           size="sm"
-          className={cn("h-7 px-1 text-sm justify-start font-normal w-full", !text && "text-muted-foreground")}
+          className={cn("h-7 px-1 text-sm justify-start font-normal w-full hover:text-foreground", !text && "text-muted-foreground")}
           disabled={!canEdit && !text && !hasCoords}
         >
           <span className="truncate">{text || "-"}</span>
@@ -699,7 +704,7 @@ export function ConnectCell({
         <Button
           variant="ghost"
           size="sm"
-          className={cn("h-7 px-1 text-sm justify-start font-normal w-full", !name && "text-muted-foreground")}
+          className={cn("h-7 px-1 text-sm justify-start font-normal w-full hover:text-foreground", !name && "text-muted-foreground")}
           disabled={!canEdit && !name}
         >
           <span className="truncate">{name || "-"}</span>

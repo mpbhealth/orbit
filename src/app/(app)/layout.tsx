@@ -39,7 +39,7 @@ export default async function AppLayout({
           <AssistantProvider>
             <AppShell>
               <Sidebar />
-              <main className="flex-1 overflow-auto pb-20 lg:pb-20 safe-area-bottom">
+              <main className="app-main flex-1 overflow-auto pb-20 lg:pb-20 safe-area-bottom">
                 {children}
               </main>
               <DeferredAppChrome />

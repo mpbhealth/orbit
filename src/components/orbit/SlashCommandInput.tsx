@@ -177,7 +177,7 @@ export function SlashCommandInput({ onClose, onCommand }: SlashCommandInputProps
                 "transition-colors",
                 index === selectedIndex
                   ? "bg-accent text-accent-foreground"
-                  : "hover:bg-accent/50"
+                  : "hover:bg-accent/50 hover:text-accent-foreground"
               )}
             >
               <cmd.icon className="w-4 h-4 text-muted-foreground" />

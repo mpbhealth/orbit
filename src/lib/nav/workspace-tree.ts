@@ -29,19 +29,29 @@ export function groupBoardsForNav(
   };
 }
 
+export function isImportedSubitemBoard(name: string): boolean {
+  return /^subitems of\s+/i.test(name.trim());
+}
+
+export function boardsForSidebar(boards: NavBoard[], query: string): NavBoard[] {
+  if (query.trim()) return boards;
+  return boards.filter((board) => !isImportedSubitemBoard(board.name));
+}
+
 export function filterNavTree(
   folders: NavFolder[],
   boards: NavBoard[],
   query: string
 ): { folders: NavFolderGroup[]; unfiled: NavBoard[] } {
+  const scoped = boardsForSidebar(boards, query);
   const needle = query.trim().toLowerCase();
-  if (!needle) return groupBoardsForNav(folders, boards);
+  if (!needle) return groupBoardsForNav(folders, scoped);
 
   const folderIdsByName = new Set(
     folders.filter((folder) => folder.name.toLowerCase().includes(needle)).map((folder) => folder.id)
   );
 
-  const visibleBoards = boards.filter(
+  const visibleBoards = scoped.filter(
     (board) =>
       board.name.toLowerCase().includes(needle) ||
       (board.folder_id != null && folderIdsByName.has(board.folder_id))

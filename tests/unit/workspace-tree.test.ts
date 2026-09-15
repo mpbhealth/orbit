@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterNavTree, groupBoardsForNav } from "@/lib/nav/workspace-tree";
+import { boardsForSidebar, filterNavTree, groupBoardsForNav } from "@/lib/nav/workspace-tree";
 import { lastBoardStorageKey } from "@/lib/workspaces/last-board";
 
 const folders = [
@@ -35,6 +35,19 @@ describe("filterNavTree", () => {
     expect(tree.folders[0].folder.name).toBe("Bugs");
     expect(tree.folders[0].boards).toEqual([]);
     expect(tree.unfiled).toEqual([]);
+  });
+});
+
+describe("boardsForSidebar", () => {
+  it("hides imported monday subitem boards until you search", () => {
+    const mixed = [
+      ...boards,
+      { id: "b-4", name: "Subitems of Approval Requests", folder_id: null, color: null, icon: null },
+    ];
+    expect(boardsForSidebar(mixed, "").map((board) => board.id)).toEqual(["b-1", "b-2", "b-3"]);
+    expect(filterNavTree(folders, mixed, "subitems").unfiled.map((board) => board.id)).toEqual([
+      "b-4",
+    ]);
   });
 });
 

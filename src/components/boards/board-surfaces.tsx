@@ -2,6 +2,7 @@
 
 import { Pie, PieChart, Cell, Legend, Tooltip, BarChart, Bar, XAxis, YAxis } from "recharts";
 import { SizedChart } from "@/components/charts/sized-chart";
+import { chartTick, chartTooltipStyle } from "@/components/charts/theme";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -74,7 +75,7 @@ export function KanbanSurface({
     <div className="h-full overflow-hidden p-6 flex flex-col gap-3">
       {laneColumns.length > 1 && (
         <select
-          className="h-8 w-56 rounded-md border bg-card px-2 text-sm"
+          className="h-8 w-56 rounded-md border bg-card px-2 text-sm text-foreground"
           value={statusColumn.id}
           onChange={(event) => setConfig({ ...config, kanbanColumnId: event.target.value })}
         >
@@ -172,7 +173,7 @@ export function ChartSurface({ members }: { members: Profile[] }) {
                   <Cell key={entry.name} fill={entry.color} />
                 ))}
               </Pie>
-              <Tooltip />
+              <Tooltip contentStyle={chartTooltipStyle} />
               <Legend />
             </PieChart>
           </SizedChart>
@@ -181,9 +182,9 @@ export function ChartSurface({ members }: { members: Profile[] }) {
           <h2 className="text-sm font-medium mb-4">Items by assignee</h2>
           <SizedChart height={260}>
             <BarChart data={assigneeData} layout="vertical" margin={{ left: 80 }}>
-              <XAxis type="number" allowDecimals={false} />
-              <YAxis type="category" dataKey="assignee" width={75} tick={{ fontSize: 12 }} />
-              <Tooltip />
+              <XAxis type="number" allowDecimals={false} tick={chartTick} />
+              <YAxis type="category" dataKey="assignee" width={75} tick={chartTick} />
+              <Tooltip contentStyle={chartTooltipStyle} />
               <Bar dataKey="count" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
             </BarChart>
           </SizedChart>

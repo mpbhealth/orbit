@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip } from "recharts";
 import { SizedChart } from "@/components/charts/sized-chart";
+import { chartTick, chartTooltipStyle } from "@/components/charts/theme";
 import { Loader2 } from "lucide-react";
 import { getItemsByAssigneeAction } from "@/lib/actions/dashboards";
 
@@ -45,20 +46,14 @@ export function AssigneeChart({ workspaceId, boardId }: AssigneeChartProps) {
   return (
     <SizedChart height={200}>
       <BarChart data={data} layout="vertical" margin={{ left: 80 }}>
-        <XAxis type="number" allowDecimals={false} />
-        <YAxis 
-          type="category" 
-          dataKey="assignee" 
+        <XAxis type="number" allowDecimals={false} tick={chartTick} />
+        <YAxis
+          type="category"
+          dataKey="assignee"
           width={75}
-          tick={{ fontSize: 12 }}
+          tick={chartTick}
         />
-        <Tooltip
-          contentStyle={{
-            backgroundColor: "hsl(var(--background))",
-            border: "1px solid hsl(var(--border))",
-            borderRadius: "8px",
-          }}
-        />
+        <Tooltip contentStyle={chartTooltipStyle} />
         <Bar dataKey="count" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
       </BarChart>
     </SizedChart>

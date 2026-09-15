@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { PieChart, Pie, Cell, Legend, Tooltip } from "recharts";
 import { SizedChart } from "@/components/charts/sized-chart";
+import { chartTooltipStyle } from "@/components/charts/theme";
 import { Loader2 } from "lucide-react";
 import { getItemsByStatusAction } from "@/lib/actions/dashboards";
 
@@ -74,18 +75,12 @@ export function StatusChart({ workspaceId, boardId }: StatusChartProps) {
             <Cell key={`cell-${index}`} fill={entry.color} />
           ))}
         </Pie>
-        <Tooltip
-          contentStyle={{
-            backgroundColor: "hsl(var(--background))",
-            border: "1px solid hsl(var(--border))",
-            borderRadius: "8px",
-          }}
-        />
+        <Tooltip contentStyle={chartTooltipStyle} />
         <Legend 
           layout="vertical" 
           align="right" 
           verticalAlign="middle"
-          formatter={(value) => <span className="text-xs">{value}</span>}
+          formatter={(value) => <span className="text-xs text-foreground">{value}</span>}
         />
       </PieChart>
     </SizedChart>

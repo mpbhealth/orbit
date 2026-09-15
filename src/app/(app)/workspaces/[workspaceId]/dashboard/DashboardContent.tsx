@@ -48,6 +48,7 @@ import {
   Area,
 } from "recharts";
 import { SizedChart } from "@/components/charts/sized-chart";
+import { chartTick, chartTooltipStyle } from "@/components/charts/theme";
 
 interface Board {
   id: string;
@@ -369,7 +370,7 @@ export function DashboardContent({ workspaceId, initialData }: DashboardContentP
                       <Cell key={index} fill={entry.color} />
                     ))}
                   </Pie>
-                  <Tooltip />
+                  <Tooltip contentStyle={chartTooltipStyle} />
                   <Legend />
                 </RechartsPie>
               </SizedChart>
@@ -387,9 +388,9 @@ export function DashboardContent({ workspaceId, initialData }: DashboardContentP
             <CardContent>
               <SizedChart height={200}>
                 <AreaChart data={activityOverTime}>
-                  <XAxis dataKey="date" tick={{ fontSize: 12 }} />
-                  <YAxis tick={{ fontSize: 12 }} />
-                  <Tooltip />
+                  <XAxis dataKey="date" tick={chartTick} />
+                  <YAxis tick={chartTick} />
+                  <Tooltip contentStyle={chartTooltipStyle} />
                   <Area
                     type="monotone"
                     dataKey="created"
@@ -427,14 +428,14 @@ export function DashboardContent({ workspaceId, initialData }: DashboardContentP
             <CardContent>
               <SizedChart height={250}>
                 <BarChart data={itemsByBoard} layout="vertical">
-                  <XAxis type="number" tick={{ fontSize: 12 }} />
+                  <XAxis type="number" tick={chartTick} />
                   <YAxis
                     type="category"
                     dataKey="name"
-                    tick={{ fontSize: 12 }}
+                    tick={chartTick}
                     width={100}
                   />
-                  <Tooltip />
+                  <Tooltip contentStyle={chartTooltipStyle} />
                   <Bar dataKey="items" fill="#0ea5e9" radius={[0, 4, 4, 0]} />
                 </BarChart>
               </SizedChart>
@@ -507,9 +508,9 @@ export function DashboardContent({ workspaceId, initialData }: DashboardContentP
             <CardContent>
               <SizedChart height={220}>
                 <BarChart data={throughputByWeek}>
-                  <XAxis dataKey="week" tick={{ fontSize: 12 }} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
-                  <Tooltip />
+                  <XAxis dataKey="week" tick={chartTick} />
+                  <YAxis allowDecimals={false} tick={chartTick} />
+                  <Tooltip contentStyle={chartTooltipStyle} />
                   <Bar dataKey="count" fill="#0ea5e9" radius={[4, 4, 0, 0]} name="Created" />
                 </BarChart>
               </SizedChart>
@@ -526,9 +527,9 @@ export function DashboardContent({ workspaceId, initialData }: DashboardContentP
             <CardContent>
               <SizedChart height={220}>
                 <BarChart data={agingBuckets}>
-                  <XAxis dataKey="bucket" tick={{ fontSize: 12 }} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
-                  <Tooltip />
+                  <XAxis dataKey="bucket" tick={chartTick} />
+                  <YAxis allowDecimals={false} tick={chartTick} />
+                  <Tooltip contentStyle={chartTooltipStyle} />
                   <Bar dataKey="count" fill="#8b5cf6" radius={[4, 4, 0, 0]} name="Items" />
                 </BarChart>
               </SizedChart>

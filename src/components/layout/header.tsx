@@ -159,7 +159,9 @@ export function Header({ title, breadcrumbs, boardId, workspaceId }: HeaderProps
                       "h-8",
                       "px-2 sm:px-3",
                       "gap-1 sm:gap-2",
-                      link.active && "text-foreground font-medium"
+                      link.active
+                        ? "bg-primary/10 font-medium text-foreground hover:text-foreground"
+                        : "text-muted-foreground hover:text-foreground"
                     )}
                   >
                     <link.icon className="h-4 w-4" />

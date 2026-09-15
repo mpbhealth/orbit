@@ -16,13 +16,15 @@ import {
   type DockActionDef,
   type DockIconName,
 } from "@/lib/dock";
+import { toggleDockCollapsed } from "@/lib/actions/dock";
 import type { DockLayout } from "@/types/database.types";
 import { useSupabaseClient, useUser } from "@/providers/supabase-provider";
 import { cn } from "@/lib/utils/cn";
+import { Switch } from "@/components/ui/switch";
 
-function layoutFromActions(actions: DockActionDef[]): DockLayout {
+function layoutFromActions(actions: DockActionDef[], collapsed = false): DockLayout {
   return {
-    collapsed: false,
+    collapsed,
     actions: actions.map((action, position) => ({
       id: action.id,
       enabled: true,
@@ -38,6 +40,7 @@ export function CommandDockSettings({ workspaceId }: { workspaceId: string }) {
   const supabase = useSupabaseClient();
   const { user } = useUser();
   const [actions, setActions] = useState<DockActionDef[]>(DOCK_ACTION_DEFS);
+  const [collapsed, setCollapsed] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [resetting, setResetting] = useState(false);
@@ -52,7 +55,9 @@ export function CommandDockSettings({ workspaceId }: { workspaceId: string }) {
       .maybeSingle()
       .then(({ data }) => {
         if (cancelled) return;
-        setActions(overlayDockIcons(DOCK_ACTION_DEFS, readStoredDockLayout(data?.layout, workspaceId)));
+        const layout = readStoredDockLayout(data?.layout, workspaceId);
+        setActions(overlayDockIcons(DOCK_ACTION_DEFS, layout));
+        setCollapsed(Boolean(layout.collapsed));
       });
     return () => {
       cancelled = true;
@@ -61,7 +66,7 @@ export function CommandDockSettings({ workspaceId }: { workspaceId: string }) {
 
   const applyActions = (next: DockActionDef[]) => {
     setActions(next);
-    notifyDockPrefsUpdated(layoutFromActions(next));
+    notifyDockPrefsUpdated(layoutFromActions(next, collapsed));
   };
 
   const persist = async (layout: DockLayout) => {
@@ -79,7 +84,7 @@ export function CommandDockSettings({ workspaceId }: { workspaceId: string }) {
     applyActions(next);
     setSavingId(actionId);
     try {
-      const result = await persist(layoutFromActions(next));
+      const result = await persist(layoutFromActions(next, collapsed));
       if (!result.success) {
         applyActions(previous);
         toast({
@@ -128,8 +133,30 @@ export function CommandDockSettings({ workspaceId }: { workspaceId: string }) {
     }
   };
 
+  const hideDock = async (next: boolean) => {
+    setCollapsed(next);
+    const result = await toggleDockCollapsed(workspaceId, next);
+    if (!result.success) {
+      setCollapsed(!next);
+      toast({
+        title: "Could not update dock",
+        description: result.error,
+        variant: "destructive",
+      });
+      return;
+    }
+    notifyDockPrefsUpdated(layoutFromActions(actions, next));
+  };
+
   return (
     <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5">
+        <div>
+          <p className="text-sm font-medium">Hide Command Dock</p>
+          <p className="text-xs text-muted-foreground">Collapse it to a small tab. Click the tab to bring it back.</p>
+        </div>
+        <Switch checked={collapsed} onCheckedChange={(checked) => void hideDock(checked)} />
+      </div>
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
           Choose the icon for each Command Dock action. Saved for you in this workspace.

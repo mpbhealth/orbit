@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Bar, BarChart, Tooltip, XAxis, YAxis } from "recharts";
 import { SizedChart } from "@/components/charts/sized-chart";
+import { chartTick, chartTooltipStyle } from "@/components/charts/theme";
 import { getThroughputAction } from "@/lib/actions/dashboards";
 
 export function ThroughputChart({
@@ -34,9 +35,9 @@ export function ThroughputChart({
   return (
     <SizedChart height={180}>
       <BarChart data={data}>
-        <XAxis dataKey="week" tick={{ fontSize: 11 }} />
-        <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-        <Tooltip />
+        <XAxis dataKey="week" tick={{ ...chartTick, fontSize: 11 }} />
+        <YAxis allowDecimals={false} tick={{ ...chartTick, fontSize: 11 }} />
+        <Tooltip contentStyle={chartTooltipStyle} />
         <Bar dataKey="count" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
       </BarChart>
     </SizedChart>

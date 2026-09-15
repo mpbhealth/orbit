@@ -4,9 +4,9 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import dynamic from "next/dynamic";
 import { useRouter, usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { MoreHorizontal, Settings } from "lucide-react";
+import { ChevronDown, ChevronUp, MoreHorizontal, Settings } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
-import { getDockPrefs } from "@/lib/actions/dock";
+import { getDockPrefs, toggleDockCollapsed } from "@/lib/actions/dock";
 import {
   DOCK_ACTION_DEFS,
   DOCK_PREFS_UPDATED_EVENT,
@@ -127,6 +127,7 @@ export function CommandDock() {
   const [showDockSettings, setShowDockSettings] = useState(false);
   const [mentionCount, setMentionCount] = useState(0);
   const [dockActions, setDockActions] = useState<DockAction[]>(() => dockActionsFromLayout());
+  const [dockCollapsed, setDockCollapsed] = useState(false);
   const isGuest = Boolean(currentWorkspace?.isGuest);
   const visibleDockActions = isGuest
     ? dockActions.filter((action) => GUEST_DOCK_IDS.has(action.id))
@@ -335,6 +336,23 @@ export function CommandDock() {
     }
   }, [activePanel, currentWorkspace, router, toggleAssistant]);
 
+  const setCollapsed = useCallback(
+    (collapsed: boolean) => {
+      setDockCollapsed(collapsed);
+      if (currentWorkspace?.id) {
+        void toggleDockCollapsed(currentWorkspace.id, collapsed);
+      }
+    },
+    [currentWorkspace?.id]
+  );
+
+  useEffect(() => {
+    document.documentElement.dataset.dockCollapsed = dockCollapsed ? "true" : "false";
+    return () => {
+      delete document.documentElement.dataset.dockCollapsed;
+    };
+  }, [dockCollapsed]);
+
   useEffect(() => {
     if (!user) return;
     void supabase
@@ -356,6 +374,7 @@ export function CommandDock() {
       const layout = await getDockPrefs(currentWorkspace.id);
       if (cancelled) return;
       setDockActions(dockActionsFromLayout(layout, mentionCount));
+      setDockCollapsed(Boolean(layout.collapsed));
     };
 
     void apply();
@@ -363,6 +382,7 @@ export function CommandDock() {
       const layout = (event as CustomEvent<DockLayout | undefined>).detail;
       if (isDockLayout(layout)) {
         setDockActions(dockActionsFromLayout(layout, mentionCount));
+        setDockCollapsed(Boolean(layout.collapsed));
         return;
       }
       void apply();
@@ -439,7 +459,23 @@ export function CommandDock() {
           )}
         </AnimatePresence>
 
-        {/* Mobile Bottom Nav */}
+        {dockCollapsed ? (
+          <button
+            type="button"
+            data-tour="command-dock"
+            onClick={() => setCollapsed(false)}
+            className={cn(
+              "fixed bottom-0 left-1/2 z-40 -translate-x-1/2",
+              "flex h-8 items-center gap-1 rounded-t-lg border border-b-0 bg-card px-3",
+              "text-xs text-muted-foreground safe-area-bottom"
+            )}
+            aria-label="Show command dock"
+            aria-expanded={false}
+          >
+            <ChevronUp className="h-4 w-4" />
+            Dock
+          </button>
+        ) : (
         <nav
           data-tour="command-dock"
           className={cn(
@@ -498,6 +534,21 @@ export function CommandDock() {
                     )}
                   </button>
                 ))}
+                <button
+                  onClick={() => {
+                    setShowMoreMenu(false);
+                    setCollapsed(true);
+                  }}
+                  className={cn(
+                    "flex items-center gap-3 w-full px-3 py-2.5 rounded-lg",
+                    "text-sm text-left",
+                    "hover:bg-muted transition-colors",
+                    "min-h-[44px]"
+                  )}
+                >
+                  <ChevronDown className="w-5 h-5 text-muted-foreground" />
+                  <span>Hide dock</span>
+                </button>
                 {currentWorkspace ? (
                   <button
                     onClick={() => {
@@ -519,6 +570,7 @@ export function CommandDock() {
             </PopoverContent>
           </Popover>
         </nav>
+        )}
         {settingsDialog}
       </>
     );
@@ -585,7 +637,22 @@ export function CommandDock() {
           )}
         </AnimatePresence>
 
-        {/* The Dock */}
+        {dockCollapsed ? (
+          <button
+            type="button"
+            data-tour="command-dock"
+            onClick={() => setCollapsed(false)}
+            className={cn(
+              "pointer-events-auto flex items-center gap-1 rounded-t-lg border border-b-0 bg-card px-3 py-1.5",
+              "text-xs text-muted-foreground hover:text-foreground"
+            )}
+            aria-label="Show command dock"
+            aria-expanded={false}
+          >
+            <ChevronUp className="h-4 w-4" />
+            Dock
+          </button>
+        ) : (
         <FeatureTip tipId="os.dock-search" placement="top">
         <motion.div
           ref={dockRef}
@@ -668,9 +735,32 @@ export function CommandDock() {
               </Tooltip>
               </LearnSpot>
             ) : null}
+
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <motion.button
+                  whileHover={{ scale: 1.08 }}
+                  whileTap={{ scale: 0.96 }}
+                  onClick={() => setCollapsed(true)}
+                  aria-label="Hide command dock"
+                  aria-expanded={true}
+                  className={cn(
+                    "relative flex items-center justify-center w-11 h-11 rounded-xl",
+                    "text-muted-foreground hover:text-foreground hover:bg-muted",
+                    "transition-all duration-200"
+                  )}
+                >
+                  <ChevronDown className="w-5 h-5" strokeWidth={1.75} />
+                </motion.button>
+              </TooltipTrigger>
+              <TooltipContent side="top" className="orbit-panel-elevated px-3 py-2">
+                <span className="text-sm font-medium text-foreground">Hide dock</span>
+              </TooltipContent>
+            </Tooltip>
           </div>
         </motion.div>
         </FeatureTip>
+        )}
         {settingsDialog}
       </div>
     </TooltipProvider>

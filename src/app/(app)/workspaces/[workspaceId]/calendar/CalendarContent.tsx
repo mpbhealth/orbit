@@ -387,7 +387,7 @@ function MonthView({
                           key={item.id}
                           onClick={() => onItemClick(item)}
                           className={cn(
-                            "w-full text-left px-1.5 py-0.5 rounded text-xs truncate",
+                            "w-full text-left px-1.5 py-0.5 rounded text-xs truncate text-foreground",
                             getItemColor(item).replace("bg-", "bg-opacity-20 bg-"),
                             isDone && "line-through opacity-50"
                           )}

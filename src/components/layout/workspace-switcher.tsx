@@ -73,8 +73,8 @@ export function WorkspaceSwitcher() {
                   key={workspace.id}
                   onClick={() => handleSelect(workspace.id)}
                   className={cn(
-                    "flex w-full items-center justify-between rounded-md px-2 py-2 text-sm hover:bg-accent",
-                    currentWorkspace?.id === workspace.id && "bg-accent"
+                    "flex w-full items-center justify-between rounded-md px-2 py-2 text-sm text-foreground hover:bg-accent hover:text-accent-foreground",
+                    currentWorkspace?.id === workspace.id && "bg-primary/12 font-medium"
                   )}
                 >
                   <div className="flex items-center gap-2 truncate">
@@ -103,7 +103,7 @@ export function WorkspaceSwitcher() {
                 setOpen(false);
                 setCreateOpen(true);
               }}
-              className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-accent"
+              className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
             >
               <Plus className="h-4 w-4" />
               Create Workspace
