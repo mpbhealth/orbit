@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { getWorkspaceWithRole } from "@/lib/db/workspaces";
 import { getWorkspaceTemplates } from "@/lib/db/templates";
 import { Header } from "@/components/layout/header";
+import { LearnSpot } from "@/components/learn/LearnSpot";
 import { TemplateGalleryClient } from "./template-gallery-client";
 import { canManageWorkspace } from "@/lib/utils/permissions";
 import { requireUser } from "@/lib/auth/tenant";
@@ -38,13 +39,15 @@ export default async function TemplatesPage(props: TemplatesPageProps) {
         ]}
       />
 
-      <div className="flex-1 p-6">
+      <LearnSpot id="templates.gallery" className="block flex-1">
+      <div className="flex-1 p-6" data-tour="templates-page">
         <TemplateGalleryClient
           initialTemplates={templates}
           workspaceId={workspaceId}
           canManage={canManage}
         />
       </div>
+      </LearnSpot>
     </div>
   );
 }

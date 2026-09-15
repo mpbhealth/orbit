@@ -64,7 +64,7 @@ export default async function SettingsPage(props: SettingsPageProps) {
         ]}
       />
 
-      <div className="flex-1 p-6 overflow-auto">
+      <div className="flex-1 p-6 overflow-auto" data-tour="settings-page">
         <SettingsClient
           workspace={workspace}
           memberships={memberships}

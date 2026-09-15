@@ -9,6 +9,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { commitMondayImport, previewMondayImport } from "@/lib/actions/import-monday";
 import type { MondayBoard, MondayPreview } from "@/lib/import/monday";
 import { workspacePath } from "@/lib/nav";
+import { LearnSpot } from "@/components/learn/LearnSpot";
+import { ChecklistOnVisit } from "@/components/learn/ChecklistOnVisit";
 
 export function MondayImportWizard({
   workspaceId,
@@ -63,13 +65,15 @@ export function MondayImportWizard({
   };
 
   return (
-    <div className="max-w-3xl space-y-8" data-testid="monday-import-page">
+    <div className="max-w-3xl space-y-8" data-testid="monday-import-page" data-tour="import-page">
+      <ChecklistOnVisit itemId="import" />
       {!canCommit && (
         <p className="text-sm text-muted-foreground">
           Only workspace owners and admins can import Monday dumps.
         </p>
       )}
 
+      <LearnSpot id="migrate.source" className="block">
       <section className="space-y-3 rounded-lg border p-4">
         <h2 className="font-semibold">1. Source</h2>
         <p className="text-sm text-muted-foreground">
@@ -107,6 +111,7 @@ export function MondayImportWizard({
           Preview receivers
         </Button>
       </section>
+      </LearnSpot>
 
       {error && (
         <div className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
@@ -116,6 +121,7 @@ export function MondayImportWizard({
       )}
 
       {preview && (
+        <LearnSpot id="migrate.preview" className="block">
         <section className="space-y-3 rounded-lg border p-4">
           <h2 className="font-semibold">2. Receiver map</h2>
           <p className="text-sm text-muted-foreground">
@@ -156,6 +162,7 @@ export function MondayImportWizard({
             Import boards
           </Button>
         </section>
+        </LearnSpot>
       )}
 
       {reports.length > 0 && (

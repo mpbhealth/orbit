@@ -23,6 +23,9 @@ import { Badge } from "@/components/ui/badge";
 import { format, isToday, isPast, isTomorrow, isThisWeek, addDays } from "date-fns";
 import { FeatureTip } from "@/components/learn/FeatureTip";
 import { HelpBeacon } from "@/components/learn/HelpBeacon";
+import { LearnModeToggle } from "@/components/learn/LearnModeToggle";
+import { LearnSpot } from "@/components/learn/LearnSpot";
+import { ChecklistOnVisit } from "@/components/learn/ChecklistOnVisit";
 import { useHelpOptional } from "@/providers/help-provider";
 import { isCompletedStatus } from "@/lib/columns";
 
@@ -208,6 +211,7 @@ export function MyWorkContent({ initialData, userId }: MyWorkContentProps) {
 
   return (
     <div className="flex-1 flex flex-col">
+      <ChecklistOnVisit itemId="mywork" />
       {/* Header */}
       <div className="border-b bg-card/50">
         <div className="px-6 py-6">
@@ -224,6 +228,7 @@ export function MyWorkContent({ initialData, userId }: MyWorkContentProps) {
               </p>
             </div>
             <div className="flex items-center gap-2">
+              <LearnModeToggle />
               <HelpBeacon lessonId="mywork.inbox" />
               <Button variant="outline" size="sm" className="gap-2">
                 <Sparkles className="w-4 h-4" />
@@ -263,9 +268,11 @@ export function MyWorkContent({ initialData, userId }: MyWorkContentProps) {
 
         {/* Tabs */}
         <div className="px-6">
+          <LearnSpot id="mywork.tabs" className="block">
           <FeatureTip tipId="mywork.overdue">
           <div className="flex gap-1 -mb-px" data-tour="mywork-tabs">
-            {tabs.map((tab) => (
+            {tabs.map((tab) => {
+              const button = (
               <button
                 key={tab.id}
                 data-tour={tab.id === "overdue" ? "mywork-overdue" : undefined}
@@ -291,9 +298,18 @@ export function MyWorkContent({ initialData, userId }: MyWorkContentProps) {
                   </Badge>
                 )}
               </button>
-            ))}
+              );
+              return tab.id === "overdue" ? (
+                <LearnSpot key={tab.id} id="mywork.overdue">
+                  {button}
+                </LearnSpot>
+              ) : (
+                button
+              );
+            })}
           </div>
           </FeatureTip>
+          </LearnSpot>
         </div>
       </div>
 

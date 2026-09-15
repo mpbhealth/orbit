@@ -44,3 +44,8 @@ export function firstMountedTip(mountedIds: string[], dismissed: string[]): stri
     ) ?? null
   );
 }
+
+/** First-run coachmarks hide while Learn Mode is explaining the live UI. */
+export function isCoachmarkVisible(learnMode: boolean, isActive: boolean): boolean {
+  return !learnMode && isActive;
+}

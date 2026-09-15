@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { FileText, Loader2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
+import { LearnSpot } from "@/components/learn/LearnSpot";
 import { createWorkDocAction } from "@/lib/actions/docs";
 import { toast } from "@/lib/hooks/use-toast";
 import { workDocPath } from "@/lib/nav";
@@ -33,6 +34,7 @@ export function DocsListClient({
   };
 
   return (
+    <LearnSpot id="docs.list" className="block space-y-4">
     <div className="space-y-4">
       <div className="flex justify-end">
         <Button type="button" onClick={() => void createDoc()} disabled={pending}>
@@ -45,8 +47,9 @@ export function DocsListClient({
         <EmptyState
           icon={<FileText />}
           title="No Workdocs yet"
-          description="Write shared notes for this workspace. Last save wins if two people edit at once."
+          description="Write shared notes for this workspace. Last save wins if two people edit at once. In monday.com this was Workdocs."
           action={{ label: "Create a doc", onClick: () => void createDoc() }}
+          learnHref="/learn/docs.workspace"
         />
       ) : (
         <ul className="divide-y rounded-lg border">
@@ -67,5 +70,6 @@ export function DocsListClient({
         </ul>
       )}
     </div>
+    </LearnSpot>
   );
 }

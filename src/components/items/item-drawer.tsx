@@ -20,6 +20,7 @@ import { DependencyPicker } from "./dependency-picker";
 import { TimeTracker } from "./time-tracker";
 import { InlineCell } from "@/components/table-view/inline-cell";
 import { ChecklistOnVisit } from "@/components/learn/ChecklistOnVisit";
+import { LearnSpot } from "@/components/learn/LearnSpot";
 import { updateItem } from "@/lib/actions/items";
 import { formatDate, isOverdue, isDueSoon } from "@/lib/utils/dates";
 import { cn } from "@/lib/utils/cn";
@@ -174,6 +175,7 @@ export function ItemDrawer({
   const dueSoon = dueDate ? isDueSoon(dueDate) : false;
 
   return (
+    <LearnSpot id="item.drawer" className="contents">
     <div
       data-tour="item-drawer"
       className="fixed inset-y-0 right-0 w-full max-w-lg bg-background border-l shadow-xl z-50 flex flex-col animate-slide-in-right"
@@ -282,21 +284,31 @@ export function ItemDrawer({
       {/* Tabs */}
       <Tabs defaultValue="details" className="flex-1 flex flex-col overflow-hidden">
         <TabsList className="mx-4 mt-4 flex-wrap h-auto gap-1">
-          <TabsTrigger value="details" className="gap-1.5">
-            <ListTree className="h-3.5 w-3.5" />
-            Details
-          </TabsTrigger>
-          <TabsTrigger value="time" className="gap-1.5">
-            <Timer className="h-3.5 w-3.5" />
-            Time
-          </TabsTrigger>
-          <TabsTrigger value="comments">
-            Comments ({comments.length})
-          </TabsTrigger>
-          <TabsTrigger value="attachments">
-            Files ({attachments.length})
-          </TabsTrigger>
-          <TabsTrigger value="activity">Activity</TabsTrigger>
+          <LearnSpot id="item.subitems">
+            <TabsTrigger value="details" className="gap-1.5">
+              <ListTree className="h-3.5 w-3.5" />
+              Details
+            </TabsTrigger>
+          </LearnSpot>
+          <LearnSpot id="item.time">
+            <TabsTrigger value="time" className="gap-1.5">
+              <Timer className="h-3.5 w-3.5" />
+              Time
+            </TabsTrigger>
+          </LearnSpot>
+          <LearnSpot id="item.comments">
+            <TabsTrigger value="comments">
+              Comments ({comments.length})
+            </TabsTrigger>
+          </LearnSpot>
+          <LearnSpot id="item.files">
+            <TabsTrigger value="attachments">
+              Files ({attachments.length})
+            </TabsTrigger>
+          </LearnSpot>
+          <LearnSpot id="item.activity">
+            <TabsTrigger value="activity">Activity</TabsTrigger>
+          </LearnSpot>
         </TabsList>
 
         <div className="flex-1 overflow-hidden">
@@ -393,7 +405,9 @@ export function ItemDrawer({
                 setAttachments((prev) => [attachment, ...prev])
               }
             />
-            <ItemMailLinks workspaceId={workspaceId} itemId={item.id} />
+            <LearnSpot id="item.mail">
+              <ItemMailLinks workspaceId={workspaceId} itemId={item.id} />
+            </LearnSpot>
           </TabsContent>
 
           <TabsContent value="activity" className="h-full m-0 p-4">
@@ -402,6 +416,7 @@ export function ItemDrawer({
         </div>
       </Tabs>
     </div>
+    </LearnSpot>
   );
 }
 

@@ -521,6 +521,17 @@ export function CommandPalette({ defaultOpen = false }: { defaultOpen?: boolean 
                 <span>Explain this page</span>
               </CommandItem>
               <CommandItem
+                onSelect={() => {
+                  setOpen(false);
+                  void help?.setLearnMode(!help.learnMode);
+                }}
+                className="gap-2"
+              >
+                <GraduationCap className="h-4 w-4" />
+                <span>{help?.learnMode ? "Turn off Learn mode" : "Turn on Learn mode"}</span>
+                <CommandShortcut>⇧ L</CommandShortcut>
+              </CommandItem>
+              <CommandItem
                 onSelect={() => handleSelect(APP.learn)}
                 className="gap-2"
               >

@@ -1,7 +1,11 @@
 import type { Lesson, LessonTrack } from "./types";
 import { TRACK_LABELS } from "./types";
+import { EXTRA_LESSONS } from "./catalog-extra";
+import { MONDAY_HINTS } from "./monday-hints";
+import { lessonVideoPath } from "./video-manifest";
+import { searchSpotText } from "./spots";
 
-export const LESSONS: Lesson[] = [
+const BASE_LESSONS: Lesson[] = [
   {
     id: "start.welcome",
     track: "start",
@@ -210,6 +214,7 @@ export const LESSONS: Lesson[] = [
     depth: "full",
     requiredRole: "all",
     demo: "charts",
+    tourId: "boards.chart",
     tryPath: "/boards",
     steps: [
       { title: "Chart view", body: "See status and assignee breakdowns for this board." },
@@ -226,6 +231,7 @@ export const LESSONS: Lesson[] = [
     depth: "full",
     requiredRole: "all",
     demo: "forms",
+    tourId: "boards.forms",
     tryPath: "/boards",
     steps: [
       { title: "Create a form", body: "On a board, open Forms and map fields to columns." },
@@ -345,6 +351,7 @@ export const LESSONS: Lesson[] = [
     depth: "full",
     requiredRole: "admin",
     demo: "announce",
+    tourId: "announce.write",
     tryPath: "/admin/broadcasts",
     steps: [
       { title: "Write once", body: "Admin → Broadcasts. Set priority and whether acknowledgement is required." },
@@ -396,6 +403,7 @@ export const LESSONS: Lesson[] = [
     depth: "full",
     requiredRole: "all",
     demo: "templates",
+    tourId: "templates.gallery",
     tryPath: "/templates",
     steps: [
       { title: "Browse the gallery", body: "Templates capture columns and groups you reuse." },
@@ -412,6 +420,7 @@ export const LESSONS: Lesson[] = [
     depth: "full",
     requiredRole: "all",
     demo: "dashboard",
+    tourId: "dashboard.kpis",
     tryPath: "/dashboard",
     steps: [
       { title: "Counts should match lists", body: "Overdue and status cards should reconcile with board filters." },
@@ -428,6 +437,7 @@ export const LESSONS: Lesson[] = [
     depth: "full",
     requiredRole: "admin",
     demo: "settings",
+    tourId: "admin.settings",
     tryPath: "/settings",
     steps: [
       { title: "Members and roles", body: "Invite people who already have accounts. Roles control admin surfaces." },
@@ -444,6 +454,7 @@ export const LESSONS: Lesson[] = [
     depth: "full",
     requiredRole: "admin",
     demo: "tools",
+    tourId: "admin.tools",
     tryPath: "/admin/tools",
     steps: [
       { title: "Add a tool", body: "URL, category, emoji, and optional signal keys." },
@@ -460,6 +471,7 @@ export const LESSONS: Lesson[] = [
     depth: "full",
     requiredRole: "admin",
     demo: "integrations",
+    tourId: "admin.integrations",
     tryPath: "/admin/integrations",
     steps: [
       { title: "Base URL and secrets", body: "Admin → Integrations. Store the signals endpoint and refresh interval." },
@@ -476,6 +488,7 @@ export const LESSONS: Lesson[] = [
     depth: "full",
     requiredRole: "admin",
     demo: "webhooks",
+    tourId: "admin.webhooks",
     tryPath: "/webhooks",
     steps: [
       { title: "Open the route", body: "Go to /workspaces/{id}/webhooks or search Webhooks in Learn or the command palette." },
@@ -483,6 +496,16 @@ export const LESSONS: Lesson[] = [
     ],
   },
 ];
+
+function withLearnDefaults(lesson: Lesson): Lesson {
+  return {
+    ...lesson,
+    mondayHint: lesson.mondayHint ?? MONDAY_HINTS[lesson.id],
+    videoUrl: lesson.videoUrl ?? lessonVideoPath(lesson.id),
+  };
+}
+
+export const LESSONS: Lesson[] = [...BASE_LESSONS, ...EXTRA_LESSONS].map(withLearnDefaults);
 
 export function getLesson(id: string): Lesson | undefined {
   return LESSONS.find((lesson) => lesson.id === id);
@@ -508,10 +531,12 @@ export function getLessonsByTrack(): { track: LessonTrack; label: string; lesson
 export function searchLessons(query: string): Lesson[] {
   const q = query.trim().toLowerCase();
   if (!q) return LESSONS;
-  return LESSONS.filter((lesson) =>
-    [lesson.id, lesson.title, lesson.summary, ...lesson.steps.map((s) => `${s.title} ${s.body}`)]
+  const spotLessonIds = new Set(searchSpotText(q).map((spot) => spot.lessonId));
+  return LESSONS.filter((lesson) => {
+    if (spotLessonIds.has(lesson.id)) return true;
+    return [lesson.id, lesson.title, lesson.summary, lesson.mondayHint ?? "", ...lesson.steps.map((s) => `${s.title} ${s.body}`)]
       .join(" ")
       .toLowerCase()
-      .includes(q)
-  );
+      .includes(q);
+  });
 }

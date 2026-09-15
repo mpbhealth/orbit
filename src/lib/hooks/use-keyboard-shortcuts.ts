@@ -146,6 +146,11 @@ export const COMMON_SHORTCUTS = [
     group: "Help",
   },
   {
+    key: "Shift L",
+    description: "Toggle Learn mode",
+    group: "Help",
+  },
+  {
     key: "G then Q",
     description: "Go to Quicklinks",
     group: "Navigation",

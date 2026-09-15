@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { ensureLearnE2EUser } from "./helpers/ensure-learn-user";
+import { gotoStable } from "./helpers/navigation";
 
 function envValue(name: string): string | undefined {
   const fromProcess = process.env[name];
@@ -39,7 +40,7 @@ test.describe("Monday dump import", () => {
     await page.getByRole("button", { name: /sign in/i }).click();
     await expect(page).not.toHaveURL(/\/login/, { timeout: 20000 });
 
-    await page.goto("/home");
+    await gotoStable(page, "/home");
     await page.getByTestId("first-run-create-workspace").click();
     await page.getByLabel(/workspace name/i).fill(`Monday import ${Date.now()}`);
     await page.getByRole("button", { name: /create workspace/i }).click();

@@ -223,7 +223,7 @@ export async function submitPublicForm(
 
   const createdItemId = itemId as string | undefined;
   if (createdItemId && form) {
-    const fields = (form.fields as FormField[]) || [];
+    const fields = (form.fields as unknown as FormField[]) || [];
     const { data: columns } = await adminClient
       .from("board_columns")
       .select("id, key, type, config")

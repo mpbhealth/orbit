@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { AutomationsContent } from "./AutomationsContent";
 import { Loader2 } from "lucide-react";
 import { PageBackBar } from "@/components/layout/page-back-button";
+import { LearnSpot } from "@/components/learn/LearnSpot";
 
 interface PageProps {
   params: Promise<{ workspaceId: string }>;
@@ -59,6 +60,7 @@ export default async function AutomationsPage(props: PageProps) {
   const data = await getAutomationsData(workspaceId);
 
   return (
+    <LearnSpot id="automations.page" className="flex flex-col h-full overflow-hidden">
     <div className="flex flex-col h-full overflow-hidden" data-tour="automations-page">
       <PageBackBar />
       <Suspense
@@ -75,5 +77,6 @@ export default async function AutomationsPage(props: PageProps) {
         />
       </Suspense>
     </div>
+    </LearnSpot>
   );
 }

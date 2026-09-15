@@ -128,6 +128,10 @@ export function useWorkspace() {
   return context;
 }
 
+export function useWorkspaceOptional() {
+  return useContext(WorkspaceContext);
+}
+
 /**
  * Hook to get current workspace
  */

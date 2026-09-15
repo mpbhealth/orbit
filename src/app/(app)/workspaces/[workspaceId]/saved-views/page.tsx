@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Eye, Lock, Users } from "lucide-react";
 import { Header } from "@/components/layout/header";
+import { LearnSpot } from "@/components/learn/LearnSpot";
 import { listWorkspaceViewsAction } from "@/lib/actions/views";
 import { getWorkspaceWithRole } from "@/lib/db/workspaces";
 import { boardDisplayPath, parseViewConfig } from "@/lib/db/views";
@@ -30,6 +31,7 @@ export default async function SavedViewsPage(props: SavedViewsPageProps) {
           { label: "Saved Views" },
         ]}
       />
+      <LearnSpot id="saved-views.library" className="block flex-1 overflow-auto">
       <div className="flex-1 overflow-auto p-6" data-tour="saved-views">
         <div className="mb-6">
           <h1 className="text-2xl font-bold">Saved Views</h1>
@@ -42,7 +44,7 @@ export default async function SavedViewsPage(props: SavedViewsPageProps) {
           <EmptyState
             icon={<Eye />}
             title="No saved views yet"
-            description="Open a board, set filters or sorts, then choose Save Current View."
+            description="Open a board, set filters or sorts, then choose Save Current View. In monday.com these were saved views."
             learnHref="/learn/boards.views"
           />
         ) : (
@@ -78,6 +80,7 @@ export default async function SavedViewsPage(props: SavedViewsPageProps) {
           </div>
         )}
       </div>
+      </LearnSpot>
     </div>
   );
 }

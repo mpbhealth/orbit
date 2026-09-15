@@ -15,6 +15,7 @@ import { ColumnResizeHandle } from "./column-resize-handle";
 import { AddColumnDialog } from "./add-column-dialog";
 import { BulkActionToolbar } from "./bulk-action-toolbar";
 import { ItemDrawer } from "@/components/items/item-drawer";
+import { LearnSpot } from "@/components/learn/LearnSpot";
 import { createItem } from "@/lib/actions/items";
 import { reorderBoardColumns, updateGroup } from "@/lib/actions/boards";
 import { toast } from "@/lib/hooks/use-toast";
@@ -476,6 +477,7 @@ export function BoardDataTable({
 
       case "add-item":
         return (
+          <LearnSpot id="boards.add-item" className="block">
           <div
             key={`add-${row.groupId}`}
             data-tour="board-add-item"
@@ -529,6 +531,7 @@ export function BoardDataTable({
               />
             ))}
           </div>
+          </LearnSpot>
         );
 
       case "group-footer":

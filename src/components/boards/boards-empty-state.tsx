@@ -24,7 +24,7 @@ export function BoardsEmptyState({ canCreate, workspaceId, folders = [] }: Board
       <EmptyState
         icon={<LayoutGrid />}
         title="No boards yet"
-        description="Create your first board to start organizing your projects and tasks."
+        description="Create your first board — the same job as a monday.com board — or import from Monday."
         learnHref="/learn/boards.table"
       />
       {canCreate && (

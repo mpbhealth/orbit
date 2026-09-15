@@ -17,6 +17,7 @@ import {
 } from "@/lib/actions/mail";
 import type { MailWorkAction, MailWorkTargetType } from "@/lib/mail/work-share";
 import { useToast } from "@/lib/hooks/use-toast";
+import { LearnSpot } from "@/components/learn/LearnSpot";
 
 type Account = {
   id: string;
@@ -110,7 +111,8 @@ export function MailContent({
   };
 
   return (
-    <div className="flex h-full flex-col gap-4 p-6">
+    <LearnSpot id="mail.list" className="flex h-full flex-col">
+    <div className="flex h-full flex-col gap-4 p-6" data-tour="mail-page">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">Mail</h1>
@@ -360,5 +362,6 @@ export function MailContent({
         </div>
       </div>
     </div>
+    </LearnSpot>
   );
 }

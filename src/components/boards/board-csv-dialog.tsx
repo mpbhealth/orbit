@@ -28,6 +28,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/lib/hooks/use-toast";
 import { useRouter } from "next/navigation";
+import { LearnSpot } from "@/components/learn/LearnSpot";
 import { exportBoardCsvAction, importBoardCsvAction, previewBoardCsvAction } from "@/lib/actions/csv";
 import { canEditItems } from "@/lib/utils/permissions";
 import { MAX_CSV_BYTES, exportBoardCsv, filenameForBoard, type CsvColumnMapping } from "@/lib/csv";
@@ -81,6 +82,7 @@ export function BoardCsvMenu() {
   };
 
   return (
+    <LearnSpot id="boards.csv">
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -109,6 +111,7 @@ export function BoardCsvMenu() {
       </DropdownMenu>
       <BoardCsvImportDialog open={importOpen} onOpenChange={setImportOpen} />
     </>
+    </LearnSpot>
   );
 }
 

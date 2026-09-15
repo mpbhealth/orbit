@@ -63,8 +63,8 @@ export function createAssistantTools(ctx: AssistantTurnContext) {
         lessonId: z.string().optional(),
       }),
       execute: async ({ pathname, lessonId }) => {
-        const id = lessonId || lessonIdForPath(pathname || ctx.pathname || "/");
-        const lesson = getLesson(id) || searchLessons(id)[0];
+        const id = lessonId || lessonIdForPath(pathname || ctx.pathname || "/") || "";
+        const lesson = (id ? getLesson(id) : undefined) || (id ? searchLessons(id)[0] : undefined);
         const result = lesson
           ? {
               id: lesson.id,

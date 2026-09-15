@@ -16,6 +16,7 @@ import {
   statusCountsFromItems,
   workloadFromItems,
 } from "@/lib/views/apply";
+import { LearnSpot } from "@/components/learn/LearnSpot";
 import { useBoardView } from "./board-view-context";
 import type { BoardWithGroups } from "@/types/app.types";
 import type { Profile, WorkspaceMembership } from "@/types/database.types";
@@ -55,6 +56,7 @@ export function KanbanSurface({
 
   if (!statusColumn) {
     return (
+      <LearnSpot id="boards.kanban" className="block h-full">
       <div className="flex items-center justify-center h-full p-6">
         <div className="text-center">
           <h2 className="text-lg font-semibold mb-2">No Status Column</h2>
@@ -63,10 +65,12 @@ export function KanbanSurface({
           </p>
         </div>
       </div>
+      </LearnSpot>
     );
   }
 
   return (
+    <LearnSpot id="boards.kanban" className="block h-full">
     <div className="h-full overflow-hidden p-6 flex flex-col gap-3">
       {laneColumns.length > 1 && (
         <select
@@ -91,12 +95,14 @@ export function KanbanSurface({
         />
       </div>
     </div>
+    </LearnSpot>
   );
 }
 
 export function CalendarSurface({ boardId }: { boardId: string }) {
   const { visibleItems, workspaceRole } = useBoardView();
   return (
+    <LearnSpot id="boards.calendar-view" className="block h-full">
     <div className="h-full overflow-hidden p-6">
       <CalendarView
         items={visibleItems}
@@ -104,6 +110,7 @@ export function CalendarSurface({ boardId }: { boardId: string }) {
         canEdit={canEditItems(workspaceRole ?? "viewer")}
       />
     </div>
+    </LearnSpot>
   );
 }
 
@@ -114,12 +121,14 @@ export function TimelineSurface({
 }: TableSurfaceProps) {
   const { visibleItems } = useBoardView();
   return (
+    <LearnSpot id="boards.timeline-view" className="block h-full">
     <TimelineView
       board={board}
       items={visibleItems}
       members={members}
       canEdit={canEditItems(workspaceRole)}
     />
+    </LearnSpot>
   );
 }
 
@@ -134,13 +143,16 @@ export function ChartSurface({ members }: { members: Profile[] }) {
 
   if (visibleItems.length === 0) {
     return (
+      <LearnSpot id="boards.chart-view" className="block h-full">
       <div className="flex items-center justify-center h-full text-muted-foreground">
         No items match this view.
       </div>
+      </LearnSpot>
     );
   }
 
   return (
+    <LearnSpot id="boards.chart-view" className="block h-full">
     <div className="h-full overflow-auto p-6">
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="rounded-xl border bg-card p-4">
@@ -181,6 +193,7 @@ export function ChartSurface({ members }: { members: Profile[] }) {
         Counts match the {visibleItems.length} items in the current saved or filtered view.
       </p>
     </div>
+    </LearnSpot>
   );
 }
 
@@ -191,13 +204,16 @@ export function WorkloadSurface({ members }: { members: Profile[] }) {
 
   if (members.length === 0) {
     return (
+      <LearnSpot id="boards.workload-view" className="block h-full">
       <div className="flex items-center justify-center h-full text-muted-foreground">
         No workspace members to show.
       </div>
+      </LearnSpot>
     );
   }
 
   return (
+    <LearnSpot id="boards.workload-view" className="block h-full">
     <div className="h-full overflow-auto p-6">
       <section className="rounded-xl border bg-card p-4 max-w-2xl">
         <h2 className="text-sm font-medium mb-4">Team workload</h2>
@@ -236,5 +252,6 @@ export function WorkloadSurface({ members }: { members: Profile[] }) {
         </p>
       </section>
     </div>
+    </LearnSpot>
   );
 }

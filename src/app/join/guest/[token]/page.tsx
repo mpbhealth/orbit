@@ -1,9 +1,8 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { acceptBoardGuestAction } from "@/lib/actions/guests";
 import { requireUser } from "@/lib/auth/tenant";
 import { APP } from "@/lib/nav";
-import { Button } from "@/components/ui/button";
+import { JoinInviteView } from "./join-invite-view";
 
 interface JoinGuestPageProps {
   params: Promise<{ token: string }>;
@@ -23,14 +22,6 @@ export default async function JoinGuestPage({ params }: JoinGuestPageProps) {
   }
 
   return (
-    <div className="mx-auto flex min-h-[60vh] max-w-md flex-col justify-center gap-4 p-6">
-      <h1 className="text-2xl font-bold">Guest invite</h1>
-      <p className="text-sm text-muted-foreground">
-        {result.error || "This invite could not be accepted."}
-      </p>
-      <Button asChild>
-        <Link href={APP.home}>Go home</Link>
-      </Button>
-    </div>
+    <JoinInviteView message={result.error || "This invite could not be accepted."} />
   );
 }

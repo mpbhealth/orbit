@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { ensureLearnE2EUser } from "./helpers/ensure-learn-user";
+import { gotoStable } from "./helpers/navigation";
 
 test.describe("Learning Center first-run", () => {
   test("signed-in path: role, station, board row, learn video, explain", async ({
@@ -18,7 +19,7 @@ test.describe("Learning Center first-run", () => {
     });
     await expect(page).not.toHaveURL(/\/login/, { timeout: 20000 });
 
-    await page.goto("/home");
+    await gotoStable(page, "/home");
     await expect(page.getByTestId("first-run-create-workspace")).toBeVisible({
       timeout: 15000,
     });

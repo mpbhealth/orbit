@@ -53,6 +53,7 @@ function asHelpState(row: Record<string, unknown> | null, userId: string): UserH
         ? (versions as Record<string, number>)
         : {},
     onboarding_completed_at: (row.onboarding_completed_at as string | null) ?? null,
+    learn_mode: Boolean(row.learn_mode),
     updated_at: String(row.updated_at ?? ""),
   };
 }
@@ -262,6 +263,27 @@ export async function updateChecklist(
 
   revalidatePath("/learn");
   revalidatePath("/workspaces", "layout");
+  return asHelpState(data as Record<string, unknown>, user.id);
+}
+
+export async function setLearnMode(enabled: boolean): Promise<UserHelpState | null> {
+  const state = await readOrCreateState();
+  const user = await getUser();
+  if (!state || !user) return null;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("user_help_state")
+    .update({ learn_mode: enabled })
+    .eq("user_id", user.id)
+    .select("*")
+    .single();
+
+  if (error) {
+    console.error("Error setting learn mode:", error);
+    return { ...state, learn_mode: enabled };
+  }
+
   return asHelpState(data as Record<string, unknown>, user.id);
 }
 

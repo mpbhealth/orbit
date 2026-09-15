@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -36,6 +36,7 @@ import { Separator } from "@/components/ui/separator";
 import { WorkspaceSwitcher } from "./workspace-switcher";
 import { ThemeToggle } from "./theme-toggle";
 import { UserMenu } from "./user-menu";
+import { LearnSpot } from "@/components/learn/LearnSpot";
 import { useCurrentWorkspace } from "@/providers/workspace-provider";
 import { useMobile } from "@/providers/mobile-provider";
 import { APP, workspacePath } from "@/lib/nav";
@@ -47,6 +48,7 @@ interface NavItem {
   badge?: string;
   requiresWorkspace?: boolean;
   tourId?: string;
+  learnSpotId?: string;
 }
 
 export function Sidebar() {
@@ -68,6 +70,7 @@ export function Sidebar() {
             requiresWorkspace: true,
             badge: "NEW",
             tourId: "nav-station",
+            learnSpotId: "nav.station",
           } satisfies NavItem,
         ]
       : []),
@@ -77,6 +80,7 @@ export function Sidebar() {
       icon: User,
       requiresWorkspace: false,
       tourId: "nav-my-work",
+      learnSpotId: "nav.my-work",
     },
     {
       href: ws("boards"),
@@ -84,6 +88,7 @@ export function Sidebar() {
       icon: LayoutGrid,
       requiresWorkspace: true,
       tourId: "nav-boards",
+      learnSpotId: "nav.boards",
     },
     ...(!isGuest
       ? [
@@ -92,12 +97,14 @@ export function Sidebar() {
             label: "Docs",
             icon: FileText,
             requiresWorkspace: true,
+            learnSpotId: "nav.docs",
           },
           {
             href: ws("recycle-bin"),
             label: "Recycle Bin",
             icon: Trash2,
             requiresWorkspace: true,
+            learnSpotId: "nav.recycle",
           },
         ]
       : []),
@@ -106,6 +113,7 @@ export function Sidebar() {
       label: "Notifications",
       icon: Bell,
       requiresWorkspace: false,
+      learnSpotId: "nav.notifications",
     },
   ];
 
@@ -115,60 +123,70 @@ export function Sidebar() {
       label: "Announcements",
       icon: Megaphone,
       requiresWorkspace: true,
+      learnSpotId: "nav.announcements",
     },
     {
       href: ws("messages"),
       label: "Messages",
       icon: MessageSquare,
       requiresWorkspace: true,
+      learnSpotId: "nav.messages",
     },
     {
       href: ws("mail"),
       label: "Mail",
       icon: Mail,
       requiresWorkspace: true,
+      learnSpotId: "nav.mail",
     },
     {
       href: ws("quicklinks"),
       label: "Quicklinks",
       icon: LinkIcon,
       requiresWorkspace: true,
+      learnSpotId: "nav.quicklinks",
     },
     {
       href: ws("dashboard"),
       label: "Dashboard",
       icon: LayoutDashboard,
       requiresWorkspace: true,
+      learnSpotId: "nav.dashboard",
     },
     {
       href: ws("saved-views"),
       label: "Saved Views",
       icon: Eye,
       requiresWorkspace: true,
+      learnSpotId: "nav.saved-views",
     },
     {
       href: ws("automations"),
       label: "Automations",
       icon: Zap,
       requiresWorkspace: true,
+      learnSpotId: "nav.automations",
     },
     {
       href: ws("calendar"),
       label: "Calendar",
       icon: Calendar,
       requiresWorkspace: true,
+      learnSpotId: "nav.calendar",
     },
     {
       href: ws("templates"),
       label: "Templates",
       icon: FileStack,
       requiresWorkspace: true,
+      learnSpotId: "nav.templates",
     },
     {
       href: ws("import"),
       label: "Import",
       icon: Upload,
       requiresWorkspace: true,
+      learnSpotId: "nav.import",
     },
   ];
 
@@ -178,18 +196,21 @@ export function Sidebar() {
       label: "Broadcasts",
       icon: Megaphone,
       requiresWorkspace: true,
+      learnSpotId: "nav.broadcasts",
     },
     {
       href: ws("admin/tools"),
       label: "Tools Registry",
       icon: Wrench,
       requiresWorkspace: true,
+      learnSpotId: "nav.tools",
     },
     {
       href: ws("admin/integrations"),
       label: "Integrations",
       icon: Plug,
       requiresWorkspace: true,
+      learnSpotId: "nav.integrations",
     },
   ];
 
@@ -307,6 +328,7 @@ export function Sidebar() {
                     label: "Webhooks",
                     icon: Plug,
                     requiresWorkspace: true,
+                    learnSpotId: "nav.webhooks",
                   }}
                   isActive={pathname.includes("/webhooks")}
                   disabled={false}
@@ -318,6 +340,7 @@ export function Sidebar() {
                     label: "Settings",
                     icon: Settings,
                     requiresWorkspace: true,
+                    learnSpotId: "nav.settings",
                   }}
                   isActive={pathname.includes("/settings")}
                   disabled={false}
@@ -336,6 +359,7 @@ export function Sidebar() {
             href: APP.learn,
             label: "Learn",
             icon: BookOpen,
+            learnSpotId: "nav.learn",
           }}
           isActive={pathname.startsWith("/learn")}
           onClick={handleNavClick}
@@ -431,15 +455,24 @@ function NavLink({ item, isActive, disabled, onClick }: NavLinkProps) {
     </>
   );
 
+  const wrap = (node: ReactNode) =>
+    item.learnSpotId ? (
+      <LearnSpot id={item.learnSpotId} className="block w-full">
+        {node}
+      </LearnSpot>
+    ) : (
+      node
+    );
+
   if (disabled) {
-    return (
+    return wrap(
       <div className={cn(rowClass, "cursor-not-allowed text-muted-foreground opacity-50")}>
         {label}
       </div>
     );
   }
 
-  return (
+  return wrap(
     <Link
       href={item.href}
       prefetch={prefetch ? null : false}

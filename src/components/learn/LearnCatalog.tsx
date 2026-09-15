@@ -3,8 +3,10 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { BookOpen, Lock, Search } from "lucide-react";
+import { ChecklistOnVisit } from "@/components/learn/ChecklistOnVisit";
 import { GettingStartedCard } from "@/components/learn/GettingStartedCard";
 import { HelpBeacon } from "@/components/learn/HelpBeacon";
+import { LearnModeToggle } from "@/components/learn/LearnModeToggle";
 import { canAccessLesson, getLessonsByTrack, searchLessons } from "@/lib/learn/catalog";
 import { ROLE_LEARNING_PATHS } from "@/lib/learn/role-paths";
 import type { Lesson } from "@/lib/learn/types";
@@ -84,6 +86,7 @@ export function LearnCatalog() {
 
   return (
     <div className="orbit-page max-w-5xl space-y-8">
+      <ChecklistOnVisit itemId="monday" />
       <header className="space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -97,7 +100,10 @@ export function LearnCatalog() {
               </p>
             </div>
           </div>
-          <HelpBeacon />
+          <div className="flex items-center gap-2">
+            <LearnModeToggle />
+            <HelpBeacon />
+          </div>
         </div>
         <div className="relative max-w-md">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -109,6 +115,29 @@ export function LearnCatalog() {
           />
         </div>
       </header>
+
+      {!query && (
+        <section
+          data-testid="monday-migrate-card"
+          className="rounded-2xl border border-border bg-card p-5"
+        >
+          <p className="text-xs uppercase tracking-wider text-muted-foreground">
+            Coming from monday.com?
+          </p>
+          <h2 className="mt-1 text-lg font-semibold">Map the words, then import</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Boards, items, views, and My Work keep the same jobs. Start with the map, then run the importer.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Link href="/learn/migrate.monday" className="text-sm font-medium text-primary hover:underline">
+              Monday → Orbit map
+            </Link>
+            <Link href="/learn/migrate.import" className="text-sm font-medium text-primary hover:underline">
+              Import a Monday board
+            </Link>
+          </div>
+        </section>
+      )}
 
       {continueLesson && !query && (
         <section className="rounded-2xl border border-border bg-card p-5">

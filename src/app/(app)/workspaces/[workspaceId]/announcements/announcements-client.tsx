@@ -12,7 +12,9 @@ import {
   ExternalLink,
   Bell,
   Filter,
+  Plus,
 } from "lucide-react";
+import { LearnSpot } from "@/components/learn/LearnSpot";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -23,7 +25,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Header } from "@/components/layout/header";
+import { CreateBroadcastDialog } from "@/components/broadcasts";
 import { cn } from "@/lib/utils/cn";
+import { useToast } from "@/lib/hooks/use-toast";
 import { Broadcast, BroadcastPriority } from "@/types/station.types";
 import { acknowledgeBroadcast } from "@/lib/actions/station";
 import { formatDistanceToNow, differenceInHours, differenceInDays } from "date-fns";
@@ -31,6 +35,7 @@ import { formatDistanceToNow, differenceInHours, differenceInDays } from "date-f
 interface AnnouncementsClientProps {
   workspaceId: string;
   broadcasts: Broadcast[];
+  canCreate?: boolean;
 }
 
 const priorityConfig: Record<
@@ -97,11 +102,17 @@ function DeadlineCountdown({ deadline }: { deadline: string }) {
   );
 }
 
-export function AnnouncementsClient({ workspaceId, broadcasts: initialBroadcasts }: AnnouncementsClientProps) {
+export function AnnouncementsClient({
+  workspaceId,
+  broadcasts: initialBroadcasts,
+  canCreate = false,
+}: AnnouncementsClientProps) {
   const router = useRouter();
+  const { toast } = useToast();
   const [broadcasts, setBroadcasts] = useState(initialBroadcasts);
   const [priorityFilter, setPriorityFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [createOpen, setCreateOpen] = useState(false);
 
   // Filter broadcasts
   const filteredBroadcasts = broadcasts.filter((broadcast) => {
@@ -142,6 +153,20 @@ export function AnnouncementsClient({ workspaceId, broadcasts: initialBroadcasts
     }
   }, []);
 
+  const handleCreated = useCallback(
+    (broadcast: Broadcast) => {
+      if (broadcast.status === "active") {
+        setBroadcasts((prev) => [broadcast, ...prev]);
+      }
+      toast({
+        title: broadcast.status === "draft" ? "Announcement scheduled" : "Announcement published",
+        description: broadcast.title,
+      });
+      router.refresh();
+    },
+    [router, toast]
+  );
+
   const unacknowledgedCount = broadcasts.filter(
     (b) => b.requires_acknowledgement && !b.is_acknowledged
   ).length;
@@ -149,10 +174,11 @@ export function AnnouncementsClient({ workspaceId, broadcasts: initialBroadcasts
   return (
     <div className="flex flex-col h-full">
       <Header title="Announcements" />
+      <LearnSpot id="announce.list" className="block flex-1 overflow-auto">
       <div className="flex-1 p-6 overflow-auto" data-tour="announcements-list">
         <div className="w-full space-y-6">
           {/* Header */}
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-4">
             <div>
               <h2 className="text-2xl font-bold tracking-tight flex items-center gap-2">
                 <Bell className="h-6 w-6" />
@@ -162,11 +188,19 @@ export function AnnouncementsClient({ workspaceId, broadcasts: initialBroadcasts
                 Important notices and updates from leadership
               </p>
             </div>
-            {unacknowledgedCount > 0 && (
-              <Badge variant="destructive" className="text-sm px-3 py-1">
-                {unacknowledgedCount} pending acknowledgement{unacknowledgedCount > 1 ? "s" : ""}
-              </Badge>
-            )}
+            <div className="flex items-center gap-3">
+              {unacknowledgedCount > 0 && (
+                <Badge variant="destructive" className="text-sm px-3 py-1">
+                  {unacknowledgedCount} pending acknowledgement{unacknowledgedCount > 1 ? "s" : ""}
+                </Badge>
+              )}
+              {canCreate && (
+                <Button onClick={() => setCreateOpen(true)}>
+                  <Plus className="h-4 w-4 mr-2" />
+                  New announcement
+                </Button>
+              )}
+            </div>
           </div>
 
           {/* Filters */}
@@ -208,6 +242,12 @@ export function AnnouncementsClient({ workspaceId, broadcasts: initialBroadcasts
                     ? "There are no active announcements at this time"
                     : "No announcements match your filters"}
                 </p>
+                {canCreate && broadcasts.length === 0 && (
+                  <Button className="mt-4" onClick={() => setCreateOpen(true)}>
+                    <Plus className="h-4 w-4 mr-2" />
+                    New announcement
+                  </Button>
+                )}
               </div>
             ) : (
               sortedBroadcasts.map((broadcast) => {
@@ -318,6 +358,15 @@ export function AnnouncementsClient({ workspaceId, broadcasts: initialBroadcasts
           </div>
         </div>
       </div>
+      </LearnSpot>
+      {canCreate && (
+        <CreateBroadcastDialog
+          open={createOpen}
+          onOpenChange={setCreateOpen}
+          workspaceId={workspaceId}
+          onSuccess={handleCreated}
+        />
+      )}
     </div>
   );
 }

@@ -11,6 +11,8 @@ import { cn } from "@/lib/utils/cn";
 import { useMobile } from "@/providers/mobile-provider";
 import { FeatureTip } from "@/components/learn/FeatureTip";
 import { HelpBeacon } from "@/components/learn/HelpBeacon";
+import { LearnModeToggle } from "@/components/learn/LearnModeToggle";
+import { LearnSpot } from "@/components/learn/LearnSpot";
 import { APP } from "@/lib/nav";
 import { PageBackButton } from "@/components/layout/page-back-button";
 
@@ -153,6 +155,7 @@ export function Header({ title, breadcrumbs, boardId, workspaceId }: HeaderProps
         {/* View switcher for board pages */}
         {viewLinks.length > 0 && (
           <>
+            <LearnSpot id="boards.views">
             <FeatureTip tipId="boards.views">
             <div
               data-tour="board-views"
@@ -179,14 +182,21 @@ export function Header({ title, breadcrumbs, boardId, workspaceId }: HeaderProps
               ))}
             </div>
             </FeatureTip>
+            </LearnSpot>
             <Separator orientation="vertical" className="h-6 hidden sm:block" />
           </>
         )}
 
-        <HelpBeacon />
+        <LearnSpot id="header.learn-mode">
+          <LearnModeToggle />
+        </LearnSpot>
+        <LearnSpot id="header.help-beacon">
+          <HelpBeacon />
+        </LearnSpot>
 
-        {/* Notifications */}
-        <NotificationBell />
+        <LearnSpot id="header.notifications">
+          <NotificationBell />
+        </LearnSpot>
       </div>
     </header>
   );

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, ExternalLink, Play } from "lucide-react";
 import { HelpBeacon } from "@/components/learn/HelpBeacon";
+import { LearnModeToggle } from "@/components/learn/LearnModeToggle";
 import { LessonMedia } from "@/components/learn/LessonMedia";
 import { canAccessLesson } from "@/lib/learn/catalog";
 import { tryHrefForLesson } from "@/lib/learn/path-map";
@@ -51,11 +52,27 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
           )}
           <p className="text-xs text-muted-foreground mt-1">{lesson.minutes} min · v{lesson.version}</p>
         </div>
-        <HelpBeacon lessonId={lesson.id} />
+        <div className="flex items-center gap-2">
+          <LearnModeToggle />
+          <HelpBeacon lessonId={lesson.id} />
+        </div>
       </div>
 
       {!locked && (
-        <LessonMedia title={lesson.title} videoUrl={lesson.videoUrl} demo={lesson.demo} />
+        <>
+          {lesson.mondayHint ? (
+            <p className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
+              <span className="font-medium text-foreground">From monday.com: </span>
+              {lesson.mondayHint}
+            </p>
+          ) : null}
+          <LessonMedia
+            title={lesson.title}
+            lessonId={lesson.id}
+            videoUrl={lesson.videoUrl}
+            tourId={lesson.tourId}
+          />
+        </>
       )}
 
       {!locked && <ol className="space-y-4">

@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { getWorkspaceWithRole } from "@/lib/db/workspaces";
 import { getWorkspaceWebhooks } from "@/lib/db/webhooks";
 import { Header } from "@/components/layout/header";
+import { LearnSpot } from "@/components/learn/LearnSpot";
 import { WebhookManager } from "@/components/webhooks/webhook-manager";
 import { canManageWorkspace } from "@/lib/utils/permissions";
 
@@ -50,13 +51,15 @@ export default async function WebhooksPage(props: WebhooksPageProps) {
         ]}
       />
 
-      <div className="flex-1 p-6">
+      <LearnSpot id="admin.webhooks" className="block flex-1">
+      <div className="flex-1 p-6" data-tour="webhooks-page">
         <WebhookManager
           workspaceId={workspaceId}
           webhooks={webhooks}
           canManage={canManage}
         />
       </div>
+      </LearnSpot>
     </div>
   );
 }

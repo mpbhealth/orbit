@@ -14,7 +14,7 @@ export type AssistantTurnContext = {
 
 export async function buildAssistantSystemPrompt(ctx: AssistantTurnContext): Promise<string> {
   const lessonId = lessonIdForPath(ctx.pathname || "/");
-  const lesson = getLesson(lessonId);
+  const lesson = lessonId ? getLesson(lessonId) : undefined;
   const searchHits =
     ctx.query && ctx.query.length >= 2
       ? await searchOrbit({

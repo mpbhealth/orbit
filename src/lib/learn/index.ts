@@ -7,3 +7,7 @@ export * from "./role-paths";
 export * from "./path-map";
 export * from "./media";
 export * from "./analytics";
+export * from "./spots";
+export * from "./storage";
+export * from "./video-manifest";
+export * from "./monday-hints";

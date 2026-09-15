@@ -22,6 +22,7 @@ import { useUser } from "@/providers/supabase-provider";
 import type { CommentWithAuthor } from "@/types/app.types";
 import type { Profile } from "@/types/database.types";
 import { FeatureTip } from "@/components/learn/FeatureTip";
+import { LearnSpot } from "@/components/learn/LearnSpot";
 import { useCurrentWorkspace } from "@/providers/workspace-provider";
 
 interface ItemCommentsProps {
@@ -223,6 +224,7 @@ export function ItemComments({
       {/* Comment input */}
       {canEdit && (
         <form onSubmit={handleSubmit} className="pt-4 border-t">
+          <LearnSpot id="item.comments">
           <FeatureTip tipId="boards.mentions">
           <RichEditor
             placeholder="Write a comment… Use @name to mention"
@@ -235,6 +237,7 @@ export function ItemComments({
             onFilesChange={setFiles}
           />
           </FeatureTip>
+          </LearnSpot>
           <div className="flex justify-between items-center mt-2">
             <p className="text-xs text-muted-foreground">
               Press ⌘+Enter to send

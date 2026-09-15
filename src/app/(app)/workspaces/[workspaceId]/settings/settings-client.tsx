@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import { HelpAnalyticsCard } from "@/components/learn/HelpAnalyticsCard";
+import { LearnSpot } from "@/components/learn/LearnSpot";
 import { InboxSettings } from "@/components/settings/inbox-settings";
 import { CommandDockSettings } from "@/components/settings/command-dock-settings";
 import type { InboxSetup } from "@/lib/actions/inbox";
@@ -165,6 +166,7 @@ export function SettingsClient({
         </TabsList>
 
         <TabsContent value="general" className="space-y-6 mt-6">
+          <LearnSpot id="settings.general" className="block space-y-6">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -312,9 +314,11 @@ export function SettingsClient({
           )}
 
           {canManage && analytics && <HelpAnalyticsCard analytics={analytics} />}
+          </LearnSpot>
         </TabsContent>
 
         <TabsContent value="inbox" className="space-y-6 mt-6">
+          <LearnSpot id="settings.inbox" className="block">
           {inbox ? (
             <InboxSettings
               workspaceId={workspace.id}
@@ -327,9 +331,11 @@ export function SettingsClient({
           ) : (
             <p className="text-sm text-muted-foreground">Inbox settings are unavailable.</p>
           )}
+          </LearnSpot>
         </TabsContent>
 
         <TabsContent value="dock" className="space-y-6 mt-6">
+          <LearnSpot id="settings.dock" className="block">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -344,9 +350,11 @@ export function SettingsClient({
               <CommandDockSettings workspaceId={workspace.id} />
             </CardContent>
           </Card>
+          </LearnSpot>
         </TabsContent>
 
         <TabsContent value="members" className="space-y-6 mt-6">
+          <LearnSpot id="settings.members" className="block">
           <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
@@ -484,6 +492,7 @@ export function SettingsClient({
               ) : null}
             </CardContent>
           </Card>
+          </LearnSpot>
         </TabsContent>
 
         {canManage && (

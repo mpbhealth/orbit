@@ -1,7 +1,10 @@
+const MIGRATE_PREFIX = ["migrate.monday", "migrate.import"] as const;
+
 export const ROLE_LEARNING_PATHS: Record<string, { label: string; lessonIds: string[] }> = {
   concierge: {
     label: "Concierge",
     lessonIds: [
+      ...MIGRATE_PREFIX,
       "start.welcome",
       "station.overview",
       "os.dock",
@@ -13,6 +16,7 @@ export const ROLE_LEARNING_PATHS: Record<string, { label: string; lessonIds: str
   sales: {
     label: "Sales",
     lessonIds: [
+      ...MIGRATE_PREFIX,
       "start.welcome",
       "station.overview",
       "boards.table",
@@ -24,6 +28,7 @@ export const ROLE_LEARNING_PATHS: Record<string, { label: string; lessonIds: str
   accounting: {
     label: "Accounting",
     lessonIds: [
+      ...MIGRATE_PREFIX,
       "start.welcome",
       "mywork.inbox",
       "boards.table",
@@ -35,6 +40,7 @@ export const ROLE_LEARNING_PATHS: Record<string, { label: string; lessonIds: str
   it: {
     label: "IT",
     lessonIds: [
+      ...MIGRATE_PREFIX,
       "start.welcome",
       "os.dock",
       "boards.table",
@@ -46,6 +52,7 @@ export const ROLE_LEARNING_PATHS: Record<string, { label: string; lessonIds: str
   leadership: {
     label: "Leadership",
     lessonIds: [
+      ...MIGRATE_PREFIX,
       "start.welcome",
       "station.overview",
       "dashboard.kpis",
@@ -56,6 +63,13 @@ export const ROLE_LEARNING_PATHS: Record<string, { label: string; lessonIds: str
   },
   custom: {
     label: "Custom",
-    lessonIds: ["start.welcome", "station.overview", "os.dock", "boards.table", "mywork.inbox"],
+    lessonIds: [
+      ...MIGRATE_PREFIX,
+      "start.welcome",
+      "station.overview",
+      "os.dock",
+      "boards.table",
+      "mywork.inbox",
+    ],
   },
 };

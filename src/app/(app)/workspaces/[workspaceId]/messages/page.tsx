@@ -4,6 +4,7 @@ import { redirect, notFound } from "next/navigation";
 import { MessagesContent } from "./MessagesContent";
 import { Loader2 } from "lucide-react";
 import { PageBackBar } from "@/components/layout/page-back-button";
+import { LearnSpot } from "@/components/learn/LearnSpot";
 import { getActiveMembershipsWithProfiles } from "@/lib/db/profile-map";
 
 interface PageProps {
@@ -70,6 +71,7 @@ export default async function MessagesPage(props: PageProps) {
   const data = await getMessagesData(workspaceId, user.id);
 
   return (
+    <LearnSpot id="messages.channels" className="flex h-full flex-col">
     <div className="flex h-full flex-col" data-tour="messages-page">
       <PageBackBar />
       <div className="flex min-h-0 flex-1">
@@ -89,6 +91,7 @@ export default async function MessagesPage(props: PageProps) {
         </Suspense>
       </div>
     </div>
+    </LearnSpot>
   );
 }
 

@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { LearnSpot } from "@/components/learn/LearnSpot";
 import { updateBoard } from "@/lib/actions/boards";
 import { getBoardSettingsContext } from "@/lib/actions/permissions";
 import { getBoardShareUrlAction } from "@/lib/actions/share";
@@ -172,15 +173,19 @@ export function BoardSettingsDialog({
             </form>
           </TabsContent>
           <TabsContent value="permissions" className="max-h-[60vh] overflow-y-auto space-y-4">
+            <LearnSpot id="boards.permissions" className="block space-y-4">
             <BoardPermissions
               boardId={board.id}
               workspaceMembers={members}
               canManage={canManage}
             />
             <BoardGuests boardId={board.id} canManage={canManage} />
+            </LearnSpot>
           </TabsContent>
           <TabsContent value="columns" className="max-h-[60vh] overflow-y-auto">
+            <LearnSpot id="boards.columns" className="block">
             <ColumnPermissions boardId={board.id} columns={columns} canManage={canManage} />
+            </LearnSpot>
           </TabsContent>
         </Tabs>
       </DialogContent>

@@ -37,7 +37,9 @@ export const TOURS: PageTourDef[] = [
     id: "boards.kanban",
     routeHint: "kanban",
     steps: [
-      { target: "board-views", title: "Kanban is a view", body: "Same items as the table. Switch back anytime from this bar." },
+      { target: "board-views", title: "Kanban is a view", body: "Same items as the table. Switch back anytime from this bar.", mondayHint: "monday.com Kanban." },
+      { target: "board-filters", title: "Same filters", body: "Filters apply to cards too. Status columns are the board’s status values." },
+      { target: "item-drawer-trigger", title: "Open a card", body: "Click a card to open the same item drawer as table view." },
       { target: "command-dock", title: "Add without leaving", body: "Press N to Quick Add a card onto this board." },
     ],
   },
@@ -45,14 +47,16 @@ export const TOURS: PageTourDef[] = [
     id: "boards.calendar",
     routeHint: "calendar",
     steps: [
-      { target: "board-views", title: "Calendar view", body: "Due dates from this board land on the grid." },
+      { target: "board-views", title: "Calendar view", body: "Due dates from this board land on the grid.", mondayHint: "monday.com calendar view." },
+      { target: "item-drawer-trigger", title: "Edit from an event", body: "Click an event to change dates and owners in the drawer." },
     ],
   },
   {
     id: "boards.timeline",
     routeHint: "timeline",
     steps: [
-      { target: "board-views", title: "Timeline view", body: "Date ranges and dependencies show as bars." },
+      { target: "board-views", title: "Timeline view", body: "Date ranges and dependencies show as bars.", mondayHint: "monday.com Timeline / Gantt." },
+      { target: "item-drawer-trigger", title: "Set blockers", body: "Open the drawer to set dependencies. Blocked items show on hover." },
     ],
   },
   {
@@ -116,6 +120,142 @@ export const TOURS: PageTourDef[] = [
     routeHint: "automations",
     steps: [
       { target: "automations-page", title: "Automations", body: "Trigger → action → run history. Start with one rule, then add more." },
+    ],
+  },
+  {
+    id: "migrate.import",
+    routeHint: "import",
+    steps: [
+      { target: "import-page", title: "Import from monday.com", body: "Upload an Excel, CSV, or zip dump, or paste a one-time API token.", mondayHint: "Export from monday.com, then land here." },
+      { target: "command-dock", title: "After import", body: "Open Boards from the dock and work the new items like any other board." },
+    ],
+  },
+  {
+    id: "docs.workspace",
+    routeHint: "docs",
+    steps: [
+      { target: "docs-page", title: "Workspace docs", body: "Create a shared note. Last save wins if two people edit.", mondayHint: "monday.com Workdocs." },
+    ],
+  },
+  {
+    id: "boards.recycle",
+    routeHint: "recycle-bin",
+    steps: [
+      { target: "recycle-bin-page", title: "Recycle bin", body: "Restore boards or items, or purge them permanently." },
+    ],
+  },
+  {
+    id: "boards.permissions",
+    routeHint: "boards",
+    steps: [
+      { target: "board-views", title: "Board settings", body: "Open board settings for People, visibility, guests, and share links.", mondayHint: "monday.com board permissions." },
+    ],
+  },
+  {
+    id: "boards.item-files",
+    routeHint: "boards",
+    steps: [
+      { target: "item-drawer-trigger", title: "Open the drawer", body: "Files, activity, time, and mail links live on drawer tabs." },
+      { target: "item-drawer", title: "Drawer tabs", body: "Details, Time, Comments, Files, and Activity." },
+    ],
+  },
+  {
+    id: "mail.inbox",
+    routeHint: "mail",
+    steps: [
+      { target: "mail-page", title: "Connected mail", body: "Outlook reads the inbox. Connect accounts under Settings → Inbox." },
+    ],
+  },
+  {
+    id: "os.inbox",
+    routeHint: "station",
+    steps: [
+      { target: "command-dock", title: "Universal Inbox", body: "Press U for mentions, assignments, approvals, tickets, and leads." },
+    ],
+  },
+  {
+    id: "os.queues",
+    routeHint: "station",
+    steps: [
+      { target: "station-queues", title: "Queues", body: "Incoming work from tools. Sample data until integrations connect." },
+      { target: "command-dock", title: "Dock overlay", body: "Press Q to open the same queues without leaving the page." },
+    ],
+  },
+  {
+    id: "os.copilot",
+    routeHint: "station",
+    steps: [
+      { target: "command-dock", title: "AI Copilot", body: "⌥⌘K opens the assistant. It stays quiet if API keys are unset." },
+    ],
+  },
+  {
+    id: "admin.settings",
+    routeHint: "settings",
+    steps: [
+      { target: "settings-page", title: "Workspace settings", body: "General, Inbox, Dock, Members, and Danger. Training mode is a practice workspace — not Learn mode." },
+    ],
+  },
+  {
+    id: "dashboard.kpis",
+    routeHint: "dashboard",
+    steps: [
+      { target: "dashboard-page", title: "Dashboard", body: "KPI cards should reconcile with board filters. Drill through to lists." },
+    ],
+  },
+  {
+    id: "templates.gallery",
+    routeHint: "templates",
+    steps: [
+      { target: "templates-page", title: "Templates", body: "Create a board from a template. It is a real board after that." },
+    ],
+  },
+  {
+    id: "announce.write",
+    routeHint: "broadcasts",
+    steps: [
+      { target: "broadcasts-page", title: "Publish a broadcast", body: "Set priority and whether acknowledgement is required." },
+    ],
+  },
+  {
+    id: "admin.tools",
+    routeHint: "admin/tools",
+    steps: [
+      { target: "admin-tools-page", title: "Tools registry", body: "Register external tools so Station and Queues can show badges." },
+    ],
+  },
+  {
+    id: "admin.integrations",
+    routeHint: "admin/integrations",
+    steps: [
+      { target: "admin-integrations-page", title: "Integrations", body: "Connect signal endpoints. Queues light up when a connection is healthy." },
+    ],
+  },
+  {
+    id: "admin.webhooks",
+    routeHint: "webhooks",
+    steps: [
+      { target: "webhooks-page", title: "Webhooks", body: "Subscribe to events and read delivery logs." },
+    ],
+  },
+  {
+    id: "profile.account",
+    routeHint: "profile",
+    steps: [
+      { target: "profile-page", title: "Your profile", body: "Name and avatar. Workspace roles live under Settings → Members." },
+    ],
+  },
+  {
+    id: "boards.forms",
+    routeHint: "forms",
+    steps: [
+      { target: "board-views", title: "Forms view", body: "Map fields to columns and share the public /forms/ link." },
+    ],
+  },
+  {
+    id: "boards.chart",
+    routeHint: "chart",
+    steps: [
+      { target: "board-views", title: "Chart and workload", body: "Status mix and assignee load for this board." },
     ],
   },
 ];

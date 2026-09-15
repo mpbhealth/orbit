@@ -15,7 +15,7 @@ export function FirstRunGuide() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { currentWorkspace } = useWorkspace();
-  const { state, startTourId, isTourComplete, isTipDismissed, dismissTip } = useHelp();
+  const { state, startTourId, isTourComplete, isTipDismissed, dismissTip, learnMode, setLearnMode } = useHelp();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -42,6 +42,17 @@ export function FirstRunGuide() {
         href: workspacePath(currentWorkspace.id, "onboarding"),
         label: "Choose role",
       }
+    : !learnMode && !isTipDismissed("learn-mode-nudge")
+      ? {
+          title: "Turn on Learn mode",
+          body: "Hover highlighted controls to see how each one is used. Esc turns it off.",
+          href: workspacePath(currentWorkspace.id, "station"),
+          label: "Turn on Learn mode",
+          onClick: () => {
+            void dismissTip("learn-mode-nudge");
+            void setLearnMode(true);
+          },
+        }
     : !tourDone
       ? {
           title: "Take the Station tour",
@@ -89,9 +100,15 @@ export function FirstRunGuide() {
         </Button>
       </div>
       <div className="mt-3 flex items-center gap-2">
-        <Button size="sm" asChild>
-          <Link href={next.href}>{next.label}</Link>
-        </Button>
+        {"onClick" in next && next.onClick ? (
+          <Button size="sm" onClick={next.onClick}>
+            {next.label}
+          </Button>
+        ) : (
+          <Button size="sm" asChild>
+            <Link href={next.href}>{next.label}</Link>
+          </Button>
+        )}
         <Button size="sm" variant="ghost" asChild>
           <Link href={APP.learn}>Learning Center</Link>
         </Button>

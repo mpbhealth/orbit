@@ -73,9 +73,9 @@ export function withDockActionIcon(
   return { collapsed: layout.collapsed, actions };
 }
 
-export function notifyDockPrefsUpdated() {
+export function notifyDockPrefsUpdated(layout?: DockLayout) {
   if (typeof window === "undefined") return;
-  window.dispatchEvent(new Event(DOCK_PREFS_UPDATED_EVENT));
+  window.dispatchEvent(new CustomEvent(DOCK_PREFS_UPDATED_EVENT, { detail: layout }));
 }
 
 export function isDockLayout(value: unknown): value is DockLayout {

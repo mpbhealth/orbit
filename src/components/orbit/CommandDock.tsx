@@ -10,6 +10,7 @@ import { getDockPrefs } from "@/lib/actions/dock";
 import {
   DOCK_ACTION_DEFS,
   DOCK_PREFS_UPDATED_EVENT,
+  isDockLayout,
   overlayDockIcons,
   resolveDockIcon,
   type DockActionDef,
@@ -39,6 +40,7 @@ import {
 } from "@/components/ui/popover";
 import { useAssistant } from "@/components/assistant/assistant-provider";
 import { FeatureTip } from "@/components/learn/FeatureTip";
+import { LearnSpot } from "@/components/learn/LearnSpot";
 import { APP, workspacePath } from "@/lib/nav";
 
 const QuickAddDialog = dynamic(
@@ -83,6 +85,23 @@ export interface DockAction {
 }
 
 const GUEST_DOCK_IDS = new Set(["boards", "my-work", "learn", "search", "inbox"]);
+
+const DOCK_SPOT_IDS: Record<string, string> = {
+  station: "os.dock-station",
+  "quick-add": "os.quickadd",
+  queues: "os.queues",
+  "universal-inbox": "os.inbox",
+  quicklinks: "os.quicklinks",
+  message: "os.messages",
+  inbox: "os.mentions",
+  "my-work": "os.mywork",
+  boards: "os.boards",
+  automations: "os.automations",
+  search: "os.search",
+  focus: "os.focus",
+  "ai-copilot": "os.copilot",
+  learn: "os.learn",
+};
 
 function dockActionsFromLayout(layout?: DockLayout | null, mentionCount = 0): DockAction[] {
   return overlayDockIcons(DOCK_ACTION_DEFS, layout).map((action: DockActionDef) => ({
@@ -340,7 +359,12 @@ export function CommandDock() {
     };
 
     void apply();
-    const onUpdate = () => {
+    const onUpdate = (event: Event) => {
+      const layout = (event as CustomEvent<DockLayout | undefined>).detail;
+      if (isDockLayout(layout)) {
+        setDockActions(dockActionsFromLayout(layout, mentionCount));
+        return;
+      }
       void apply();
     };
     window.addEventListener(DOCK_PREFS_UPDATED_EVENT, onUpdate);
@@ -578,18 +602,20 @@ export function CommandDock() {
             
             <div className="flex items-center gap-1">
               {visibleDockActions.map((action, index) => (
-                <DockItem
-                  key={action.id}
-                  action={action}
-                  isActive={activePanel === action.id || activeAction === action.id}
-                  onClick={() => handleDockAction(action.id)}
-                  index={index}
-                />
+                <LearnSpot key={action.id} id={DOCK_SPOT_IDS[action.id] ?? "os.dock-station"}>
+                  <DockItem
+                    action={action}
+                    isActive={activePanel === action.id || activeAction === action.id}
+                    onClick={() => handleDockAction(action.id)}
+                    index={index}
+                  />
+                </LearnSpot>
               ))}
             </div>
 
             <div className="w-px h-8 orbit-divider mx-2" />
 
+            <LearnSpot id="os.slash">
             <Tooltip>
               <TooltipTrigger asChild>
                 <motion.button
@@ -614,8 +640,10 @@ export function CommandDock() {
                 </p>
               </TooltipContent>
             </Tooltip>
+            </LearnSpot>
 
             {currentWorkspace ? (
+              <LearnSpot id="os.dock-settings">
               <Tooltip>
                 <TooltipTrigger asChild>
                   <motion.button
@@ -638,6 +666,7 @@ export function CommandDock() {
                   <span className="text-sm font-medium text-foreground">Dock settings</span>
                 </TooltipContent>
               </Tooltip>
+              </LearnSpot>
             ) : null}
           </div>
         </motion.div>

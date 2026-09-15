@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BookOpen, CircleHelp, Map, MessageSquareText } from "lucide-react";
+import { BookOpen, CircleHelp, GraduationCap, Map, MessageSquareText } from "lucide-react";
 import { getLesson } from "@/lib/learn/catalog";
 import { requestExplainPage } from "@/lib/learn/media";
 import { lessonIdForPath, tryHrefForLesson } from "@/lib/learn/path-map";
@@ -23,7 +23,7 @@ export function HelpBeacon({ lessonId }: { lessonId?: string }) {
   const help = useHelpOptional();
   const { currentWorkspace } = useWorkspace();
   const id = lessonId ?? lessonIdForPath(pathname);
-  const lesson = getLesson(id);
+  const lesson = id ? getLesson(id) : undefined;
   const tryHref = lesson
     ? tryHrefForLesson(lesson.id, currentWorkspace?.id)
     : null;
@@ -32,8 +32,6 @@ export function HelpBeacon({ lessonId }: { lessonId?: string }) {
       ? `${tryHref}${tryHref.includes("?") ? "&" : "?"}tour=${lesson.tourId}`
       : null;
 
-  if (!lesson) return null;
-
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -41,7 +39,7 @@ export function HelpBeacon({ lessonId }: { lessonId?: string }) {
           variant="ghost"
           size="icon"
           className="h-9 w-9 text-foreground/80 hover:text-foreground"
-          aria-label={`Help: ${lesson.title}`}
+          aria-label={lesson ? `Help: ${lesson.title}` : "Help"}
           data-testid="help-beacon"
         >
           <CircleHelp className="h-4 w-4" />
@@ -55,13 +53,30 @@ export function HelpBeacon({ lessonId }: { lessonId?: string }) {
           <MessageSquareText className="h-4 w-4" />
           Explain this page
         </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link href={`/learn/${lesson.id}`}>
-            <BookOpen className="h-4 w-4" />
-            Open lesson
-          </Link>
+        {lesson ? (
+          <DropdownMenuItem asChild>
+            <Link href={`/learn/${lesson.id}`}>
+              <BookOpen className="h-4 w-4" />
+              Open lesson
+            </Link>
+          </DropdownMenuItem>
+        ) : (
+          <DropdownMenuItem asChild>
+            <Link href="/learn">
+              <BookOpen className="h-4 w-4" />
+              Learning Center
+            </Link>
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem
+          onSelect={() => {
+            void help?.setLearnMode(!help.learnMode);
+          }}
+        >
+          <GraduationCap className="h-4 w-4" />
+          {help?.learnMode ? "Turn off Learn mode" : "Turn on Learn mode"}
         </DropdownMenuItem>
-        {tourHref && (
+        {tourHref && lesson && (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem

@@ -1,6 +1,7 @@
 "use client";
 
 import { ReactNode } from "react";
+import { LearnModeBanner } from "@/components/learn/LearnModeBanner";
 import { TrainingModeBanner } from "@/components/learn/TrainingModeBanner";
 import { cn } from "@/lib/utils/cn";
 
@@ -22,6 +23,7 @@ export function AppShell({ children }: AppShellProps) {
       )}
     >
       <TrainingModeBanner />
+      <LearnModeBanner />
       <div className="flex min-h-0 flex-1 overflow-hidden">{children}</div>
     </div>
   );

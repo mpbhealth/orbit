@@ -7,6 +7,7 @@ import { FirstRunGuide } from "@/components/learn/FirstRunGuide";
 import { HelpBeacon } from "@/components/learn/HelpBeacon";
 import { PageTour } from "@/components/learn/PageTour";
 import { EXPLAIN_PAGE_EVENT } from "@/lib/learn/media";
+import { useHelpOptional } from "@/providers/help-provider";
 
 export function HelpHost({
   defaultExplainOpen = false,
@@ -14,9 +15,11 @@ export function HelpHost({
   defaultExplainOpen?: boolean;
 } = {}) {
   const pathname = usePathname();
+  const help = useHelpOptional();
   const [explainOpen, setExplainOpen] = useState(defaultExplainOpen);
   const hideFloating =
     pathname.startsWith("/learn") ||
+    pathname.startsWith("/profile") ||
     pathname.includes("/boards") ||
     pathname.includes("/notifications") ||
     pathname.includes("/settings") ||
@@ -27,6 +30,8 @@ export function HelpHost({
     pathname.includes("/templates") ||
     pathname.includes("/webhooks") ||
     pathname.includes("/forms") ||
+    pathname.includes("/docs") ||
+    pathname.includes("/import") ||
     pathname.startsWith("/my-work");
 
   useEffect(() => {
@@ -34,6 +39,27 @@ export function HelpHost({
     window.addEventListener(EXPLAIN_PAGE_EVENT, open);
     return () => window.removeEventListener(EXPLAIN_PAGE_EVENT, open);
   }, []);
+
+  useEffect(() => {
+    if (!help) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== "l" || !event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) {
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      if (
+        target?.tagName === "INPUT" ||
+        target?.tagName === "TEXTAREA" ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+      event.preventDefault();
+      void help.setLearnMode(!help.learnMode);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [help]);
 
   return (
     <>

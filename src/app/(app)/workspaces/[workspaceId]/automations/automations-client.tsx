@@ -108,7 +108,7 @@ export function AutomationsClient({
           title="No automations yet"
           description={
             canManage
-              ? "Create your first automation to save time on repetitive tasks."
+              ? "Create your first automation to save time on repetitive tasks. Same idea as monday.com automations."
               : "No automations have been created for this workspace yet."
           }
           learnHref="/learn/automations.builder"

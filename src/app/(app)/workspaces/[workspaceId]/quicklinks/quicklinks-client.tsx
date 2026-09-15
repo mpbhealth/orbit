@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition, useCallback } from "react";
+import { LearnSpot } from "@/components/learn/LearnSpot";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Plus,
@@ -267,6 +268,7 @@ export function QuicklinksClient({
   };
 
   return (
+    <LearnSpot id="quicklinks.page" className="block min-h-screen">
     <div className="min-h-screen pb-24" data-tour="quicklinks-page">
       {/* Header */}
       <header className="sticky top-0 z-30 bg-background/80 backdrop-blur-xl border-b border-border">
@@ -765,6 +767,7 @@ export function QuicklinksClient({
         </DialogContent>
       </Dialog>
     </div>
+    </LearnSpot>
   );
 }
 

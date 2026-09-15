@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { Trash2 } from "lucide-react";
 import { Header } from "@/components/layout/header";
+import { LearnSpot } from "@/components/learn/LearnSpot";
 import { EmptyState } from "@/components/shared/empty-state";
 import { getWorkspaceWithRole } from "@/lib/db/workspaces";
 import { getDeletedBoards } from "@/lib/db/boards";
@@ -43,7 +44,8 @@ export default async function RecycleBinPage(props: RecycleBinPageProps) {
           { label: "Recycle bin" },
         ]}
       />
-      <div className="flex-1 overflow-auto p-6">
+      <LearnSpot id="boards.recycle" className="block flex-1 overflow-auto">
+      <div className="flex-1 overflow-auto p-6" data-tour="recycle-bin-page">
         <div className="mb-6">
           <h1 className="text-2xl font-bold">Recycle bin</h1>
           <p className="text-muted-foreground">
@@ -54,8 +56,8 @@ export default async function RecycleBinPage(props: RecycleBinPageProps) {
           <EmptyState
             icon={<Trash2 />}
             title="Recycle bin is empty"
-            description="Deleted boards and items will appear here so you can restore them."
-            learnHref="/learn/boards.table"
+            description="Deleted boards and items will appear here so you can restore them. In monday.com this was trash."
+            learnHref="/learn/boards.recycle"
           />
         ) : (
           <RecycleBinList
@@ -65,6 +67,7 @@ export default async function RecycleBinPage(props: RecycleBinPageProps) {
           />
         )}
       </div>
+      </LearnSpot>
     </div>
   );
 }

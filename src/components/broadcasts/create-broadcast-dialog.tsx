@@ -36,6 +36,7 @@ import {
 import { cn } from "@/lib/utils/cn";
 import { Broadcast, BroadcastPriority } from "@/types/station.types";
 import { createBroadcast, updateBroadcast } from "@/lib/actions/station";
+import { useToast } from "@/lib/hooks/use-toast";
 
 interface CreateBroadcastDialogProps {
   open: boolean;
@@ -97,6 +98,7 @@ export function CreateBroadcastDialog({
   const [actionLabel, setActionLabel] = useState(editingBroadcast?.action_label || "");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
+  const { toast } = useToast();
 
   const handleRoleToggle = (role: string) => {
     setTargetRoles((prev) =>
@@ -142,6 +144,12 @@ export function CreateBroadcastDialog({
         onSuccess?.(result.broadcast);
         onOpenChange(false);
         resetForm();
+      } else {
+        toast({
+          title: "Could not save announcement",
+          description: result.error || "Try again",
+          variant: "destructive",
+        });
       }
     } finally {
       setIsSubmitting(false);

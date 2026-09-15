@@ -76,26 +76,26 @@ export async function ensureLearnE2EUser(): Promise<{
     full_name: "Learn E2E",
   });
 
+  // This account is dedicated to e2e, so drop everything it owns. Leaving prior
+  // runs' workspaces behind makes a later spec land on the wrong one.
   const { data: owned } = await admin
     .from("workspaces")
-    .select("id,name")
+    .select("id")
     .eq("created_by", user.id);
 
-  const leftover = (owned ?? []).filter(
-    (row) => row.name.startsWith("Learn walkthrough") || row.name === "Default Orbit"
-  );
-  if (leftover.length) {
+  if (owned?.length) {
     await admin
       .from("workspaces")
       .delete()
       .in(
         "id",
-        leftover.map((row) => row.id)
+        owned.map((row) => row.id)
       );
   }
 
   await admin.from("workspace_memberships").delete().eq("user_id", user.id);
   await admin.from("user_help_state").delete().eq("user_id", user.id);
+  await admin.from("user_dock_prefs").delete().eq("user_id", user.id);
 
   return { email: E2E_EMAIL, password, userId: user.id };
 }

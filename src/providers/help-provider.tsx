@@ -1,18 +1,22 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import {
   completeLesson as completeLessonAction,
   completeTour as completeTourAction,
   dismissTip as dismissTipAction,
+  setLearnMode as setLearnModeAction,
   updateChecklist as updateChecklistAction,
 } from "@/lib/actions/help";
-import { firstMountedTip } from "@/lib/learn/tips";
+import { firstMountedTip, isCoachmarkVisible } from "@/lib/learn/tips";
+import { readStoredLearnMode, writeStoredLearnMode } from "@/lib/learn/storage";
 import { EMPTY_HELP_STATE, type UserHelpState } from "@/lib/learn/types";
 import { useWorkspace } from "@/providers/workspace-provider";
 
 interface HelpContextValue {
   state: UserHelpState;
+  learnMode: boolean;
+  setLearnMode: (enabled: boolean) => Promise<void>;
   startTourId: string | null;
   startTour: (tourId: string) => void;
   clearStartTour: () => void;
@@ -43,8 +47,15 @@ export function HelpProvider({
   const [startTourId, setStartTourId] = useState<string | null>(null);
   const [mountedTips, setMountedTips] = useState<string[]>([]);
 
+  useEffect(() => {
+    const stored = readStoredLearnMode();
+    if (stored === null) return;
+    setState((prev) => (prev.learn_mode === stored ? prev : { ...prev, learn_mode: stored }));
+  }, []);
+
   const apply = useCallback((next: UserHelpState | null) => {
-    if (next) setState(next);
+    if (!next) return;
+    setState((prev) => ({ ...next, learn_mode: prev.learn_mode }));
   }, []);
 
   const registerTip = useCallback((tipId: string) => {
@@ -96,9 +107,19 @@ export function HelpProvider({
   const startTour = useCallback((tourId: string) => setStartTourId(tourId), []);
   const clearStartTour = useCallback(() => setStartTourId(null), []);
 
+  const setLearnMode = useCallback(async (enabled: boolean) => {
+    writeStoredLearnMode(enabled);
+    setState((prev) => ({ ...prev, learn_mode: enabled }));
+    const next = await setLearnModeAction(enabled);
+    if (!next) return;
+    setState({ ...next, learn_mode: enabled });
+  }, []);
+
   const value = useMemo<HelpContextValue>(
     () => ({
       state,
+      learnMode: state.learn_mode,
+      setLearnMode,
       startTourId,
       startTour,
       clearStartTour,
@@ -115,7 +136,8 @@ export function HelpProvider({
       },
       isTourComplete: (tourId) => state.completed_tours.includes(tourId),
       isTipDismissed: (tipId) => state.dismissed_tips.includes(tipId),
-      isTipActive: (tipId) => firstMountedTip(mountedTips, state.dismissed_tips) === tipId,
+      isTipActive: (tipId) =>
+        isCoachmarkVisible(state.learn_mode, firstMountedTip(mountedTips, state.dismissed_tips) === tipId),
     }),
     [
       clearStartTour,
@@ -124,6 +146,7 @@ export function HelpProvider({
       dismissTip,
       mountedTips,
       registerTip,
+      setLearnMode,
       startTour,
       startTourId,
       state,

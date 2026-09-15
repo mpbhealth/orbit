@@ -5,6 +5,7 @@ import { getBoardWithDetails } from "@/lib/db/boards";
 import { getBoardForms } from "@/lib/db/forms";
 import { getWorkspaceWithRole } from "@/lib/db/workspaces";
 import { Header } from "@/components/layout/header";
+import { LearnSpot } from "@/components/learn/LearnSpot";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -44,6 +45,7 @@ export default async function FormsPage(props: FormsPageProps) {
         boardId={boardId}
       />
 
+      <LearnSpot id="boards.forms-view" className="block flex-1">
       <div className="flex-1 p-6">
         <div className="max-w-4xl mx-auto space-y-6">
           {/* Header */}
@@ -125,6 +127,7 @@ export default async function FormsPage(props: FormsPageProps) {
           </div>
         </div>
       </div>
+      </LearnSpot>
     </div>
   );
 }

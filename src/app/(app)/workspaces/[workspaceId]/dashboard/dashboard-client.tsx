@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { LayoutDashboard } from "lucide-react";
+import { LearnSpot } from "@/components/learn/LearnSpot";
 import { WidgetGrid } from "@/components/dashboard/widget-grid";
 import { EmptyState } from "@/components/shared/empty-state";
 import type { Dashboard, DashboardWidget, Board } from "@/types/database.types";
@@ -39,7 +40,8 @@ export function DashboardClient({
   }
 
   return (
-    <div className="space-y-6">
+    <LearnSpot id="dashboard.kpis" className="block space-y-6">
+    <div className="space-y-6" data-tour="dashboard-page">
       <div>
         <h2 className="text-xl font-semibold">{dashboard.name}</h2>
         <p className="text-muted-foreground text-sm">
@@ -56,6 +58,7 @@ export function DashboardClient({
         onRefresh={handleRefresh}
       />
     </div>
+    </LearnSpot>
   );
 }
 

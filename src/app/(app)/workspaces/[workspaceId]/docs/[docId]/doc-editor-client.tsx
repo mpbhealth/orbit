@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
+import { LearnSpot } from "@/components/learn/LearnSpot";
 import { RichEditor } from "@/components/composer/rich-editor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,6 +43,7 @@ export function DocEditorClient({
   };
 
   return (
+    <LearnSpot id="docs.editor" className="block space-y-4 max-w-3xl">
     <div className="space-y-4 max-w-3xl">
       <Input
         value={title}
@@ -69,5 +71,6 @@ export function DocEditorClient({
         <p className="text-sm text-muted-foreground">You can read this doc, but not edit it.</p>
       )}
     </div>
+    </LearnSpot>
   );
 }

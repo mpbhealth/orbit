@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { CalendarContent } from "./CalendarContent";
 import { Loader2 } from "lucide-react";
 import { PageBackBar } from "@/components/layout/page-back-button";
+import { LearnSpot } from "@/components/learn/LearnSpot";
 import { getActiveMembershipsWithProfiles } from "@/lib/db/profile-map";
 
 interface PageProps {
@@ -93,6 +94,7 @@ export default async function CalendarPage(props: PageProps) {
   const data = await getCalendarData(workspaceId);
 
   return (
+    <LearnSpot id="calendar.workspace" className="flex flex-col h-full overflow-hidden">
     <div className="flex flex-col h-full overflow-hidden" data-tour="workspace-calendar">
       <PageBackBar />
       <Suspense
@@ -105,6 +107,7 @@ export default async function CalendarPage(props: PageProps) {
         <CalendarContent workspaceId={workspaceId} initialData={data} />
       </Suspense>
     </div>
+    </LearnSpot>
   );
 }
 

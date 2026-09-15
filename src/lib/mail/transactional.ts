@@ -43,7 +43,10 @@ export type TransactionalSendResult =
 export const UNCONFIGURED_ORBIT_EMAIL =
   "Orbit email is not set up. Add the Resend key under Inbox settings.";
 
-export function unconfiguredTransactionalEmail(): TransactionalSendResult {
+export function unconfiguredTransactionalEmail(): Extract<
+  TransactionalSendResult,
+  { sent: false }
+> {
   return { sent: false, skipped: true, reason: UNCONFIGURED_ORBIT_EMAIL };
 }
 

@@ -4,29 +4,15 @@ import { createClient } from "@/lib/supabase/server";
 import {
   DEFAULT_DOCK_LAYOUT,
   isDockIcon,
+  persistUserDockLayout,
   readStoredDockLayout,
   withDockActionIcon,
-  writeStoredDockLayout,
 } from "@/lib/dock";
 import type { DockLayout, DockActionConfig } from "@/types/database.types";
 
-type DockPrefsClient = {
-  from: (table: string) => {
-    select: (columns: string) => {
-      eq: (eqColumn: string, eqValue: string) => {
-        maybeSingle: () => Promise<{ data: { layout?: unknown } | null; error: { code?: string; message: string } | null }>;
-      };
-    };
-    upsert: (
-      values: { user_id: string; layout: unknown },
-      options: { onConflict: string }
-    ) => Promise<{ error: { message: string } | null }>;
-  };
-};
-
 async function readStoredRow(userId: string): Promise<unknown> {
   const supabase = await createClient();
-  const { data, error } = await (supabase as unknown as DockPrefsClient)
+  const { data, error } = await supabase
     .from("user_dock_prefs")
     .select("layout")
     .eq("user_id", userId)
@@ -45,7 +31,9 @@ async function readStoredRow(userId: string): Promise<unknown> {
  */
 export async function getDockPrefs(workspaceId: string): Promise<DockLayout> {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
   if (!user) return DEFAULT_DOCK_LAYOUT;
 
@@ -60,30 +48,15 @@ export async function saveDockPrefs(
   layout: DockLayout
 ): Promise<{ success: boolean; error?: string }> {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
   if (!user) {
     return { success: false, error: "Not authenticated" };
   }
 
-  const stored = writeStoredDockLayout(await readStoredRow(user.id), workspaceId, layout);
-  const { error } = await (supabase as unknown as DockPrefsClient)
-    .from("user_dock_prefs")
-    .upsert(
-      {
-        user_id: user.id,
-        layout: stored,
-      },
-      {
-        onConflict: "user_id",
-      }
-    );
-
-  if (error) {
-    return { success: false, error: error.message };
-  }
-
-  return { success: true };
+  return persistUserDockLayout(supabase, user.id, workspaceId, layout);
 }
 
 /**

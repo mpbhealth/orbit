@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { LearnSpot } from "@/components/learn/LearnSpot";
 import { Separator } from "@/components/ui/separator";
 import type { BoardColumn, Profile } from "@/types/database.types";
 import type { FilterGroup, FilterCondition } from "@/lib/views/config";
@@ -123,6 +124,7 @@ export function FilterBuilder({
   const activeFiltersCount = filters.reduce((acc, group) => acc + group.conditions.length, 0);
 
   return (
+    <LearnSpot id="boards.filter">
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button variant="ghost" size="sm" className="h-8 gap-2" data-tour="board-filters">
@@ -278,6 +280,7 @@ export function FilterBuilder({
         </div>
       </PopoverContent>
     </Popover>
+    </LearnSpot>
   );
 }
 

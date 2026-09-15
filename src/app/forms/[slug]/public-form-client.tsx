@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { LearnSpot } from "@/components/learn/LearnSpot";
 
 interface FormField {
   id: string;
@@ -104,7 +105,8 @@ export function PublicFormClient({ form, captcha }: PublicFormClientProps) {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center p-4">
+    <LearnSpot id="forms.public" className="block min-h-screen">
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center p-4" data-tour="public-form">
       <Card className="w-full max-w-lg">
         <CardHeader>
           <CardTitle>{form.name}</CardTitle>
@@ -251,6 +253,7 @@ export function PublicFormClient({ form, captcha }: PublicFormClientProps) {
         </p>
       </div>
     </div>
+    </LearnSpot>
   );
 }
 

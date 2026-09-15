@@ -48,6 +48,7 @@ export interface Database {
           checklist: Record<string, boolean>;
           completed_lesson_versions: Record<string, number>;
           onboarding_completed_at: string | null;
+          learn_mode: boolean;
           created_at: string;
           updated_at: string;
         };
@@ -59,6 +60,7 @@ export interface Database {
           checklist?: Record<string, boolean>;
           completed_lesson_versions?: Record<string, number>;
           onboarding_completed_at?: string | null;
+          learn_mode?: boolean;
           created_at?: string;
           updated_at?: string;
         };
@@ -70,6 +72,7 @@ export interface Database {
           checklist?: Record<string, boolean>;
           completed_lesson_versions?: Record<string, number>;
           onboarding_completed_at?: string | null;
+          learn_mode?: boolean;
           created_at?: string;
           updated_at?: string;
         };

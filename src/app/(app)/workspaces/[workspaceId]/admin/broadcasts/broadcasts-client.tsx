@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { BroadcastManager } from "@/components/broadcasts";
 import { Broadcast } from "@/types/station.types";
 import { Header } from "@/components/layout/header";
+import { LearnSpot } from "@/components/learn/LearnSpot";
 
 interface BroadcastsClientProps {
   workspaceId: string;
@@ -20,13 +21,15 @@ export function BroadcastsClient({ workspaceId, broadcasts }: BroadcastsClientPr
   return (
     <div className="flex flex-col h-full">
       <Header title="Broadcast Management" />
-      <div className="flex-1 p-6 overflow-auto">
+      <LearnSpot id="announce.write" className="block flex-1">
+      <div className="flex-1 p-6 overflow-auto" data-tour="broadcasts-page">
         <BroadcastManager
           workspaceId={workspaceId}
           broadcasts={broadcasts}
           onBroadcastsChange={handleBroadcastsChange}
         />
       </div>
+      </LearnSpot>
     </div>
   );
 }

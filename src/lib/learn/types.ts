@@ -7,7 +7,8 @@ export type LessonTrack =
   | "boards"
   | "work"
   | "collab"
-  | "admin";
+  | "admin"
+  | "migrate";
 
 export interface LessonStep {
   title: string;
@@ -27,6 +28,7 @@ export interface Lesson {
   tourId?: string;
   tryPath?: string;
   videoUrl?: string;
+  mondayHint?: string;
   steps: LessonStep[];
 }
 
@@ -34,6 +36,18 @@ export interface TourStep {
   target: string;
   title: string;
   body: string;
+  mondayHint?: string;
+}
+
+export interface LearnSpotDef {
+  id: string;
+  title: string;
+  body: string;
+  mondayHint?: string;
+  lessonId: string;
+  tourTarget?: string;
+  pathHint?: string;
+  global?: boolean;
 }
 
 export interface PageTourDef {
@@ -65,6 +79,7 @@ export interface UserHelpState {
   checklist: ChecklistState;
   completed_lesson_versions: Record<string, number>;
   onboarding_completed_at: string | null;
+  learn_mode: boolean;
   updated_at: string;
 }
 
@@ -76,10 +91,12 @@ export const EMPTY_HELP_STATE: UserHelpState = {
   checklist: {},
   completed_lesson_versions: {},
   onboarding_completed_at: null,
+  learn_mode: false,
   updated_at: "",
 };
 
 export const TRACK_LABELS: Record<LessonTrack, string> = {
+  migrate: "Coming from monday.com",
   start: "Getting Started",
   station: "Command Station",
   os: "Command OS",

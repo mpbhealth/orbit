@@ -25,6 +25,7 @@ import {
 } from "@/types/station.types";
 import { MissionModeSelector } from "./MissionModeSelector";
 import { FeatureTip } from "@/components/learn/FeatureTip";
+import { LearnSpot } from "@/components/learn/LearnSpot";
 import { GettingStartedCard } from "@/components/learn/GettingStartedCard";
 import { Button } from "@/components/ui/button";
 import {
@@ -136,6 +137,7 @@ export function StarshipStation({
           {/* Station Header */}
           <GettingStartedCard compact />
 
+          <LearnSpot id="station.header" className="block">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -162,6 +164,7 @@ export function StarshipStation({
 
             <div className="flex items-center gap-3">
               {/* Mission Mode Selector */}
+              <LearnSpot id="station.mission-modes">
               <FeatureTip tipId="station.mission-modes">
               <MissionModeSelector
                 currentMode={currentMode}
@@ -176,6 +179,7 @@ export function StarshipStation({
                 compact
               />
               </FeatureTip>
+              </LearnSpot>
 
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -195,6 +199,7 @@ export function StarshipStation({
                 <TooltipContent>Refresh Briefing</TooltipContent>
               </Tooltip>
 
+              <LearnSpot id="station.settings">
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
@@ -209,10 +214,13 @@ export function StarshipStation({
                 </TooltipTrigger>
                 <TooltipContent>Station Settings</TooltipContent>
               </Tooltip>
+              </LearnSpot>
             </div>
           </motion.div>
+          </LearnSpot>
 
           {/* ZONE: Mission Briefing (Top Center) */}
+          <LearnSpot id="station.briefing" className="block">
           <motion.section
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -243,10 +251,12 @@ export function StarshipStation({
               )}
             </AnimatePresence>
           </motion.section>
+          </LearnSpot>
 
           {/* Live Console Strips */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* ZONE: Alerts & Mentions */}
+            <LearnSpot id="station.alerts" className="block">
             <motion.section
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -276,8 +286,10 @@ export function StarshipStation({
                 )}
               </AnimatePresence>
             </motion.section>
+            </LearnSpot>
 
             {/* ZONE: Queues */}
+            <LearnSpot id="station.queues" className="block">
             <motion.section
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -303,8 +315,10 @@ export function StarshipStation({
                 )}
               </AnimatePresence>
             </motion.section>
+            </LearnSpot>
 
             {/* ZONE: My Work */}
+            <LearnSpot id="station.my-work" className="block">
             <motion.section
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -334,12 +348,15 @@ export function StarshipStation({
                 )}
               </AnimatePresence>
             </motion.section>
+            </LearnSpot>
           </div>
 
+          <LearnSpot id="station.widgets" className="block">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <TeamWorkloadWidget workspaceId={workspaceId} />
             <IntegrationSignalsWidget workspaceId={workspaceId} />
           </div>
+          </LearnSpot>
 
           {/* ZONE: Galaxy Quicklinks */}
           <motion.section

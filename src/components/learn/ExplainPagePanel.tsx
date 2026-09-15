@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import { BookOpen, Lock } from "lucide-react";
 import { canAccessLesson, getLesson } from "@/lib/learn/catalog";
 import { lessonIdForPath, tryHrefForLesson } from "@/lib/learn/path-map";
+import { spotsForPath } from "@/lib/learn/spots";
+import { useHelpOptional } from "@/providers/help-provider";
 import { useWorkspace } from "@/providers/workspace-provider";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,8 +26,10 @@ export function ExplainPagePanel({
   onOpenChange: (open: boolean) => void;
 }) {
   const pathname = usePathname();
+  const help = useHelpOptional();
   const { currentWorkspace } = useWorkspace();
-  const lesson = getLesson(lessonIdForPath(pathname));
+  const lessonId = lessonIdForPath(pathname);
+  const lesson = lessonId ? getLesson(lessonId) : undefined;
   const locked = !lesson || !canAccessLesson(lesson, currentWorkspace?.role);
   const tryHref = lesson && !locked
     ? tryHrefForLesson(lesson.id, currentWorkspace?.id)
@@ -34,6 +38,7 @@ export function ExplainPagePanel({
     lesson?.tourId && tryHref
       ? `${tryHref}${tryHref.includes("?") ? "&" : "?"}tour=${lesson.tourId}`
       : null;
+  const spots = spotsForPath(pathname).slice(0, 8);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -47,7 +52,7 @@ export function ExplainPagePanel({
 
         {!lesson ? (
           <p className="text-sm text-muted-foreground">
-            No lesson is mapped to this page yet.
+            No lesson is mapped to this page yet. Turn on Learn mode to inspect highlighted controls.
           </p>
         ) : locked ? (
           <div className="rounded-xl border border-border bg-muted/40 p-4 text-sm text-muted-foreground">
@@ -66,6 +71,12 @@ export function ExplainPagePanel({
               <p className="mt-1 text-sm text-muted-foreground leading-relaxed">
                 {lesson.summary}
               </p>
+              {lesson.mondayHint ? (
+                <p className="mt-2 text-sm text-muted-foreground">
+                  <span className="font-medium text-foreground">From monday.com: </span>
+                  {lesson.mondayHint}
+                </p>
+              ) : null}
             </div>
             <ol className="space-y-3">
               {lesson.steps.map((step, index) => (
@@ -80,10 +91,32 @@ export function ExplainPagePanel({
                 </li>
               ))}
             </ol>
+            {spots.length > 0 ? (
+              <div>
+                <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                  Controls on this page
+                </p>
+                <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
+                  {spots.map((spot) => (
+                    <li key={spot.id}>{spot.title}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </div>
         )}
 
-        <DialogFooter className="gap-2 sm:justify-between">
+        <DialogFooter className="flex-wrap gap-2 sm:justify-between">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => {
+              void help?.setLearnMode(true);
+              onOpenChange(false);
+            }}
+          >
+            Turn on Learn mode
+          </Button>
           {lesson && !locked ? (
             <Button asChild variant="outline" onClick={() => onOpenChange(false)}>
               <Link href={`/learn/${lesson.id}`}>

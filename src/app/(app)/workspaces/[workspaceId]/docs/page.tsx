@@ -33,7 +33,7 @@ export default async function DocsPage({ params }: DocsPageProps) {
           { label: "Docs" },
         ]}
       />
-      <div className="flex-1 overflow-auto p-6">
+      <div className="flex-1 overflow-auto p-6" data-tour="docs-page">
         <div className="mb-6">
           <h1 className="text-2xl font-bold">Docs</h1>
           <p className="text-muted-foreground">

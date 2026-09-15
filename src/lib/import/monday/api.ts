@@ -74,6 +74,8 @@ type MondayApiItem = {
   subitems?: MondayApiItem[];
 };
 
+type MondayApiItemsPage = { cursor?: string | null; items?: MondayApiItem[] };
+
 const BOARD_QUERY = `
   query OrbitBoards($limit: Int!) {
     boards(limit: $limit) {
@@ -329,13 +331,12 @@ export async function pullMondayDump(token: string): Promise<MondayDump> {
     const items: MondayItem[] = [];
     let cursor: string | null = null;
     do {
-      const page = await mondayQuery<{
-        boards: Array<{ items_page?: { cursor?: string | null; items?: MondayApiItem[] } }>;
-      }>(trimmed, ITEMS_QUERY, {
-        boardId: [board.id],
-        cursor,
-      });
-      const itemsPage = page.boards?.[0]?.items_page;
+      const page: { boards?: Array<{ items_page?: MondayApiItemsPage }> } =
+        await mondayQuery(trimmed, ITEMS_QUERY, {
+          boardId: [board.id],
+          cursor,
+        });
+      const itemsPage: MondayApiItemsPage | undefined = page.boards?.[0]?.items_page;
       for (const item of itemsPage?.items || []) {
         items.push(mapApiItem(item, columns, groups[0].externalId));
         for (const subitem of item.subitems || []) {

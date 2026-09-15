@@ -11,6 +11,7 @@ import {
   Clock,
   AlertCircle,
 } from "lucide-react";
+import { LearnSpot } from "@/components/learn/LearnSpot";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -166,6 +167,7 @@ export function TableRow({
       {/* Item name */}
       <div
         data-tour="item-drawer-trigger"
+        data-testid="open-item"
         className={cn(
           "shrink-0 px-4 py-2 border-r cursor-pointer flex items-center gap-2 sticky left-12 z-10 bg-card",
           isSubitem && "pl-8"
@@ -178,6 +180,7 @@ export function TableRow({
           setIsEditingName(true);
         }}
       >
+        <LearnSpot id="boards.open-item" className="flex min-w-0 flex-1 items-center gap-2">
         {isEditingName && canEdit ? (
           <Input
             value={name}
@@ -247,6 +250,7 @@ export function TableRow({
             </div>
           </>
         )}
+        </LearnSpot>
       </div>
 
       {/* Cell values */}
