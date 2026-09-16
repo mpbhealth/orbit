@@ -278,7 +278,13 @@
 /* Standard workspace page width — full main column, 24px gutters (matches Boards) */
 .orbit-page {
   width: 100%;
-  padding: 1.5rem;
+  padding: 1rem;
+}
+
+@media (min-width: 640px) {
+  .orbit-page {
+    padding: 1.5rem;
+  }
 }
 
 .work-radius {
@@ -1191,16 +1197,20 @@ kbd.orbit-kbd {
     opacity: 0.7;
     transform: scale(0.98);
   }
-  
-  /* Larger touch targets on mobile */
-  button, 
-  [role="button"],
-  a,
-  input[type="checkbox"],
-  input[type="radio"] {
+
+  /* Chrome only — never inflate 36px board / table rows */
+  .app-chrome button,
+  .app-chrome [role="button"],
+  .app-chrome a,
+  .mobile-app-bar button,
+  .mobile-app-bar a,
+  #mobile-sidebar a,
+  #mobile-sidebar button,
+  [data-tour="command-dock"] button,
+  [data-tour="command-dock"] a {
     min-height: 44px;
   }
-  
+
   /* Disable hover effects on touch devices */
   .hover\:bg-muted:hover {
     background-color: inherit;
@@ -1265,6 +1275,11 @@ kbd.orbit-kbd {
 }
 
 /* === DESKTOP SIDEBAR RESPONSIVE === */
+
+#mobile-sidebar a,
+#mobile-sidebar button {
+  min-height: 44px;
+}
 
 /* Persistent sidebar only on lg+; phone/tablet use the drawer */
 .desktop-sidebar,

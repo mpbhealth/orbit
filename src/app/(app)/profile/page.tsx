@@ -18,7 +18,7 @@ export default async function ProfilePage() {
     <div className="flex h-full flex-col">
       <Header breadcrumbs={[{ label: "Profile" }]} />
       <LearnSpot id="profile.account" className="block flex-1">
-      <div className="flex-1 overflow-auto p-6" data-tour="profile-page">
+      <div className="flex-1 overflow-auto p-4 sm:p-6" data-tour="profile-page">
         <ProfileForm
           email={user.email ?? ""}
           fullName={profile?.full_name ?? user.user_metadata?.full_name ?? ""}

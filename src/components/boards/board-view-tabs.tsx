@@ -28,7 +28,10 @@ export function BoardViewTabs() {
   const boardBase = `/workspaces/${workspaceId}/boards/${boardId}`;
 
   return (
-    <div className="flex items-end gap-1 overflow-x-auto border-b bg-card px-3 sm:px-4" data-testid="board-view-tabs">
+    <div
+      className="flex items-end gap-1 overflow-x-auto scrollbar-hide snap-x snap-mandatory touch-pan-x border-b bg-card px-3 sm:px-4"
+      data-testid="board-view-tabs"
+    >
       <LearnSpot id="boards.views" className="flex min-w-0 items-end">
         <FeatureTip tipId="boards.views">
           <div data-tour="board-views" className="flex items-end">
@@ -46,7 +49,7 @@ export function BoardViewTabs() {
                   key={tab.display}
                   href={href}
                   className={cn(
-                    "relative shrink-0 px-3 py-2 text-sm",
+                    "relative shrink-0 snap-start px-3 py-2 text-sm",
                     active
                       ? "font-medium text-foreground"
                       : "text-muted-foreground hover:text-foreground"
@@ -67,7 +70,7 @@ export function BoardViewTabs() {
                   type="button"
                   onClick={() => setCurrentView(view)}
                   className={cn(
-                    "relative shrink-0 px-3 py-2 text-sm",
+                    "relative shrink-0 snap-start px-3 py-2 text-sm",
                     active
                       ? "font-medium text-foreground"
                       : "text-muted-foreground hover:text-foreground"
@@ -83,7 +86,7 @@ export function BoardViewTabs() {
             <button
               type="button"
               onClick={() => setSaveOpen(true)}
-              className="relative shrink-0 px-3 py-2 text-sm text-muted-foreground hover:text-foreground"
+              className="relative shrink-0 snap-start px-3 py-2 text-sm text-muted-foreground hover:text-foreground"
             >
               <span className="inline-flex items-center gap-1">
                 <Plus className="h-3.5 w-3.5" />

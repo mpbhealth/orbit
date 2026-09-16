@@ -142,7 +142,7 @@ export function MobileRailSection({ onNavigate }: { onNavigate?: () => void }) {
       {items.map((item) => {
         const Icon = item.icon;
         const className = cn(
-          "relative flex min-h-9 w-full items-center gap-3 px-3 text-sm",
+          "relative flex min-h-11 w-full items-center gap-3 px-3 text-sm",
           item.active ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground"
         );
         const body = (

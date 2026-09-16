@@ -63,7 +63,7 @@ interface NavItem {
 export function Sidebar() {
   const pathname = usePathname();
   const { workspace, isLoading } = useCurrentWorkspace();
-  const { isMobile, isSidebarOpen, setSidebarOpen } = useMobile();
+  const { isDesktop, isSidebarOpen, setSidebarOpen } = useMobile();
 
   const workspaceId = workspace?.id;
   const isGuest = Boolean(workspace?.isGuest);
@@ -217,7 +217,7 @@ export function Sidebar() {
   ];
 
   const handleNavClick = () => {
-    if (isMobile) {
+    if (!isDesktop) {
       setSidebarOpen(false);
     }
   };
@@ -237,17 +237,18 @@ export function Sidebar() {
             <AryxLogo size="sm" />
           </Link>
         )}
-        {isMobile && (
+        {!isDesktop && (
           <Button
             variant="ghost"
             size="icon"
             onClick={() => setSidebarOpen(false)}
-            className="h-8 w-8 lg:hidden"
+            className="h-10 w-10 lg:hidden"
+            aria-label="Close workspace menu"
           >
             <X className="h-5 w-5" />
           </Button>
         )}
-        {!isMobile && (
+        {isDesktop && (
           <Button
             variant="ghost"
             size="icon"
@@ -298,7 +299,7 @@ export function Sidebar() {
             <button
               type="button"
               onClick={() => setMoreOpen((open) => !open)}
-              className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs font-semibold uppercase tracking-wider text-foreground/65 hover:text-foreground"
+              className="flex min-h-11 w-full items-center gap-2 rounded-md px-3 py-2 text-xs font-semibold uppercase tracking-wider text-foreground/65 hover:text-foreground"
             >
               {moreOpen ? (
                 <ChevronDown className="h-3.5 w-3.5" />
@@ -415,7 +416,7 @@ export function Sidebar() {
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
               onClick={() => setSidebarOpen(false)}
-              className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
+              className="fixed inset-0 z-[45] bg-black/60 backdrop-blur-sm lg:hidden"
             />
 
             <motion.div
@@ -425,7 +426,7 @@ export function Sidebar() {
               exit={{ x: "-100%" }}
               transition={{ type: "spring", stiffness: 300, damping: 30 }}
               className={cn(
-                "fixed inset-y-0 left-0 z-50 w-72 flex flex-col",
+                "fixed inset-y-0 left-0 z-50 flex w-[min(20rem,100vw)] flex-col",
                 "bg-card border-r shadow-2xl",
                 "safe-area-left safe-area-top safe-area-bottom",
                 "lg:hidden"

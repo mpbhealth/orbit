@@ -170,7 +170,7 @@ export function WorkspaceBoardTree({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search boards"
-            className="h-7 border-0 bg-muted/50 pl-8 text-xs shadow-none"
+            className="h-9 border-0 bg-muted/50 pl-8 text-xs shadow-none lg:h-7"
           />
         </div>
       )}
@@ -294,7 +294,7 @@ function BoardRow({
   return (
     <div
       className={cn(
-        "group/board relative flex min-h-8 items-center rounded-md",
+        "group/board relative flex min-h-10 items-center rounded-md lg:min-h-8",
         indented && !compact && "pl-6",
         compact && "justify-center",
         active
@@ -309,6 +309,7 @@ function BoardRow({
         aria-label={board.name}
         className={cn(
           "flex min-w-0 flex-1 items-center gap-2 px-2 py-1 text-sm",
+          !compact && "pr-14",
           compact && "justify-center px-0"
         )}
       >
@@ -316,7 +317,7 @@ function BoardRow({
         {!compact && <span className="truncate">{board.name}</span>}
       </Link>
       {!compact && (
-        <div className="absolute right-1 flex items-center opacity-0 group-hover/board:opacity-100">
+        <div className="absolute right-1 flex items-center opacity-0 group-hover/board:opacity-100 [@media(hover:none)]:opacity-100">
           <button
             type="button"
             className="flex h-6 w-6 items-center justify-center rounded-sm hover:bg-background/80"

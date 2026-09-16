@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/dialog";
 import { useWorkspace } from "@/providers/workspace-provider";
 import { useSupabaseClient, useUser } from "@/providers/supabase-provider";
-import { useIsMobile } from "@/providers/mobile-provider";
+import { useIsCompact } from "@/providers/mobile-provider";
 import {
   Tooltip,
   TooltipContent,
@@ -118,7 +118,7 @@ export function CommandDock() {
   const { currentWorkspace } = useWorkspace();
   const { user } = useUser();
   const supabase = useSupabaseClient();
-  const isMobile = useIsMobile();
+  const isMobile = useIsCompact();
   const { open: assistantOpen, shell: assistantShell, toggleAssistant, closeAssistant } = useAssistant();
   
   const [activePanel, setActivePanel] = useState<string | null>(null);

@@ -59,8 +59,8 @@ export function BoardViewToolbar({ showColumns = true }: { showColumns?: boolean
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5 border-b bg-card px-3 py-1.5 sm:px-4">
-      <div className="inline-flex overflow-hidden rounded-md">
+    <div className="flex items-center gap-1.5 border-b bg-card px-3 py-1.5 sm:px-4">
+      <div className="inline-flex shrink-0 overflow-hidden rounded-md">
         <Button
           size="sm"
           className="h-8 gap-1.5 rounded-r-none"
@@ -86,16 +86,17 @@ export function BoardViewToolbar({ showColumns = true }: { showColumns?: boolean
         </DropdownMenu>
       </div>
 
-      <div className="relative">
+      <div className="relative min-w-0 max-w-[10rem] flex-1 sm:max-w-none sm:flex-none">
         <Search className="absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
         <Input
           value={config.search ?? ""}
           onChange={(event) => setConfig({ ...config, search: event.target.value })}
           placeholder="Search"
-          className="h-8 w-40 rounded-[var(--work-radius)] border-0 bg-muted/40 pl-7 text-sm focus-visible:ring-0"
+          className="h-8 w-full sm:w-40 rounded-[var(--work-radius)] border-0 bg-muted/40 pl-7 text-sm focus-visible:ring-0"
         />
       </div>
 
+      <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto scrollbar-hide">
       <Popover>
         <PopoverTrigger asChild>
           <Button
@@ -212,6 +213,7 @@ export function BoardViewToolbar({ showColumns = true }: { showColumns?: boolean
           </div>
         </DropdownMenuContent>
       </DropdownMenu>
+      </div>
     </div>
   );
 }

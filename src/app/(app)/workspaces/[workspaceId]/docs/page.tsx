@@ -32,6 +32,7 @@ export default async function DocsPage({ params }: DocsPageProps) {
           { label: workspace.name, href: workspacePath(workspaceId, "boards") },
           { label: "Docs" },
         ]}
+        className="hidden lg:flex"
       />
       <div className="flex-1 overflow-auto p-6" data-tour="docs-page">
         <div className="mb-6">

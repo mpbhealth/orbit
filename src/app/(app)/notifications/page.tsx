@@ -13,7 +13,7 @@ export default function NotificationsPage() {
     <div className="flex flex-col h-full">
       <Header title="Notifications" />
       <LearnSpot id="notifications.inbox" className="block flex-1">
-      <div className="flex-1 p-6" data-tour="notifications-inbox">
+      <div className="flex-1 p-4 sm:p-6" data-tour="notifications-inbox">
         <NotificationInbox />
       </div>
       </LearnSpot>

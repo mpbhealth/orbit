@@ -55,11 +55,6 @@ export function MobileProvider({ children }: { children: ReactNode }) {
       setIsMobile(mobile);
       setIsTablet(tablet);
       setIsDesktop(desktop);
-
-      // Auto-close sidebar on mobile
-      if (mobile && isSidebarOpen) {
-        setIsSidebarOpen(false);
-      }
     };
 
     // Initial check
@@ -68,7 +63,7 @@ export function MobileProvider({ children }: { children: ReactNode }) {
     // Listen for resize
     window.addEventListener("resize", updateBreakpoints);
     return () => window.removeEventListener("resize", updateBreakpoints);
-  }, [isSidebarOpen]);
+  }, []);
 
   // Handle orientation changes
   useEffect(() => {
@@ -106,7 +101,7 @@ export function MobileProvider({ children }: { children: ReactNode }) {
 
   // Close sidebar when clicking outside on mobile
   useEffect(() => {
-    if (!isMobile || !isSidebarOpen) return;
+    if (isDesktop || !isSidebarOpen) return;
 
     const handleClickOutside = (e: MouseEvent) => {
       const sidebar = document.getElementById("mobile-sidebar");
@@ -124,7 +119,7 @@ export function MobileProvider({ children }: { children: ReactNode }) {
       clearTimeout(timer);
       document.removeEventListener("click", handleClickOutside);
     };
-  }, [isMobile, isSidebarOpen]);
+  }, [isDesktop, isSidebarOpen]);
 
   const toggleSidebar = useCallback(() => {
     setIsSidebarOpen((prev) => !prev);
@@ -175,6 +170,23 @@ export function useIsMobile() {
   }, []);
 
   return isMobile;
+}
+
+/** Compact chrome: phone + tablet, matching when the desktop rail/sidebar hide. */
+export function useIsCompact() {
+  const [isCompact, setIsCompact] = useState(false);
+
+  useEffect(() => {
+    const check = () => {
+      setIsCompact(window.innerWidth < TABLET_BREAKPOINT);
+    };
+
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, []);
+
+  return isCompact;
 }
 
 

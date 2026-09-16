@@ -21,7 +21,7 @@ import { reorderBoardColumns, updateGroup } from "@/lib/actions/boards";
 import { toast } from "@/lib/hooks/use-toast";
 import { canEditItems } from "@/lib/utils/permissions";
 import { cn } from "@/lib/utils/cn";
-import { useIsMobile } from "@/providers/mobile-provider";
+import { useIsCompact } from "@/providers/mobile-provider";
 import { useBoardView } from "@/components/boards/board-view-context";
 import { ITEM_WIDTH_KEY } from "@/lib/views/config";
 import {
@@ -64,7 +64,7 @@ export function BoardDataTable({
 }: BoardDataTableProps) {
   const columns = displayColumns ?? board.columns;
   const router = useRouter();
-  const isMobile = useIsMobile();
+  const isMobile = useIsCompact();
   const { config, setConfig, addItemNonce } = useBoardView();
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
   const [subitemsByParent, setSubitemsByParent] = useState<Record<string, ItemWithCells[]>>({});

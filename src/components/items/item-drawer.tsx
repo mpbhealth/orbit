@@ -186,7 +186,7 @@ export function ItemDrawer({
     <LearnSpot id="item.drawer" className="contents">
     <div
       data-tour="item-drawer"
-      className="fixed inset-y-0 right-0 w-full max-w-lg bg-background border-l shadow-xl z-50 flex flex-col animate-slide-in-right"
+      className="fixed inset-0 z-[60] flex w-full flex-col bg-background shadow-xl animate-slide-in-right pb-[calc(4.25rem+env(safe-area-inset-bottom,0px))] lg:inset-y-0 lg:left-auto lg:right-0 lg:max-w-lg lg:border-l lg:pb-0"
     >
       <ChecklistOnVisit itemId="item" />
       {/* Header */}
@@ -229,7 +229,7 @@ export function ItemDrawer({
 
       {/* Properties */}
       <div className="p-4 space-y-4 border-b">
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {/* Assignee */}
           <div className="space-y-1.5">
             <label className="text-sm font-medium flex items-center gap-2">
@@ -291,7 +291,7 @@ export function ItemDrawer({
 
       {/* Tabs */}
       <Tabs defaultValue="comments" className="flex-1 flex flex-col overflow-hidden">
-        <TabsList className="mx-4 mt-4 flex-wrap h-auto gap-1">
+        <TabsList className="mx-4 mt-4 flex h-auto flex-nowrap gap-1 overflow-x-auto scrollbar-hide">
           <LearnSpot id="item.comments">
             <TabsTrigger value="comments">Updates ({comments.length})</TabsTrigger>
           </LearnSpot>

@@ -62,6 +62,7 @@ export default async function SettingsPage(props: SettingsPageProps) {
           { label: workspace.name, href: `/workspaces/${workspaceId}/boards` },
           { label: "Settings" },
         ]}
+        className="hidden lg:flex"
       />
 
       <div className="flex-1 p-6 overflow-auto" data-tour="settings-page">

@@ -61,7 +61,7 @@ function BoardChromeInner({
   return (
     <div className="flex flex-col h-full">
       <ChecklistOnVisit itemId="board" />
-      <Header breadcrumbs={breadcrumbs} />
+      <Header breadcrumbs={breadcrumbs} className="hidden lg:flex" />
       <BoardViewProvider
         boardId={boardId}
         workspaceId={workspaceId}
@@ -99,6 +99,7 @@ export function BoardChrome(props: BoardChromeProps) {
               { label: props.workspaceName, href: `/workspaces/${props.workspaceId}/boards` },
               { label: props.boardName },
             ]}
+            className="hidden lg:flex"
           />
           <div className="flex-1" />
         </div>

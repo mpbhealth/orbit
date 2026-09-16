@@ -30,7 +30,8 @@ export function LearnModeBanner() {
       className="flex items-center justify-center gap-2 border-b border-primary/25 bg-primary/10 px-4 py-1.5 text-xs text-foreground"
     >
       <GraduationCap className="h-3.5 w-3.5 shrink-0" />
-      <span>Learn mode on — hover a highlighted control. Esc turns it off.</span>
+      <span className="hidden sm:inline">Learn mode on — hover a highlighted control. Esc turns it off.</span>
+      <span className="sm:hidden">Learn mode on</span>
       <Button
         type="button"
         variant="ghost"

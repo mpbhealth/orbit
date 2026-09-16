@@ -23,7 +23,7 @@ import { KanbanCard } from "./kanban-card";
 import { updateCell } from "@/lib/actions/items";
 import { canEditItems } from "@/lib/utils/permissions";
 import { cn } from "@/lib/utils/cn";
-import { useIsMobile } from "@/providers/mobile-provider";
+import { useIsCompact } from "@/providers/mobile-provider";
 import type { BoardWithGroups, ItemWithCells, StatusOption } from "@/types/app.types";
 import type { BoardColumn, Profile, WorkspaceMembership } from "@/types/database.types";
 
@@ -45,7 +45,7 @@ export function KanbanBoard({
   const [activeItem, setActiveItem] = useState<ItemWithCells | null>(null);
   const [localItems, setLocalItems] = useState(items);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const isMobile = useIsMobile();
+  const isMobile = useIsCompact();
 
   const canEdit = canEditItems(workspaceRole);
   

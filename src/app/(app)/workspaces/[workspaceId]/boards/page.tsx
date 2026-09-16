@@ -52,25 +52,20 @@ export default async function BoardsPage({ params }: BoardsPageProps) {
           { label: workspace.name, href: `/workspaces/${workspaceId}/boards` },
           { label: "Boards" },
         ]}
+        className="hidden lg:flex"
       />
 
-      <div className="flex-1 p-6 overflow-auto">
-        <div className="flex items-center justify-between mb-6 gap-3 flex-wrap">
+      <div className="flex-1 overflow-auto p-4 sm:p-6">
+        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-bold">Boards</h1>
             <p className="text-muted-foreground">
               {boards.length} {boards.length === 1 ? "board" : "boards"} in this workspace
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            {!workspace.isGuest && (
-              <Link
-                href={`/workspaces/${workspaceId}/recycle-bin`}
-                className="text-sm text-muted-foreground hover:text-foreground"
-              >
-                Recycle bin
-              </Link>
-            )}
+          <div className="flex flex-wrap items-center gap-2">
+            {canCreate && <CreateBoardDialog workspaceId={workspaceId} folders={folders} />}
+            {canCreate && <CreateFolderDialog workspaceId={workspaceId} />}
             {canCreate && (
               <Link
                 href={`/workspaces/${workspaceId}/import`}
@@ -79,8 +74,14 @@ export default async function BoardsPage({ params }: BoardsPageProps) {
                 Import
               </Link>
             )}
-            {canCreate && <CreateFolderDialog workspaceId={workspaceId} />}
-            {canCreate && <CreateBoardDialog workspaceId={workspaceId} folders={folders} />}
+            {!workspace.isGuest && (
+              <Link
+                href={`/workspaces/${workspaceId}/recycle-bin`}
+                className="hidden text-sm text-muted-foreground hover:text-foreground sm:inline"
+              >
+                Recycle bin
+              </Link>
+            )}
           </div>
         </div>
 

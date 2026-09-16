@@ -19,9 +19,7 @@ export function AppShell({ children }: AppShellProps) {
   return (
     <div
       className={cn(
-        "flex h-screen flex-col overflow-hidden bg-background",
-        // Safe area insets for notch devices
-        "safe-area-inset"
+        "flex h-dvh flex-col overflow-hidden bg-background"
       )}
     >
       <TrainingModeBanner />

@@ -23,6 +23,7 @@ export default async function ImportPage({ params }: ImportPageProps) {
           { label: workspace.name, href: `/workspaces/${workspaceId}/boards` },
           { label: "Import" },
         ]}
+        className="hidden lg:flex"
       />
       <div className="flex-1 p-6 overflow-auto">
         <div className="mb-6">

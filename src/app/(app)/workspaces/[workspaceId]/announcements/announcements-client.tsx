@@ -173,7 +173,7 @@ export function AnnouncementsClient({
 
   return (
     <div className="flex flex-col h-full">
-      <Header title="Announcements" />
+      <Header title="Announcements" className="hidden lg:flex" />
       <LearnSpot id="announce.list" className="block flex-1 overflow-auto">
       <div className="flex-1 p-6 overflow-auto" data-tour="announcements-list">
         <div className="w-full space-y-6">

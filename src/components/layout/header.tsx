@@ -21,9 +21,10 @@ interface HeaderProps {
   }>;
   boardId?: string;
   workspaceId?: string;
+  className?: string;
 }
 
-export function Header({ title, breadcrumbs }: HeaderProps) {
+export function Header({ title, breadcrumbs, className }: HeaderProps) {
   const { isMobile } = useMobile();
 
   const displayBreadcrumbs = breadcrumbs && isMobile
@@ -32,8 +33,9 @@ export function Header({ title, breadcrumbs }: HeaderProps) {
 
   return (
     <header className={cn(
-      "flex h-14 items-center justify-between border-b bg-card",
-      "px-3 sm:px-4 lg:px-6"
+      "flex h-11 items-center justify-between border-b bg-card lg:h-14",
+      "px-3 sm:px-4 lg:px-6",
+      className
     )}>
       <div className="flex items-center gap-2 min-w-0 flex-1">
         <PageBackButton />
@@ -82,7 +84,7 @@ export function Header({ title, breadcrumbs }: HeaderProps) {
         )}
       </div>
 
-      <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
+      <div className="hidden items-center gap-2 sm:gap-4 lg:flex flex-shrink-0">
         <LearnSpot id="header.learn-mode">
           <LearnModeToggle />
         </LearnSpot>

@@ -214,8 +214,8 @@ export function MyWorkContent({ initialData, userId }: MyWorkContentProps) {
       <ChecklistOnVisit itemId="mywork" />
       {/* Header */}
       <div className="border-b bg-card/50">
-        <div className="px-6 py-6">
-          <div className="flex items-center justify-between mb-4">
+        <div className="px-4 py-4 sm:px-6 sm:py-6">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h1 className="text-2xl font-semibold flex items-center gap-3">
                 <div className="p-2 rounded-xl bg-primary/10">
@@ -238,8 +238,8 @@ export function MyWorkContent({ initialData, userId }: MyWorkContentProps) {
           </div>
 
           {/* Search and Sort */}
-          <div className="flex items-center gap-3">
-            <div className="relative flex-1 max-w-md">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="relative min-w-0 flex-1 max-w-md">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
                 placeholder="Search tasks..."
@@ -267,10 +267,10 @@ export function MyWorkContent({ initialData, userId }: MyWorkContentProps) {
         </div>
 
         {/* Tabs */}
-        <div className="px-6">
+        <div className="px-4 sm:px-6">
           <LearnSpot id="mywork.tabs" className="block">
           <FeatureTip tipId="mywork.overdue">
-          <div className="flex gap-1 -mb-px" data-tour="mywork-tabs">
+          <div className="flex gap-1 -mb-px overflow-x-auto scrollbar-hide" data-tour="mywork-tabs">
             {tabs.map((tab) => {
               const button = (
               <button
@@ -278,7 +278,7 @@ export function MyWorkContent({ initialData, userId }: MyWorkContentProps) {
                 data-tour={tab.id === "overdue" ? "mywork-overdue" : undefined}
                 onClick={() => setActiveTab(tab.id)}
                 className={cn(
-                  "flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors",
+                  "flex shrink-0 items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors",
                   activeTab === tab.id
                     ? "border-primary text-foreground"
                     : "border-transparent text-muted-foreground hover:text-foreground hover:border-border"
@@ -314,7 +314,7 @@ export function MyWorkContent({ initialData, userId }: MyWorkContentProps) {
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-auto p-6">
+      <div className="flex-1 overflow-auto p-4 sm:p-6">
         {displayItems.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
             <CheckCircle2 className="w-12 h-12 mb-4 text-emerald-500" />

@@ -92,7 +92,7 @@ export function BoardTitleBar({
   };
 
   return (
-    <div className="flex h-11 items-center justify-between gap-3 border-b bg-card px-3 sm:px-4">
+    <div className="flex h-10 items-center justify-between gap-2 border-b bg-card px-3 lg:h-11 sm:px-4">
       <div className="flex min-w-0 items-center gap-2">
         <BoardGlyph color={boardColor} icon={boardIcon} size="md" />
         <DropdownMenu>
@@ -115,6 +115,28 @@ export function BoardTitleBar({
               Rename
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setSettingsOpen(true)}>Settings</DropdownMenuItem>
+            <DropdownMenuItem asChild className="lg:hidden">
+              <Link href={workspacePath(workspaceId, "admin/integrations")}>
+                <Plug className="mr-2 h-4 w-4" />
+                Integrate
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild className="lg:hidden">
+              <Link href={workspacePath(workspaceId, "automations")}>
+                <Zap className="mr-2 h-4 w-4" />
+                Automate
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem className="lg:hidden" onClick={() => setSettingsOpen(true)}>
+              <UserPlus className="mr-2 h-4 w-4" />
+              Invite
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild className="lg:hidden">
+              <Link href={workspacePath(workspaceId, "dashboard")}>
+                <Activity className="mr-2 h-4 w-4" />
+                Activity
+              </Link>
+            </DropdownMenuItem>
             <DropdownMenuItem
               onClick={async () => {
                 const result = await duplicateBoardAction(boardId, true);
@@ -148,7 +170,7 @@ export function BoardTitleBar({
         </DropdownMenu>
       </div>
 
-      <div className="flex shrink-0 items-center gap-1">
+      <div className="hidden shrink-0 items-center gap-1 lg:flex">
         <Button variant="ghost" size="sm" className="h-8 gap-1.5" asChild>
           <Link href={workspacePath(workspaceId, "admin/integrations")}>
             <Plug className="h-4 w-4" />

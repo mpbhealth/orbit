@@ -77,7 +77,7 @@ export function FirstRunGuide() {
   return (
     <div
       data-testid="first-run-guide"
-      className="pointer-events-auto fixed bottom-24 left-4 z-40 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-border bg-card p-4 shadow-lg lg:left-auto lg:right-16"
+      className="pointer-events-auto fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] left-3 right-3 z-40 rounded-2xl border border-border bg-card p-3 shadow-lg sm:left-4 sm:right-auto sm:w-[min(22rem,calc(100vw-2rem))] sm:p-4 lg:bottom-24 lg:left-auto lg:right-16"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-2">
