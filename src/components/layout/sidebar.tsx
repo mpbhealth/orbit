@@ -32,7 +32,6 @@ import {
 import { AryxLogo } from "@/components/brand/aryx-logo";
 import { cn } from "@/lib/utils/cn";
 import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { WorkspaceSwitcher } from "./workspace-switcher";
 import { ThemeToggle } from "./theme-toggle";
@@ -265,7 +264,13 @@ export function Sidebar() {
         <WorkspaceSwitcher compact={opts.compact} />
       </div>
 
-      <ScrollArea className={cn("flex-1 py-3", opts.compact ? "px-1" : "px-3")}>
+      <div
+        data-testid="sidebar-nav-scroll"
+        className={cn(
+          "min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain orbit-scrollbar py-3",
+          opts.compact ? "px-1" : "px-3"
+        )}
+      >
         {opts.includeRail && (
           <>
             <MobileRailSection onNavigate={handleNavClick} />
@@ -373,7 +378,7 @@ export function Sidebar() {
             )}
           </>
         )}
-      </ScrollArea>
+      </div>
 
       <div className={cn("border-t space-y-3", opts.compact ? "p-2" : "p-3")}>
         {!opts.compact && (
@@ -400,8 +405,8 @@ export function Sidebar() {
     <>
       <aside
         className={cn(
-          "desktop-sidebar h-full flex-col border-r bg-card flex-shrink-0",
-          collapsed ? "w-14" : "w-60"
+          "desktop-sidebar h-full min-h-0 flex-col border-r bg-card flex-shrink-0",
+          collapsed ? "w-14" : "w-64"
         )}
       >
         {sidebarContent({ compact: collapsed, includeRail: false })}

@@ -307,6 +307,7 @@ function BoardRow({
         onClick={onNavigate}
         aria-current={active ? "page" : undefined}
         aria-label={board.name}
+        title={board.name}
         className={cn(
           "flex min-w-0 flex-1 items-center gap-2 px-2 py-1 text-sm",
           !compact && "pr-14",
