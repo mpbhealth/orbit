@@ -459,7 +459,10 @@ export function BoardDataTable({
       const next = (config.collapsedGroupIds ?? []).filter((id) => id !== first.id);
       setConfig({ ...config, collapsedGroupIds: next });
     }
-    const timer = window.setTimeout(() => addInputRef.current?.focus(), 50);
+    const timer = window.setTimeout(() => {
+      addInputRef.current?.scrollIntoView({ block: "nearest" });
+      addInputRef.current?.focus();
+    }, 50);
     return () => window.clearTimeout(timer);
     // Only react to the toolbar New item click.
     // eslint-disable-next-line react-hooks/exhaustive-deps

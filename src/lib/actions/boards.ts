@@ -14,7 +14,7 @@ import { isBoardColor, isBoardIcon, isBoardVisibility } from "@/lib/boards/appea
 import { getWorkspaceBoards, restoreBoard, softDeleteBoard } from "@/lib/db/boards";
 import { getWorkspaceFolders } from "@/lib/db/folders";
 import { requireBoardAccess, requireWorkspaceMember } from "@/lib/auth/tenant";
-import type { NavBoard, NavFolder } from "@/lib/nav/workspace-tree";
+import { mergeOrderedIds, type NavBoard, type NavFolder } from "@/lib/nav/workspace-tree";
 
 // ============================================================================
 // VALIDATION SCHEMAS
@@ -124,6 +124,15 @@ export async function createBoard(formData: FormData): Promise<ActionResult<{ id
 
   if (error) {
     return { success: false, error: error.message };
+  }
+
+  const { error: groupError } = await admin.from("board_groups").insert({
+    board_id: data.id,
+    name: "New Group",
+    position: 0,
+  });
+  if (groupError) {
+    return { success: false, error: groupError.message };
   }
 
   revalidatePath(`/workspaces/${workspaceId}/boards`);
@@ -562,6 +571,82 @@ export async function deleteColumn(columnId: string): Promise<ActionResult> {
   }
 
   revalidatePath("/", "layout");
+  return { success: true };
+}
+
+const reorderWorkspaceBoardsSchema = z.object({
+  workspaceId: z.string().uuid(),
+  folderId: z.string().uuid().nullable(),
+  boardIds: z
+    .array(z.string().uuid())
+    .min(1)
+    .refine((ids) => new Set(ids).size === ids.length, "Duplicate boards"),
+});
+
+/**
+ * Persist sidebar board order for one folder (or unfiled boards).
+ */
+export async function reorderWorkspaceBoardsAction(
+  workspaceId: string,
+  boardIds: string[],
+  folderId: string | null
+): Promise<ActionResult> {
+  const parsed = reorderWorkspaceBoardsSchema.safeParse({
+    workspaceId,
+    boardIds,
+    folderId,
+  });
+  if (!parsed.success) {
+    return { success: false, error: parsed.error.errors[0].message };
+  }
+
+  const access = await requireWorkspaceMember(parsed.data.workspaceId, { minRole: "member" });
+  if (!access.ok) {
+    return { success: false, error: access.error };
+  }
+
+  // Members can organize the shared sidebar, but board UPDATE RLS is owner/admin/creator only.
+  const admin = await createAdminClient();
+  let siblingQuery = admin
+    .from("boards")
+    .select("id")
+    .eq("workspace_id", parsed.data.workspaceId)
+    .is("deleted_at", null);
+
+  siblingQuery = parsed.data.folderId
+    ? siblingQuery.eq("folder_id", parsed.data.folderId)
+    : siblingQuery.is("folder_id", null);
+
+  const { data: siblings, error: siblingError } = await siblingQuery
+    .order("position", { ascending: true })
+    .order("created_at", { ascending: true });
+
+  if (siblingError) {
+    return { success: false, error: siblingError.message };
+  }
+
+  const siblingIds = (siblings ?? []).map((row) => row.id);
+  if (parsed.data.boardIds.some((id) => !siblingIds.includes(id))) {
+    return { success: false, error: "Board is not in this list" };
+  }
+
+  const nextIds = mergeOrderedIds(siblingIds, parsed.data.boardIds);
+  const results = await Promise.all(
+    nextIds.map((id, index) =>
+      admin
+        .from("boards")
+        .update({ position: index })
+        .eq("id", id)
+        .eq("workspace_id", parsed.data.workspaceId)
+    )
+  );
+  const failed = results.find((result) => result.error);
+  if (failed?.error) {
+    return { success: false, error: failed.error.message };
+  }
+
+  revalidatePath("/", "layout");
+  revalidatePath(`/workspaces/${parsed.data.workspaceId}/boards`);
   return { success: true };
 }
 

@@ -33,6 +33,58 @@ export function sortNavBoards(boards: NavBoard[]): NavBoard[] {
     .map(({ board }) => board);
 }
 
+export function sameNavFolder(folderId: string | null | undefined, other: string | null | undefined): boolean {
+  return (folderId ?? null) === (other ?? null);
+}
+
+export function mergeOrderedIds(existingIds: string[], orderedIds: string[]): string[] {
+  const existing = new Set(existingIds);
+  const seen = new Set<string>();
+  const next: string[] = [];
+
+  for (const id of orderedIds) {
+    if (!existing.has(id) || seen.has(id)) continue;
+    next.push(id);
+    seen.add(id);
+  }
+
+  for (const id of existingIds) {
+    if (seen.has(id)) continue;
+    next.push(id);
+  }
+
+  return next;
+}
+
+export function applySiblingBoardOrder(
+  boards: NavBoard[],
+  orderedIds: string[],
+  folderId: string | null
+): NavBoard[] {
+  const siblings = sortNavBoards(boards.filter((board) => sameNavFolder(board.folder_id, folderId)));
+  const nextIds = mergeOrderedIds(
+    siblings.map((board) => board.id),
+    orderedIds
+  );
+  const remapped = new Map<string, NavBoard>();
+  nextIds.forEach((id, index) => {
+    const board = siblings.find((item) => item.id === id);
+    if (board) remapped.set(id, { ...board, position: index });
+  });
+
+  return boards.map((board) => remapped.get(board.id) ?? board);
+}
+
+export function moveIdInOrder(orderedIds: string[], id: string, delta: -1 | 1): string[] | null {
+  const index = orderedIds.indexOf(id);
+  const nextIndex = index + delta;
+  if (index < 0 || nextIndex < 0 || nextIndex >= orderedIds.length) return null;
+  const next = [...orderedIds];
+  const [moved] = next.splice(index, 1);
+  next.splice(nextIndex, 0, moved);
+  return next;
+}
+
 export function favoriteBoards(boards: NavBoard[]): NavBoard[] {
   return sortNavBoards(boards.filter((board) => board.isFavorite));
 }

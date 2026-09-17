@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { ChevronDown, Layers, Plus, Search, User } from "lucide-react";
 import { FilterBuilder } from "@/components/views/filter-builder";
 import { SortBuilder } from "@/components/views/sort-builder";
@@ -32,6 +33,8 @@ import { useUser } from "@/providers/supabase-provider";
 import { canGroupByColumn } from "@/lib/views/group-by";
 import { cn } from "@/lib/utils/cn";
 import { createGroup } from "@/lib/actions/boards";
+import { createItem } from "@/lib/actions/items";
+import { canEditItems } from "@/lib/utils/permissions";
 import { toast } from "@/lib/hooks/use-toast";
 import { useRouter } from "next/navigation";
 
@@ -44,10 +47,52 @@ export function BoardViewToolbar({ showColumns = true }: { showColumns?: boolean
     config,
     setConfig,
     requestAddItem,
+    workspaceRole,
   } = useBoardView();
   const { user } = useUser();
   const router = useRouter();
   const groupable = columns.filter(canGroupByColumn);
+  const [addingItem, setAddingItem] = useState(false);
+  const canEdit = canEditItems(workspaceRole);
+
+  const addItem = async () => {
+    if (!canEdit) {
+      toast({ title: "You don't have permission to add items" });
+      return;
+    }
+    setAddingItem(true);
+    try {
+      let groupId = groups[0]?.id;
+      if (!groupId) {
+        const groupResult = await createGroup(boardId, "New Group", groups.length);
+        if (!groupResult.success || !groupResult.data?.id) {
+          toast({
+            title: groupResult.error || "Could not add a group",
+            variant: "destructive",
+          });
+          return;
+        }
+        groupId = groupResult.data.id;
+      }
+
+      const formData = new FormData();
+      formData.set("boardId", boardId);
+      formData.set("groupId", groupId);
+      formData.set("name", "New item");
+      const result = await createItem(formData);
+      if (!result.success) {
+        toast({
+          title: result.error || "Could not add item",
+          variant: "destructive",
+        });
+        return;
+      }
+      requestAddItem();
+      router.refresh();
+    } finally {
+      setAddingItem(false);
+    }
+  };
 
   const addGroup = async () => {
     const result = await createGroup(boardId, "New Group", groups.length);
@@ -62,9 +107,11 @@ export function BoardViewToolbar({ showColumns = true }: { showColumns?: boolean
     <div className="flex items-center gap-1.5 border-b bg-card px-3 py-1.5 sm:px-4">
       <div className="inline-flex shrink-0 overflow-hidden rounded-md">
         <Button
+          type="button"
           size="sm"
           className="h-8 gap-1.5 rounded-r-none"
-          onClick={requestAddItem}
+          onClick={() => void addItem()}
+          disabled={addingItem}
         >
           <Plus className="h-4 w-4" />
           New item
@@ -80,7 +127,7 @@ export function BoardViewToolbar({ showColumns = true }: { showColumns?: boolean
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
-            <DropdownMenuItem onClick={requestAddItem}>New item</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => void addItem()}>New item</DropdownMenuItem>
             <DropdownMenuItem onClick={() => void addGroup()}>New group</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
