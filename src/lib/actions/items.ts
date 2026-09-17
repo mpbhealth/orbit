@@ -14,6 +14,7 @@ import { columnAccess } from "@/lib/permissions/columns";
 import { guestWriteBlocked, requireBoardAccess, requireItemAccess, requireUser, requireWorkspaceMember } from "@/lib/auth/tenant";
 import { dispatchWorkspaceEvent } from "@/lib/events/dispatch";
 import { syncSoftwareSupportTicket } from "@/lib/support/sync-software-ticket";
+import type { SupportSyncResult } from "@/lib/support/constants";
 import { notifyAssignment } from "@/lib/actions/notifications";
 import {
   cellValueForAssignee,
@@ -136,7 +137,7 @@ export async function updateItem(
     start_date?: string | null;
   },
   expectedVersion?: number
-): Promise<ActionResult> {
+): Promise<ActionResult<{ support?: SupportSyncResult }>> {
   const access = await requireItemAccess(itemId);
   if (!access.ok) {
     return { success: false, error: access.error };
@@ -197,7 +198,16 @@ export async function updateItem(
   revalidatePath("/", "layout");
   if (data.assignee_id) {
     void notifyAssignment(itemId, data.assignee_id, user.id);
-    await syncSoftwareSupportTicket(itemId);
+    const support = await syncSoftwareSupportTicket(itemId);
+    void dispatchWorkspaceEvent({
+      type: "assignee_changed",
+      workspaceId: access.workspaceId,
+      boardId: access.boardId,
+      itemId,
+      userId: user.id,
+      newValue: data.assignee_id,
+    });
+    return { success: true, data: { support } };
   }
   if (data.assignee_id !== undefined) {
     void dispatchWorkspaceEvent({
@@ -398,7 +408,7 @@ export async function updateCell(
   columnId: string,
   value: Json,
   expectedVersion?: number
-): Promise<ActionResult> {
+): Promise<ActionResult<{ support?: SupportSyncResult }>> {
   const access = await requireItemAccess(itemId);
   if (!access.ok) {
     return { success: false, error: access.error };
@@ -487,6 +497,7 @@ export async function updateCell(
     .select("id, type, key, name")
     .eq("board_id", access.boardId);
   const kernelColumns = (columns || []) as KernelColumn[];
+  let support: SupportSyncResult | undefined;
   const patch = kernelPatchForColumn(kernelColumns, columnId, validated.value);
   if (Object.keys(patch).length > 0) {
     await supabase
@@ -506,7 +517,7 @@ export async function updateCell(
         newValue: patch.assignee_id,
       });
       if (patch.assignee_id) {
-        await syncSoftwareSupportTicket(itemId);
+        support = await syncSoftwareSupportTicket(itemId);
       }
     }
   }
@@ -528,7 +539,7 @@ export async function updateCell(
     userId: user.id,
     newValue: validated.value,
   });
-  return { success: true };
+  return { success: true, data: support ? { support } : undefined };
 }
 
 /**

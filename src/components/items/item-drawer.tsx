@@ -22,6 +22,7 @@ import { InlineCell } from "@/components/table-view/inline-cell";
 import { ChecklistOnVisit } from "@/components/learn/ChecklistOnVisit";
 import { LearnSpot } from "@/components/learn/LearnSpot";
 import { updateItem } from "@/lib/actions/items";
+import { announceSupportTicket } from "@/lib/support/announce-ticket";
 import { appendFileRefsToItemColumns, removeFileRefsFromItemColumns } from "@/lib/files/sync-cells";
 import { formatDate, isOverdue, isDueSoon } from "@/lib/utils/dates";
 import { cn } from "@/lib/utils/cn";
@@ -161,8 +162,10 @@ export function ItemDrawer({
   };
 
   const handleAssigneeChange = async (userId: string | null) => {
-    if (canEdit) {
-      await updateItem(item.id, { assignee_id: userId });
+    if (!canEdit) return;
+    const result = await updateItem(item.id, { assignee_id: userId });
+    if (result.success) {
+      announceSupportTicket(result.data?.support);
     }
   };
 

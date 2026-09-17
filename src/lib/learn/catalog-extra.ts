@@ -172,15 +172,15 @@ export const EXTRA_LESSONS: Lesson[] = [
   extra({
     id: "os.copilot",
     track: "os",
-    title: "AI Copilot",
-    summary: "Assistant chat from the dock. Needs API keys; otherwise it stays quiet.",
+    title: "Orbit",
+    summary: "Named workspace navigator. Overdue and My Work answers are live board data; open-ended chat needs API keys.",
     minutes: 2,
     requiredRole: "all",
     tryPath: "/station",
     tourId: "os.copilot",
     steps: [
-      { title: "Open with ⌥⌘K", body: "The dock Copilot button opens a chat panel scoped to the current page." },
-      { title: "It does not write silently", body: "Review anything it drafts. If keys are unset, the feature is unavailable — that is expected." },
+      { title: "Open with ⌥⌘K", body: "The dock Orbit button opens a chat panel scoped to the current page." },
+      { title: "It does not write silently", body: "Review anything it drafts. Overdue questions still work without keys. Open-ended chat needs a key." },
     ],
   }),
   extra({

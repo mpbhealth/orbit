@@ -41,7 +41,7 @@ export const SPOTS: LearnSpotDef[] = [
   { id: "os.automations", title: "Dock: Automations", body: "Open the rules builder. Press A.", lessonId: "automations.builder", global: true },
   { id: "os.search", title: "Search", body: "⌘K opens the palette. Search items, boards, lessons, and commands.", mondayHint: "Like monday.com search, plus Orbit commands.", lessonId: "os.dock", global: true },
   { id: "os.focus", title: "Focus mode", body: "Press F for a quiet list: today, overdue, or mentions.", lessonId: "focus.mode", global: true },
-  { id: "os.copilot", title: "AI Copilot", body: "⌥⌘K opens the assistant. Needs API keys; it degrades quietly if they are unset.", lessonId: "os.copilot", global: true },
+  { id: "os.copilot", title: "Orbit", body: "⌥⌘K opens Orbit. Overdue and My Work answers read the boards; open-ended chat needs API keys.", lessonId: "os.copilot", global: true },
   { id: "os.learn", title: "Dock: Learn", body: "Open the Learning Center. Shortcut G then H.", lessonId: "start.welcome", global: true },
   { id: "os.slash", title: "Slash commands", body: "Press / for typed commands like add, focus, and go-to.", lessonId: "os.dock", global: true },
   { id: "os.dock-settings", title: "Dock settings", body: "Change which actions sit on your Command Dock.", lessonId: "admin.settings-dock", global: true },

@@ -185,7 +185,7 @@ export const TOURS: PageTourDef[] = [
     id: "os.copilot",
     routeHint: "station",
     steps: [
-      { target: "command-dock", title: "AI Copilot", body: "⌥⌘K opens the assistant. It stays quiet if API keys are unset." },
+      { target: "command-dock", title: "Orbit", body: "⌥⌘K opens Orbit. Overdue work is answered from the boards even without API keys." },
     ],
   },
   {

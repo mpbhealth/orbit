@@ -99,6 +99,15 @@ describe("theme accent tokens", () => {
   });
 });
 
+describe("checkbox box", () => {
+  it("keeps an unchecked fill and ink border so the box reads on light and dark cards", () => {
+    const src = readFileSync(resolve("src/components/ui/checkbox.tsx"), "utf8");
+    expect(src).toContain("border-foreground/50");
+    expect(src).toContain("bg-background");
+    expect(src).toContain("data-[state=checked]:border-primary");
+  });
+});
+
 describe("brand remaps", () => {
   const css = readFileSync(resolve("src/app/globals.css"), "utf8");
 

@@ -25,6 +25,7 @@ import {
 import type { ItemWithCells } from "@/types/app.types";
 import { getColumnRestrictionsAction } from "@/lib/actions/permissions";
 import { columnAccess } from "@/lib/permissions/columns";
+import { boardLooksLikeSoftwareSupport } from "@/lib/support/software-ticket";
 import type { BoardColumn, BoardGroup, BoardView, ColumnRestriction, Profile, WorkspaceMembership } from "@/types/database.types";
 
 interface BoardViewContextValue {
@@ -48,6 +49,7 @@ interface BoardViewContextValue {
   requestAddItem: () => void;
   columnRestrictions: ColumnRestriction[];
   canEditColumn: (columnId: string) => boolean;
+  opensSupportTicket: boolean;
 }
 
 const BoardViewContext = createContext<BoardViewContextValue | null>(null);
@@ -86,8 +88,11 @@ export function BoardViewProvider({
   const [addItemNonce, setAddItemNonce] = useState(0);
   const [columnRestrictions, setColumnRestrictions] = useState<ColumnRestriction[]>([]);
   const viewsRef = useRef(views);
-  viewsRef.current = views;
   const requestedViewId = searchParams.get("view");
+
+  useEffect(() => {
+    viewsRef.current = views;
+  }, [views]);
 
   useEffect(() => {
     const session = readBoardViewSession(boardId, display);
@@ -155,6 +160,9 @@ export function BoardViewProvider({
     setAddItemNonce((value) => value + 1);
   }, []);
 
+  const opensSupportTicket = boardLooksLikeSoftwareSupport({
+    columnKeys: columns.map((column) => column.key),
+  });
   const currentView = views.find((view) => view.id === currentViewId) ?? null;
   const visibleItems = useMemo(
     () => applyViewToItems(items, config, columns),
@@ -197,6 +205,7 @@ export function BoardViewProvider({
       requestAddItem,
       columnRestrictions,
       canEditColumn,
+      opensSupportTicket,
     }),
     [
       boardId,
@@ -219,6 +228,7 @@ export function BoardViewProvider({
       requestAddItem,
       columnRestrictions,
       canEditColumn,
+      opensSupportTicket,
     ]
   );
 

@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/select";
 import { formulaDisplayForItem } from "@/lib/formulas/item";
 import { updateCell } from "@/lib/actions/items";
+import { announceSupportTicket } from "@/lib/support/announce-ticket";
 import { toast } from "@/lib/hooks/use-toast";
 import { cn } from "@/lib/utils/cn";
 import { contrastText, tintedChipStyle } from "@/lib/utils/contrast";
@@ -81,6 +82,7 @@ export function InlineCell({
         });
         return;
       }
+      announceSupportTicket(result.data?.support);
       setIsEditing(false);
     },
     [item.id, column.id]

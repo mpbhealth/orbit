@@ -104,7 +104,7 @@ export function InboxSettings({
       ) : null}
 
       <div className="flex flex-wrap gap-2">
-        <StatusPill ok={setup.assistantReady} label="Assistant" />
+        <StatusPill ok={setup.assistantReady} label="Orbit chat" />
         <StatusPill ok={setup.transactionalReady} label="Orbit email" />
         <StatusPill ok={setup.graphReady} label="Outlook" />
         <StatusPill ok={setup.gmailReady} label="Gmail send" />
@@ -233,19 +233,19 @@ export function InboxSettings({
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Bot className="h-5 w-5" />
-            Assistant
+            Orbit
           </CardTitle>
           <CardDescription>
-            Open with Option-Command-K, or the sparkle button. Sending mail still asks you to confirm.
+            Orbit answers overdue work and this page from the boards. Open with Option-Command-K, or the sentinel button. Sending mail still asks you to confirm.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <p className="text-sm text-muted-foreground">
             {setup.assistantReady
-              ? "Ready in this workspace."
+              ? "Open-ended chat is ready in this workspace."
               : canManage
-                ? "Add an OpenAI or Gemini key under Workspace apps."
-                : "Ask an admin to turn the assistant on for this workspace."}
+                ? "Overdue and My Work answers already work. Add an OpenAI or Gemini key under Workspace apps for open-ended chat."
+                : "Orbit still answers overdue work. Ask an admin for a key if you want open-ended chat."}
           </p>
         </CardContent>
       </Card>
@@ -264,7 +264,7 @@ export function InboxSettings({
           </CardHeader>
           <CardContent className="space-y-5">
             <KeyGroup
-              title="Assistant"
+              title="Orbit chat"
               fields={[
                 ["openai_api_key", "OpenAI key"],
                 ["gemini_api_key", "Gemini key (fallback)"],

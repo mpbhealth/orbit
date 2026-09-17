@@ -61,6 +61,15 @@ export const SUPPORT_PRIORITIES = [
   { id: "urgent", label: "Urgent", color: "#ef4444" },
 ] as const;
 
+export type SupportSyncResult =
+  | { status: "opened"; ticket: SupportTicketRef }
+  | { status: "exists"; ticket: SupportTicketRef }
+  | {
+      status: "skipped";
+      reason: "not_configured" | "not_support_board" | "no_assignee" | "guest" | "no_email";
+    }
+  | { status: "failed"; reason: string };
+
 export type SupportTicketRef = {
   ticket_id: string;
   ticket_number: string | number | null;

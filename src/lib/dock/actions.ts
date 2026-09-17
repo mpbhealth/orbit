@@ -23,7 +23,7 @@ export const DOCK_ACTION_DEFS: DockActionDef[] = [
   { id: "my-work", icon: "briefcase", label: "My Work", shortcut: "G W", glow: "cyan", mobileNav: true },
   { id: "boards", icon: "layout-grid", label: "Boards", glow: "violet", mobileNav: true },
   { id: "automations", icon: "zap", label: "Automations", shortcut: "A", glow: "violet" },
-  { id: "ai-copilot", icon: "sparkles", label: "AI Copilot", shortcut: "⌥⌘K", glow: "violet" },
+  { id: "ai-copilot", icon: "sparkles", label: "Orbit", shortcut: "⌥⌘K", glow: "amber" },
   { id: "search", icon: "search", label: "Search", shortcut: "⌘K", glow: "cyan" },
   { id: "focus", icon: "focus", label: "Focus Mode", shortcut: "F", glow: "cyan" },
   { id: "learn", icon: "book-open", label: "Learn", shortcut: "G H", glow: "cyan" },

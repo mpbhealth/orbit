@@ -5,6 +5,7 @@ import {
   ARYX_SUPPORT_SOURCE,
   SOFTWARE_DEV_COLUMN,
   type SoftwareSupportPayload,
+  type SupportSyncResult,
   type SupportTicketRef,
 } from "./constants";
 import {
@@ -30,19 +31,20 @@ type SupportColumn = {
  * Open an ARYX Support ticket the first time a Software Development item is assigned.
  * Never throws — ticket create must not fail the Orbit write.
  */
-export async function syncSoftwareSupportTicket(itemId: string): Promise<void> {
+export async function syncSoftwareSupportTicket(itemId: string): Promise<SupportSyncResult> {
   try {
-    await syncSoftwareSupportTicketInner(itemId);
+    return await syncSoftwareSupportTicketInner(itemId);
   } catch (error) {
     console.error("[syncSoftwareSupportTicket]", error);
+    return { status: "failed", reason: "Ticket create failed" };
   }
 }
 
-async function syncSoftwareSupportTicketInner(itemId: string): Promise<void> {
+async function syncSoftwareSupportTicketInner(itemId: string): Promise<SupportSyncResult> {
   const config = readSupportIntakeConfig();
   if (!config) {
     console.warn("[syncSoftwareSupportTicket] skipped: SUPPORT_INTAKE_SOURCE_ID / SECRET not set");
-    return;
+    return { status: "skipped", reason: "not_configured" };
   }
 
   const admin = await createAdminClient();
@@ -52,22 +54,22 @@ async function syncSoftwareSupportTicketInner(itemId: string): Promise<void> {
     .eq("id", itemId)
     .is("deleted_at", null)
     .maybeSingle();
-  if (!item?.assignee_id) return;
+  if (!item?.assignee_id) return { status: "skipped", reason: "no_assignee" };
 
   const { data: board } = await admin
     .from("boards")
     .select("id, workspace_id, external_source")
     .eq("id", item.board_id)
     .maybeSingle();
-  if (!board) return;
+  if (!board) return { status: "failed", reason: "Board not found" };
 
   const existingTicket = supportTicketFromMetadata(item.metadata);
-  if (existingTicket) return;
+  if (existingTicket) return { status: "exists", ticket: existingTicket };
 
   const guestCreated = item.created_by
     ? await isAcceptedBoardGuest(admin, item.board_id, item.created_by)
     : false;
-  if (guestCreated) return;
+  if (guestCreated) return { status: "skipped", reason: "guest" };
 
   const [{ data: columns }, { data: cells }] = await Promise.all([
     admin
@@ -87,7 +89,7 @@ async function syncSoftwareSupportTicketInner(itemId: string): Promise<void> {
       guestCreated,
     })
   ) {
-    return;
+    return { status: "skipped", reason: "not_support_board" };
   }
 
   if (board.external_source !== ARYX_SUPPORT_SOURCE) {
@@ -114,7 +116,7 @@ async function syncSoftwareSupportTicketInner(itemId: string): Promise<void> {
   const requesterEmail = requester?.email || assignee?.email;
   if (!requesterEmail) {
     console.warn("[syncSoftwareSupportTicket] skipped: no requester email", itemId);
-    return;
+    return { status: "skipped", reason: "no_email" };
   }
 
   const itemUrl = `${appBaseUrl()}${boardPath(board.workspace_id, board.id)}`;
@@ -135,7 +137,7 @@ async function syncSoftwareSupportTicketInner(itemId: string): Promise<void> {
   });
 
   const ticket = await postSupportIntake(config, payload);
-  if (!ticket) return;
+  if (!ticket) return { status: "failed", reason: "ARYX Support did not accept the ticket" };
 
   const metadata = mergeSupportTicketMetadata(item.metadata, ticket) as Json;
   await admin.from("board_items").update({ metadata }).eq("id", itemId);
@@ -159,6 +161,8 @@ async function syncSoftwareSupportTicketInner(itemId: string): Promise<void> {
       { onConflict: "item_id,column_id" }
     );
   }
+
+  return { status: "opened", ticket };
 }
 
 async function postSupportIntake(

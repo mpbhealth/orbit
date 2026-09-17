@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, Layers, Plus, Search, User } from "lucide-react";
+import { ChevronDown, Layers, Plus, Search, Ticket, User } from "lucide-react";
 import { FilterBuilder } from "@/components/views/filter-builder";
 import { SortBuilder } from "@/components/views/sort-builder";
 import { ColumnVisibility } from "@/components/views/column-visibility";
@@ -48,6 +48,7 @@ export function BoardViewToolbar({ showColumns = true }: { showColumns?: boolean
     setConfig,
     requestAddItem,
     workspaceRole,
+    opensSupportTicket,
   } = useBoardView();
   const { user } = useUser();
   const router = useRouter();
@@ -78,7 +79,7 @@ export function BoardViewToolbar({ showColumns = true }: { showColumns?: boolean
       const formData = new FormData();
       formData.set("boardId", boardId);
       formData.set("groupId", groupId);
-      formData.set("name", "New item");
+      formData.set("name", opensSupportTicket ? "New ticket" : "New item");
       const result = await createItem(formData);
       if (!result.success) {
         toast({
@@ -86,6 +87,12 @@ export function BoardViewToolbar({ showColumns = true }: { showColumns?: boolean
           variant: "destructive",
         });
         return;
+      }
+      if (opensSupportTicket) {
+        toast({
+          title: "Ticket draft added",
+          description: "Fill the request fields, then assign a person to open the ARYX Support ticket.",
+        });
       }
       requestAddItem();
       router.refresh();
@@ -112,9 +119,14 @@ export function BoardViewToolbar({ showColumns = true }: { showColumns?: boolean
           className="h-8 gap-1.5 rounded-r-none"
           onClick={() => void addItem()}
           disabled={addingItem}
+          title={
+            opensSupportTicket
+              ? "Add a software request. Assign a person to open the ARYX Support ticket."
+              : undefined
+          }
         >
-          <Plus className="h-4 w-4" />
-          New item
+          {opensSupportTicket ? <Ticket className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+          {opensSupportTicket ? "New ticket" : "New item"}
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -127,11 +139,18 @@ export function BoardViewToolbar({ showColumns = true }: { showColumns?: boolean
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
-            <DropdownMenuItem onClick={() => void addItem()}>New item</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => void addItem()}>
+              {opensSupportTicket ? "New ticket" : "New item"}
+            </DropdownMenuItem>
             <DropdownMenuItem onClick={() => void addGroup()}>New group</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+      {opensSupportTicket && (
+        <p className="hidden min-w-0 truncate text-xs text-muted-foreground lg:block">
+          Assign Person to open the ARYX Support ticket
+        </p>
+      )}
 
       <div className="relative min-w-0 max-w-[10rem] flex-1 sm:max-w-none sm:flex-none">
         <Search className="absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />

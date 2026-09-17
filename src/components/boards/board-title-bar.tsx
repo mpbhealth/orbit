@@ -13,6 +13,8 @@ import {
   Zap,
 } from "lucide-react";
 import { BoardGlyph } from "@/components/boards/board-appearance-fields";
+import { useBoardView } from "@/components/boards/board-view-context";
+import { Badge } from "@/components/ui/badge";
 import { BoardSettingsDialog } from "@/components/boards/board-settings-dialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -53,6 +55,7 @@ export function BoardTitleBar({
   folders = [],
 }: BoardTitleBarProps) {
   const router = useRouter();
+  const { opensSupportTicket } = useBoardView();
   const [name, setName] = useState(boardName);
   const [renameOpen, setRenameOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -168,6 +171,15 @@ export function BoardTitleBar({
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        {opensSupportTicket && (
+          <Badge
+            variant="secondary"
+            className="hidden shrink-0 font-normal sm:inline-flex"
+            title="The first person assigned on a row opens one ARYX Support ticket."
+          >
+            Support tickets
+          </Badge>
+        )}
       </div>
 
       <div className="hidden shrink-0 items-center gap-1 lg:flex">

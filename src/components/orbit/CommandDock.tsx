@@ -177,7 +177,7 @@ export function CommandDock() {
         return;
       }
 
-      // Option+Cmd+K or Alt+Ctrl+K - AI Copilot
+      // Option+Cmd+K or Alt+Ctrl+K - Orbit
       if ((e.metaKey || e.ctrlKey) && e.altKey && e.key === "k") {
         e.preventDefault();
         handleDockAction("ai-copilot");

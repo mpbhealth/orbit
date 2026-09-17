@@ -19,7 +19,7 @@ test.describe("Assistant and Mail", () => {
       timeout: 20000,
     });
 
-    const assistant = page.getByRole("button", { name: "Open assistant" });
+    const assistant = page.getByRole("button", { name: "Open Orbit" });
     const help = page.getByTestId("help-beacon");
     await expect(assistant).toBeVisible({ timeout: 15000 });
     await expect(help).toBeVisible({ timeout: 15000 });
@@ -34,7 +34,7 @@ test.describe("Assistant and Mail", () => {
     ).toBe(false);
 
     await assistant.click();
-    await expect(page.getByText("Find work, explain this page")).toBeVisible();
+    await expect(page.getByText("I read the boards. I don't guess.")).toBeVisible();
 
     await gotoStable(page, `/workspaces/${workspaceId}/mail`);
     await expect(page.getByRole("heading", { name: "Mail" })).toBeVisible();

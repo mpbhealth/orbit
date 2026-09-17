@@ -19,6 +19,8 @@ import { createAdminClient } from "@/lib/supabase/server";
 import type { Json } from "@/types/database.types";
 import { proposal } from "./confirm";
 import type { AssistantTurnContext } from "./context";
+import { loadMyWorkSnapshot } from "./my-work";
+import { resolveTodayKey } from "./intent";
 
 async function logToolRun(
   ctx: AssistantTurnContext,
@@ -43,8 +45,22 @@ async function logToolRun(
 
 export function createAssistantTools(ctx: AssistantTurnContext) {
   return {
+    list_my_work: tool({
+      description:
+        "Return assigned and overdue items from live board data. Always call this for overdue, due-today, upcoming, or My Work questions. Never invent items.",
+      inputSchema: z.object({
+        bucket: z.enum(["overdue", "today", "upcoming", "all"]).default("all"),
+      }),
+      execute: async ({ bucket }) => {
+        const snapshot = await loadMyWorkSnapshot(ctx, resolveTodayKey(ctx.today));
+        const output = { bucket, ...snapshot };
+        await logToolRun(ctx, "list_my_work", { bucket }, output);
+        return output;
+      },
+    }),
     find_in_orbit: tool({
-      description: "Find boards, items, lessons, and quicklinks in this workspace.",
+      description:
+        "Find boards, items, lessons, and quicklinks by name. Do not use this for overdue or due-today questions — use list_my_work.",
       inputSchema: z.object({ query: z.string().min(2) }),
       execute: async ({ query }) => {
         const hits = await searchOrbit({

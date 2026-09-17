@@ -75,7 +75,7 @@ const BASE_LESSONS: Lesson[] = [
     tourId: "welcome.station-dock",
     tryPath: "/station",
     steps: [
-      { title: "The dock", body: "Jump to Station, Inbox, Boards, My Work, or open Quick Add, Focus, and Copilot without leaving the page." },
+      { title: "The dock", body: "Jump to Station, Inbox, Boards, My Work, or open Quick Add, Focus, and Orbit without leaving the page." },
       { title: "Search and slash", body: "⌘K opens the palette. Press / for typed commands like add, focus, and go-to." },
       { title: "Shortcuts", body: "⌘/ lists shortcuts. G then S/B/W/H jumps to Station, Boards, My Work, or Learn." },
     ],

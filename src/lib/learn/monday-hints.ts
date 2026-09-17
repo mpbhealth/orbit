@@ -79,7 +79,7 @@ export const MONDAY_HINTS: Record<string, string> = {
   "os.queues":
     "Live signal queues. Not a monday.com board.",
   "os.copilot":
-    "AI assistant. Optional; needs API keys.",
+    "Orbit. Overdue answers are live data; open-ended chat needs API keys.",
   "os.shortcuts":
     "Keyboard map — monday.com has fewer global shortcuts.",
   "admin.settings-inbox":

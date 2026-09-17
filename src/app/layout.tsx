@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Inter_Tight, JetBrains_Mono } from "next/font/google";
+import { ARYX_BRAND } from "@/lib/aryx-brand";
 import { ThemeProvider } from "@/providers/theme-provider";
 import { SupabaseProvider } from "@/providers/supabase-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -40,6 +41,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || ARYX_BRAND.siteUrl),
   title: "ARYX Orbit Project Management",
   description: "Project management for operators — boards, workflows, and realtime collaboration from ARYX.",
   manifest: "/manifest.json",

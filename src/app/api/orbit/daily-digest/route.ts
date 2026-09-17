@@ -3,16 +3,6 @@ import { createClient } from "@supabase/supabase-js";
 import { assertCron } from "@/lib/auth/cron";
 import { isCompletedStatus, statusLabelFromCells } from "@/lib/columns";
 
-// Dynamic import for Google AI - may not be installed in all environments
-let GoogleGenerativeAI: any;
-try {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  GoogleGenerativeAI = require("@google/generative-ai").GoogleGenerativeAI;
-} catch {
-  // Package not installed - AI features will be disabled
-  GoogleGenerativeAI = null;
-}
-
 /**
  * Daily Digest API - Generates and sends AI-powered morning briefings
  * 
@@ -32,9 +22,6 @@ const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 );
-
-// Initialize Gemini (only if package is available)
-const genAI = GoogleGenerativeAI ? new GoogleGenerativeAI(process.env.GOOGLE_AI_API_KEY || "") : null;
 
 interface DigestData {
   userId: string;
@@ -295,12 +282,10 @@ async function generateDigest(userId: string, workspaceId: string): Promise<Dige
     }).length,
   };
 
-  // Generate AI summary
-  const summary = await generateAISummary({
+  const summary = fallbackDigestSummary({
     priorities,
     riskItems,
     metrics,
-    focusBlocks,
   });
 
   return {
@@ -329,46 +314,6 @@ function fallbackDigestSummary(data: {
     return `You have ${criticalCount} critical item(s) requiring immediate attention. ${data.riskItems.length > 0 ? `Watch out for ${data.riskItems.length} risk item(s).` : ""} Focus on clearing blockers first to keep momentum.`;
   }
   return `You have ${data.priorities.length} priorities for today. ${data.metrics.completedYesterday > 0 ? `Great progress yesterday with ${data.metrics.completedYesterday} items completed!` : ""} Stay focused and you've got this.`;
-}
-
-async function generateAISummary(data: {
-  priorities: DigestPriority[];
-  riskItems: DigestRisk[];
-  metrics: DigestMetrics;
-  focusBlocks: FocusBlock[];
-}): Promise<string> {
-  if (!genAI) {
-    return fallbackDigestSummary(data);
-  }
-
-  try {
-    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
-
-    const prompt = `You are an executive assistant creating a morning briefing. 
-Based on the following data, write a concise 2-3 sentence summary that:
-1. Highlights the most important thing to focus on today
-2. Mentions any risks or blockers
-3. Gives an encouraging but professional tone
-
-Data:
-- ${data.priorities.length} priority items (${data.priorities.filter(p => p.urgency === "critical").length} critical)
-- ${data.riskItems.length} risk items (${data.riskItems.filter(r => r.type === "overdue").length} overdue)
-- Yesterday: ${data.metrics.completedYesterday} completed
-- Overdue: ${data.metrics.overdueCount}
-- Due this week: ${data.metrics.upcomingThisWeek}
-
-Top priority: ${data.priorities[0]?.name || "No specific priority"}
-Main risk: ${data.riskItems[0]?.reason || "No major risks"}
-
-Write only the summary, no headers or formatting:`;
-
-    const result = await model.generateContent(prompt);
-    const text = result.response.text();
-    return text.trim();
-  } catch (error) {
-    console.error("AI summary generation failed:", error);
-    return fallbackDigestSummary(data);
-  }
 }
 
 // ============================================================================

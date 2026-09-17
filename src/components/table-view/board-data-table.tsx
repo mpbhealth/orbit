@@ -65,7 +65,7 @@ export function BoardDataTable({
   const columns = displayColumns ?? board.columns;
   const router = useRouter();
   const isMobile = useIsCompact();
-  const { config, setConfig, addItemNonce } = useBoardView();
+  const { config, setConfig, addItemNonce, opensSupportTicket } = useBoardView();
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
   const [subitemsByParent, setSubitemsByParent] = useState<Record<string, ItemWithCells[]>>({});
   const [newItemName, setNewItemName] = useState<Record<string, string>>({});
@@ -669,7 +669,7 @@ export function BoardDataTable({
                 <Plus className="h-4 w-4 text-muted-foreground shrink-0" />
                 <Input
                   ref={row.groupId === firstAddGroupId ? addInputRef : undefined}
-                  placeholder="Add new item..."
+                  placeholder={opensSupportTicket ? "Add new ticket..." : "Add new item..."}
                   value={newItemName[row.groupId] || ""}
                   onChange={(event) =>
                     setNewItemName((prev) => ({
@@ -739,14 +739,16 @@ export function BoardDataTable({
           <div className="sticky top-0 z-20 flex border-b bg-card" style={{ minHeight: BOARD_HEADER_HEIGHT }}>
             <div className="sticky left-0 z-10 flex w-12 shrink-0 items-center justify-center bg-card">
               {canEdit && (
-                <Checkbox
-                  checked={allItemsSelected ? true : someItemsSelected ? "indeterminate" : false}
-                  onCheckedChange={(checked) => {
-                    if (checked) selectAllItems();
-                    else clearSelection();
-                  }}
-                  className="touch-target"
-                />
+                <div className="touch-target flex items-center justify-center">
+                  <Checkbox
+                    checked={allItemsSelected ? true : someItemsSelected ? "indeterminate" : false}
+                    onCheckedChange={(checked) => {
+                      if (checked) selectAllItems();
+                      else clearSelection();
+                    }}
+                    aria-label="Select all items"
+                  />
+                </div>
               )}
             </div>
             <div

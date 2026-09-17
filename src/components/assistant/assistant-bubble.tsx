@@ -1,9 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { useAssistant } from "./assistant-provider";
+import { OrbitMark } from "./orbit-mark";
 
 const AssistantChat = dynamic(
   () => import("./assistant-chat").then((mod) => mod.AssistantChat),
@@ -23,15 +23,16 @@ export function AssistantBubble() {
       ) : null}
       <button
         type="button"
-        aria-label="Open assistant"
+        aria-label="Open Orbit"
         onClick={() => toggleAssistant("bubble")}
         className={cn(
-          "pointer-events-auto ml-auto flex h-12 w-12 items-center justify-center rounded-full",
-          "bg-violet-600 text-white shadow-lg shadow-violet-600/30",
-          "hover:bg-violet-500"
+          "pointer-events-auto ml-auto flex h-14 w-14 items-center justify-center rounded-full",
+          "bg-[#0B0B0D] text-white shadow-[0_10px_28px_rgba(255,122,0,0.35)]",
+          "ring-1 ring-[#FF7A00]/50 hover:ring-[#FFC300]",
+          panelOpen && "orbit-glow-pulse"
         )}
       >
-        <Sparkles className="h-5 w-5" />
+        <OrbitMark size={40} spinning={!panelOpen} />
       </button>
     </div>
   );

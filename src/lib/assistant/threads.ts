@@ -25,7 +25,7 @@ export async function ensureAssistantThread(input: {
     .insert({
       workspace_id: input.workspaceId,
       user_id: input.userId,
-      title: input.title || "Assistant",
+      title: input.title || "Orbit",
     })
     .select("id")
     .single();
