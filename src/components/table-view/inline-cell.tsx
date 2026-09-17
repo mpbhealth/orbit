@@ -509,12 +509,10 @@ function StatusCell({
   return (
     <Select value={value || ""} onValueChange={onSave}>
       <SelectTrigger
-        className="flex h-full min-h-[var(--board-row-h)] w-full items-stretch justify-center rounded-none border-0 px-0 py-0 shadow-none focus:ring-0 [&>svg]:hidden [&>span]:flex [&>span]:h-full [&>span]:w-full [&>span]:items-center [&>span]:justify-center"
+        className="flex h-full min-h-[var(--board-row-h)] w-full items-center justify-center rounded-none border-0 px-2 py-0 text-xs font-medium leading-none shadow-none focus:ring-0 [&>svg]:hidden [&>span]:line-clamp-none [&>span]:!flex [&>span]:h-full [&>span]:items-center [&>span]:justify-center [&>span]:leading-none"
         style={fill ? { backgroundColor: fill, color: contrastText(fill) } : undefined}
       >
-        <SelectValue placeholder="">
-          <span className="text-xs font-medium">{label}</span>
-        </SelectValue>
+        <SelectValue placeholder="">{label}</SelectValue>
       </SelectTrigger>
       <SelectContent>
         {options.filter((option) => option.id).map((option) => (

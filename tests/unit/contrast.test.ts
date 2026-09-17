@@ -108,6 +108,16 @@ describe("checkbox box", () => {
   });
 });
 
+describe("status select cell", () => {
+  it("centers the label instead of line-clamping it to the top of the row", () => {
+    const src = readFileSync(resolve("src/components/table-view/inline-cell.tsx"), "utf8");
+    expect(src).toContain("[&>span]:line-clamp-none");
+    expect(src).toContain("[&>span]:!flex");
+    expect(src).toContain("[&>span]:items-center");
+    expect(src).not.toContain("items-stretch");
+  });
+});
+
 describe("brand remaps", () => {
   const css = readFileSync(resolve("src/app/globals.css"), "utf8");
 
