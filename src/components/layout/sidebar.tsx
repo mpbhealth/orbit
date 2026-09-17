@@ -406,7 +406,7 @@ export function Sidebar() {
       <aside
         className={cn(
           "desktop-sidebar h-full min-h-0 flex-col border-r bg-card flex-shrink-0",
-          collapsed ? "w-14" : "w-64"
+          collapsed ? "w-14" : "w-80"
         )}
       >
         {sidebarContent({ compact: collapsed, includeRail: false })}

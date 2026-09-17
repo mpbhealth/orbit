@@ -65,7 +65,7 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
             {!compact && <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />}
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-64 p-0" align="start">
+        <PopoverContent className="w-80 p-0" align="start">
           <div className="p-2">
             <p className="px-2 py-1.5 text-xs font-medium text-muted-foreground">
               Workspaces
