@@ -363,7 +363,7 @@ export async function notifyInviteEmail(input: {
         ? `You’re invited to ${input.workspaceName}`
         : `You’ve been added to ${input.workspaceName}`,
       intro: input.pending
-        ? `Sign in or create your ARYX Accounts login to accept ${input.role} access to ${input.workspaceName} in Orbit.`
+        ? `Sign in to ARYX Accounts with this email and open Orbit to accept ${input.role} access to ${input.workspaceName}.`
         : `You now have ${input.role} access to ${input.workspaceName} in Orbit.`,
       actionLabel: input.pending ? "Accept invitation" : "Open Orbit",
       actionUrl,

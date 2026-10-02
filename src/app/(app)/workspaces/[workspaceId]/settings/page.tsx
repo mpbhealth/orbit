@@ -4,7 +4,7 @@ import { getInboxSetup } from "@/lib/actions/inbox";
 import { listMailAccounts } from "@/lib/actions/mail";
 import { getWorkspaceWithRole, getWorkspaceMemberships, getWorkspaceInvitations } from "@/lib/db/workspaces";
 import { listWorkspaceAccountsOrgs } from "@/lib/actions/workspaces";
-import { listPendingAccountsInviteUrls } from "@/lib/accounts/orgs";
+import { accountsLoginUrl } from "@/lib/accounts/config";
 import { getUser } from "@/lib/supabase/server";
 import { Header } from "@/components/layout/header";
 import { SettingsClient } from "./settings-client";
@@ -42,16 +42,12 @@ export default async function SettingsPage(props: SettingsPageProps) {
     getUser(),
   ]);
 
-  const inviteUrls =
-    canManage && workspace.accounts_org_id
-      ? await listPendingAccountsInviteUrls(
-          workspace.accounts_org_id,
-          invitations.map((invitation) => invitation.email)
-        )
-      : {};
+  // Pending invitations activate when the person opens Orbit from ARYX
+  // Accounts, so every invite shares the same sign-in link.
+  const signInUrl = canManage && workspace.accounts_org_id ? accountsLoginUrl() : null;
   const invitationsWithLinks = invitations.map((invitation) => ({
     ...invitation,
-    acceptUrl: inviteUrls[invitation.email.toLowerCase()] ?? null,
+    acceptUrl: signInUrl,
   }));
 
   return (

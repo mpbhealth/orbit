@@ -93,7 +93,7 @@ export function InviteMemberDialog({
           title: "Invite created",
           description: result.warning
             ? `${email} is pending as ${role}. ${result.warning}`
-            : `${email} will get access as ${role} after they accept at ARYX Accounts.`,
+            : `${email} will get access as ${role} when they open Orbit from ARYX Accounts.`,
         });
         setEmail("");
         setRole("member");
@@ -138,8 +138,8 @@ export function InviteMemberDialog({
             Invite Team Member
           </DialogTitle>
           <DialogDescription>
-            We email them a pending invite. They sign in or create an account at ARYX
-            Accounts, then their workspace access becomes active.
+            We email them a pending invite. They sign in at ARYX Accounts and open
+            Orbit, then their workspace access becomes active.
           </DialogDescription>
         </DialogHeader>
 
@@ -194,8 +194,9 @@ export function InviteMemberDialog({
           {/* Info box */}
           <div className="rounded-lg bg-muted/50 p-3 text-sm text-muted-foreground">
             <p>
-              They do not need an Orbit login first. The invite goes through ARYX
-              Accounts. Map this workspace to an EnrollFlow-linked org before sending.
+              They do not need an Orbit login first. They join when they open Orbit
+              from ARYX Accounts with this email. If they are not yet in your ARYX
+              organization, also invite them there with Orbit access.
             </p>
           </div>
 

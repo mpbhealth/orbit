@@ -23,7 +23,7 @@ import {
   resendWorkspaceInvitation,
   revokeWorkspaceInvitation,
 } from "@/lib/actions/workspaces";
-import type { SyncedAccountsOrg } from "@/lib/accounts/orgs";
+import type { AccountsOrgChoice } from "@/lib/accounts/session-org";
 import type { HelpAnalyticsSummary } from "@/lib/learn/analytics";
 import { formatDate } from "@/lib/utils/dates";
 import { InviteMemberDialog } from "@/components/settings/invite-member-dialog";
@@ -46,7 +46,7 @@ interface SettingsClientProps {
   workspace: Workspace & { role: WorkspaceMembership["role"] };
   memberships: WorkspaceMemberRow[];
   invitations?: WorkspaceInvitationRow[];
-  accountsOrgs?: SyncedAccountsOrg[];
+  accountsOrgs?: AccountsOrgChoice[];
   currentUserId?: string | null;
   canManage: boolean;
   analytics?: HelpAnalyticsSummary | null;
@@ -241,13 +241,14 @@ export function SettingsClient({
                 <div className="grid gap-2">
                   <Label htmlFor="accounts-org">ARYX Accounts organization</Label>
                   <p className="text-sm text-muted-foreground">
-                    Identity comes from EnrollFlow organizations, synced into Accounts.
-                    Map this workspace before inviting people.
+                    People sign in through this organization on ARYX Accounts.
+                    Link it before inviting people.
                   </p>
-                  {accountsOrgs.length === 0 ? (
+                  {accountsOrgs.length === 0 && !workspace.accounts_org_id ? (
                     <p className="text-sm text-muted-foreground">
-                      No EnrollFlow-linked Accounts orgs are available. Ask an
-                      Orbit host admin to connect ARYX Accounts.
+                      A workspace owner who is an owner or admin of your ARYX
+                      organization links it: open Orbit from ARYX Accounts with
+                      that organization, then link it here within an hour.
                     </p>
                   ) : (
                     <Select
@@ -256,23 +257,31 @@ export function SettingsClient({
                         const result = await setWorkspaceAccountsOrg(workspace.id, value || null);
                         if (!result.success) {
                           toast({
-                            title: "Could not map organization",
+                            title: "Could not link organization",
                             description: result.error,
                             variant: "destructive",
                           });
                           return;
                         }
-                        toast({ title: "Organization mapped" });
+                        toast({ title: "Organization linked" });
                         router.refresh();
                       }}
                     >
                       <SelectTrigger id="accounts-org" className="max-w-md">
-                        <SelectValue placeholder="Select an EnrollFlow org" />
+                        <SelectValue placeholder="Select your ARYX organization" />
                       </SelectTrigger>
                       <SelectContent>
+                        {workspace.accounts_org_id &&
+                        !accountsOrgs.some(
+                          (org) => org.accounts_org_id === workspace.accounts_org_id
+                        ) ? (
+                          <SelectItem value={workspace.accounts_org_id} disabled>
+                            Linked organization
+                          </SelectItem>
+                        ) : null}
                         {accountsOrgs.map((org) => (
                           <SelectItem key={org.accounts_org_id} value={org.accounts_org_id}>
-                            {org.name} ({org.slug})
+                            {org.slug ? `${org.name} (${org.slug})` : org.name}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -381,7 +390,7 @@ export function SettingsClient({
             <CardContent className="space-y-4">
               {canManage && !workspace.accounts_org_id ? (
                 <p className="text-sm text-muted-foreground">
-                  Map an Accounts organization on the General tab before inviting people.
+                  Link your ARYX Accounts organization on the General tab before inviting people.
                 </p>
               ) : null}
               {memberships.length === 0 ? (
@@ -424,8 +433,8 @@ export function SettingsClient({
                                 try {
                                   await navigator.clipboard.writeText(invitation.acceptUrl!);
                                   toast({
-                                    title: "Invite link copied",
-                                    description: `Send this to ${invitation.email}. They accept at ARYX Accounts.`,
+                                    title: "Sign-in link copied",
+                                    description: `Send this to ${invitation.email}. They join when they open Orbit from ARYX Accounts.`,
                                   });
                                 } catch {
                                   toast({
@@ -456,8 +465,8 @@ export function SettingsClient({
                                 title: result.success ? "Invite ready" : "Could not resend",
                                 description: result.success
                                   ? result.warning
-                                    ? `${result.warning} Invite link copied.`
-                                    : "Invite link copied. They can accept at ARYX Accounts."
+                                    ? `${result.warning} Sign-in link copied.`
+                                    : "Sign-in link copied. They join when they open Orbit from ARYX Accounts."
                                   : result.error,
                                 variant: result.success ? "default" : "destructive",
                               });
@@ -476,7 +485,7 @@ export function SettingsClient({
                               );
                               toast({
                                 title: result.success ? "Invite revoked" : "Could not revoke",
-                                description: result.error,
+                                description: result.success ? result.warning : result.error,
                                 variant: result.success ? "default" : "destructive",
                               });
                               if (result.success) router.refresh();
