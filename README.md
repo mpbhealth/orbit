@@ -362,6 +362,188 @@ Add to `vercel.json`:
 - **AI guardrails**: User confirmation required for writes
 - **Audit trail**: All AI runs logged with prompt/output
 
+## ARYX Accounts sign-in
+
+ARYX Accounts' hub mints a single-use, 90-second ticket and lands on
+`/sso/callback#ticket=…`, which forwards to `/auth/sso`. Orbit redeems the
+ticket through Accounts' **public** `redeem-sso-ticket` edge function
+(`POST {ticket, app_slug: "orbit"}`) with the Accounts **publishable** key.
+Orbit holds **no** ARYX Accounts service-role key and never calls
+`redeem_sso_ticket` directly. Code: `src/lib/accounts/` (`redeem.ts`,
+`link-policy.ts`, `sso-sign-in.ts`, `activate.ts`, `request-guard.ts`).
+
+`/auth/sso` refuses a request the browser marks as coming from another site
+(`Sec-Fetch-Site` other than `same-origin`/`none`) and rate-limits each client
+IP (30 a minute, per server instance) before anything is redeemed. A refused
+sign-in never signs the browser out of an existing Orbit session.
+
+### Environment (Vercel → Project → Settings → Environment Variables)
+
+| variable | value |
+|---|---|
+| `ACCOUNTS_SUPABASE_URL` | `https://nubejeaijuivdhggewkl.supabase.co` (unchanged) |
+| `ACCOUNTS_ANON_KEY` | **add**: Accounts `sb_publishable_…` (or legacy anon JWT). A secret or service-role key is refused. |
+| `ACCOUNTS_SERVICE_ROLE_KEY` | **delete** from Production, Preview and Development. Nothing reads it; startup validation warns while it is still set. It was deployed here, so plan a rotation in ARYX Accounts once every other holder (hub, AdvisorIQ) is updated. |
+
+### Rollout order
+
+1. **Accounts first.** Deploy Accounts' hardened `redeem-sso-ticket` (aryx-web
+   `fix/accounts-functions-hardening`): it returns `email_verified` and refuses
+   banned users. Until it is live Orbit runs in compat mode (below), where only
+   sign-ins already linked in `app_metadata` work, and before this release
+   nobody has such a link except by an operator: every other Accounts sign-in
+   into Orbit is refused until the function is live.
+2. **Check Orbit's own email confirmation.** Orbit's Supabase Auth must have
+   "Confirm email" on, or `email_confirmed_at` on a self-registered Orbit
+   account proves nothing. Check: `GET <orbit supabase url>/auth/v1/settings`
+   with the anon key returns `"mailer_autoconfirm": false`. (Even if it is on, a
+   new auto-link resets the account's Orbit password and revokes its other
+   sessions, so whoever registered the address first keeps nothing.)
+3. **Run the readiness query** below and link or warn the people it lists.
+4. **Apply migration `20261002120000_workspace_accounts_org_guard.sql`** to
+   Orbit's database (it only adds a trigger; re-runnable; rollback in its
+   header). The app works with or without it; without it a workspace owner can
+   still point `accounts_org_id` at any ARYX org through the REST API.
+5. Add `ACCOUNTS_ANON_KEY` → deploy Orbit → confirm an Accounts sign-in works
+   (an `auth.sso_login` row appears in `audit_logs`) → delete
+   `ACCOUNTS_SERVICE_ROLE_KEY` → redeploy.
+
+### Who signs in as whom
+
+The Accounts subject is bound to an Orbit user in `app_metadata.accounts_sub`
+(service-role writable only). `user_metadata` is never used to link: anyone can
+set it at sign-up. A sign-in:
+
+- uses the Orbit user bound to that subject, if there is one (refused if that
+  user is banned or deleted);
+- otherwise links an existing Orbit account **only** when Accounts reports the
+  email verified, exactly one Orbit account has that exact email
+  (case-insensitive ASCII, no wildcards, non-ASCII never), that account
+  confirmed its own email, and it is not a super admin or a workspace
+  owner/admin, is not banned, has no deactivated membership, is not bound to
+  another Accounts login, and has no membership **or board-guest access** in a
+  workspace outside the ticket's Accounts org. The link resets the account's
+  Orbit password (nobody knows the new one; the person keeps signing in through
+  Accounts, or resets it by email) and revokes every other session;
+- creates a new Orbit user when no account has the (verified, ASCII) email;
+- otherwise refuses with `operator_link_required`.
+
+Compat mode (an Accounts response without `email_verified`): existing links
+keep working; no account is linked and no user is created
+(`/login?error=sso_upgrade_pending`). An explicitly unverified email never
+creates or links anything. Sign-in never re-activates a deactivated membership
+and never changes an existing member's role. Every sign-in and every refusal
+that reached an Accounts identity is written to `audit_logs`
+(`auth.sso_login` / `auth.sso_refused`, keyed by the Accounts subject);
+tickets that never redeemed are logged to the server log only. The browser only
+sees a fixed `/login?error=` code.
+
+### Before rollout: who will need an operator link
+
+Read-only, ids and reasons only (no emails). It lists every not-yet-linked
+Orbit account an Accounts sign-in will not auto-link whatever org it comes
+from, plus every account Orbit's old SSO may have created
+(`legacy_sso_hint`):
+
+```sql
+select * from (
+  select u.id,
+         u.created_at,
+         nullif(u.raw_user_meta_data->>'accounts_sub', '') is not null as legacy_sso_hint,
+         coalesce(u.encrypted_password, '') <> '' as has_password,
+         u.email_confirmed_at is null as email_unconfirmed,
+         exists (select 1 from public.profiles p where p.id = u.id and p.is_super_admin) as super_admin,
+         exists (select 1 from public.workspace_memberships m
+                  where m.user_id = u.id and m.role in ('owner', 'admin')) as owner_or_admin,
+         exists (select 1 from public.workspace_memberships m
+                  where m.user_id = u.id and m.status = 'inactive') as deactivated_membership,
+         exists (select 1 from public.workspace_memberships m
+                   join public.workspaces w on w.id = m.workspace_id
+                  where m.user_id = u.id and w.accounts_org_id is null) as in_unlinked_workspace,
+         exists (select 1 from public.board_guests g
+                   left join public.boards b on b.id = g.board_id
+                   left join public.workspaces w on w.id = b.workspace_id
+                  where g.user_id = u.id and w.accounts_org_id is null) as guest_in_unlinked_workspace,
+         (select count(distinct w.accounts_org_id)
+            from (select m.workspace_id from public.workspace_memberships m where m.user_id = u.id
+                  union
+                  select b.workspace_id from public.board_guests g
+                    join public.boards b on b.id = g.board_id
+                   where g.user_id = u.id) x
+            join public.workspaces w on w.id = x.workspace_id) > 1 as in_several_orgs
+    from auth.users u
+   where nullif(u.raw_app_meta_data->>'accounts_sub', '') is null
+     and u.deleted_at is null
+) r
+ where legacy_sso_hint or email_unconfirmed or super_admin or owner_or_admin
+    or deactivated_membership or in_unlinked_workspace
+    or guest_in_unlinked_workspace or in_several_orgs
+ order by id;
+```
+
+Linking each workspace to its Accounts org (Settings → General) first shrinks
+`in_unlinked_workspace`. Those people can still sign in with their Orbit
+password.
+
+**Operator link** (Orbit SQL editor), one reviewed person at a time. First
+confirm in **Accounts** that the Accounts user id belongs to this person and
+has the same email as the Orbit account; never take the id from
+`user_metadata` alone (anyone can write it):
+
+```sql
+update auth.users
+   set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb)
+       || jsonb_build_object('accounts_sub', '<accounts user id>',
+                             'accounts_link_method', 'operator')
+ where id = '<orbit user id>'
+   and nullif(raw_app_meta_data->>'accounts_sub', '') is null;
+```
+
+**Accounts Orbit's old SSO created** (before this release it put
+`accounts_sub` in `user_metadata`). Non-elevated ones auto-link on their next
+sign-in if they pass the checks above. For the rest, review this list and
+operator-link each row after the Accounts check above. An account with a
+password, an unconfirmed email or a recent `created_at` was not made by the old
+SSO (which created confirmed, password-less users) and must not be linked from
+this list:
+
+```sql
+select u.id, u.created_at, u.raw_user_meta_data->>'accounts_sub' as claimed_accounts_sub
+  from auth.users u
+ where nullif(u.raw_app_meta_data->>'accounts_sub', '') is null
+   and nullif(u.raw_user_meta_data->>'accounts_sub', '') is not null
+   and coalesce(u.encrypted_password, '') = ''
+   and u.email_confirmed_at is not null
+   and u.created_at < '<the date this release reached production>'
+ order by u.created_at;
+```
+
+### Invitations and the workspace's Accounts org
+
+Without an Accounts key, Orbit can no longer list Accounts orgs, grant
+licences, or write Accounts invitations:
+
+- A workspace **owner** links the workspace (Settings → General) to the
+  Accounts org they opened Orbit from **within the last hour**, as an owner or
+  admin of that org. The write uses Orbit's service role after those checks;
+  migration `20261002120000` stops user sessions writing `accounts_org_id`
+  directly. Orbit access for that org is granted in ARYX Accounts.
+- An Orbit invite is an Orbit-only pending invitation. It becomes a membership
+  when that person opens Orbit from ARYX Accounts with the same, verified email
+  and the workspace's org. Someone not yet in the org must also be invited there
+  in ARYX Accounts with Orbit access.
+- Revoking an older invite that also created an Accounts invitation shows a
+  reminder to revoke it in Accounts too.
+
+### Known limits
+
+- Login CSRF through `/sso/callback#ticket=<attacker's ticket>` (signing a
+  victim in as the attacker) predates this change; closing it needs a
+  state value Orbit sends to Accounts and checks on return.
+- The ticket travels in the `/auth/sso?ticket=` query string; it is
+  single-use and expires in 90 seconds.
+- Each sign-in pages through all Orbit auth users (GoTrue has no email filter).
+
 ## License
 
 Proprietary - MPB Health © 2024. All rights reserved.
