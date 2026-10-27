@@ -1,0 +1,3 @@
+# SQL migrations must keep LF endings: CRLF would end up inside function bodies
+# when migrations are applied from a Windows checkout.
+*.sql text eol=lf

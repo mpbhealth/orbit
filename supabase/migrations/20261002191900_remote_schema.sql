@@ -12,6 +12,17 @@ SET xmloption = content;
 SET client_min_messages = warning;
 SET row_security = off;
 
+-- Cluster-level role that production already has and this schema grants to.
+-- Branch builds do not load supabase/roles.sql, so create it here if missing.
+-- NOLOGIN: no branch or local database needs to sign in as it.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'board_sync_reader') THEN
+    CREATE ROLE "board_sync_reader" NOLOGIN;
+  END IF;
+END
+$$;
+
 
 COMMENT ON SCHEMA "public" IS 'standard public schema';
 
@@ -7888,3 +7899,108 @@ with check (((bucket_id = 'attachments'::text) AND public.is_workspace_member(pu
 
 
 
+
+-- Privilege reconciliation.
+-- A fresh Supabase database grants every new function and table to anon,
+-- authenticated and service_role through default privileges. pg_dump records
+-- the grants production has but not the revokes, so rebuilds came out more
+-- permissive than production. These statements make a rebuild match production.
+-- On production they are no-ops (this migration is already recorded as applied).
+REVOKE ALL ON FUNCTION "public"."acknowledge_broadcast"("p_broadcast_id" "uuid", "p_user_id" "uuid") FROM "anon";
+REVOKE ALL ON FUNCTION "public"."add_workspace_owner"() FROM "anon";
+REVOKE ALL ON FUNCTION "public"."add_workspace_owner"() FROM "authenticated";
+REVOKE ALL ON FUNCTION "public"."apply_role_template"("p_station_id" "uuid", "p_role" "public"."station_role") FROM "anon";
+REVOKE ALL ON FUNCTION "public"."auto_seed_workspace_tools"() FROM "anon";
+REVOKE ALL ON FUNCTION "public"."auto_seed_workspace_tools"() FROM "authenticated";
+REVOKE ALL ON FUNCTION "public"."board_list_schema_migrations"() FROM "anon";
+REVOKE ALL ON FUNCTION "public"."board_list_schema_migrations"() FROM "authenticated";
+REVOKE ALL ON FUNCTION "public"."can_access_channel"("ch_id" "uuid", "uid" "uuid") FROM "anon";
+REVOKE ALL ON FUNCTION "public"."can_comment_board"("b_id" "uuid", "uid" "uuid") FROM "anon";
+REVOKE ALL ON FUNCTION "public"."can_edit_board"("b_id" "uuid", "uid" "uuid") FROM "anon";
+REVOKE ALL ON FUNCTION "public"."can_edit_board_items"("b_id" "uuid", "uid" "uuid") FROM "anon";
+REVOKE ALL ON FUNCTION "public"."can_edit_column"("col_id" "uuid", "uid" "uuid") FROM "anon";
+REVOKE ALL ON FUNCTION "public"."can_manage_workspace"("ws_id" "uuid", "uid" "uuid") FROM "anon";
+REVOKE ALL ON FUNCTION "public"."can_view_board"("b_id" "uuid", "uid" "uuid") FROM "anon";
+REVOKE ALL ON FUNCTION "public"."can_view_column"("col_id" "uuid", "uid" "uuid") FROM "anon";
+REVOKE ALL ON FUNCTION "public"."create_board_channel"() FROM "anon";
+REVOKE ALL ON FUNCTION "public"."create_board_channel"() FROM "authenticated";
+REVOKE ALL ON FUNCTION "public"."create_board_from_template"("p_template_id" "uuid", "p_board_name" "text", "p_workspace_id" "uuid") FROM "anon";
+REVOKE ALL ON FUNCTION "public"."create_board_from_template"("p_template_id" "uuid", "p_board_name" "text", "p_workspace_id" "uuid") FROM "authenticated";
+REVOKE ALL ON FUNCTION "public"."create_default_board_columns"() FROM "anon";
+REVOKE ALL ON FUNCTION "public"."create_default_board_columns"() FROM "authenticated";
+REVOKE ALL ON FUNCTION "public"."create_default_board_groups"() FROM "anon";
+REVOKE ALL ON FUNCTION "public"."create_default_board_groups"() FROM "authenticated";
+REVOKE ALL ON FUNCTION "public"."create_default_channels"("ws_id" "uuid", "creator_id" "uuid") FROM "anon";
+REVOKE ALL ON FUNCTION "public"."create_default_channels"("ws_id" "uuid", "creator_id" "uuid") FROM "authenticated";
+REVOKE ALL ON FUNCTION "public"."create_default_dashboard"("p_workspace_id" "uuid", "p_created_by" "uuid") FROM "anon";
+REVOKE ALL ON FUNCTION "public"."create_default_dashboard"("p_workspace_id" "uuid", "p_created_by" "uuid") FROM "authenticated";
+REVOKE ALL ON FUNCTION "public"."duplicate_board"("source_id" "uuid", "new_name" "text", "include_items" boolean) FROM "anon";
+REVOKE ALL ON FUNCTION "public"."get_board_from_item"("i_id" "uuid") FROM "anon";
+REVOKE ALL ON FUNCTION "public"."get_or_create_station"("p_user_id" "uuid", "p_workspace_id" "uuid", "p_role" "public"."station_role") FROM "anon";
+REVOKE ALL ON FUNCTION "public"."get_or_create_station"("p_user_id" "uuid", "p_workspace_id" "uuid", "p_role" "public"."station_role") FROM "authenticated";
+REVOKE ALL ON FUNCTION "public"."get_tool_signal_value"("ws_id" "uuid", "tool_signal_key" "text") FROM "anon";
+REVOKE ALL ON FUNCTION "public"."get_tool_signal_value"("ws_id" "uuid", "tool_signal_key" "text") FROM "authenticated";
+REVOKE ALL ON FUNCTION "public"."get_workspace_from_board"("b_id" "uuid") FROM "anon";
+REVOKE ALL ON FUNCTION "public"."get_workspace_from_item"("i_id" "uuid") FROM "anon";
+REVOKE ALL ON FUNCTION "public"."guard_profiles_super_admin"() FROM "anon";
+REVOKE ALL ON FUNCTION "public"."guard_profiles_super_admin"() FROM "authenticated";
+REVOKE ALL ON FUNCTION "public"."handle_new_user"() FROM "anon";
+REVOKE ALL ON FUNCTION "public"."handle_new_user"() FROM "authenticated";
+REVOKE ALL ON FUNCTION "public"."increment_help_event"("p_workspace_id" "uuid", "p_event_name" "text", "p_subject_id" "text") FROM "anon";
+REVOKE ALL ON FUNCTION "public"."is_board_guest"("b_id" "uuid", "uid" "uuid") FROM "anon";
+REVOKE ALL ON FUNCTION "public"."is_channel_member"("ch_id" "uuid", "uid" "uuid") FROM "anon";
+REVOKE ALL ON FUNCTION "public"."is_super_admin"("uid" "uuid") FROM "anon";
+REVOKE ALL ON FUNCTION "public"."is_workspace_admin"("ws_id" "uuid", "uid" "uuid") FROM "anon";
+REVOKE ALL ON FUNCTION "public"."is_workspace_guest"("ws_id" "uuid", "uid" "uuid") FROM "anon";
+REVOKE ALL ON FUNCTION "public"."is_workspace_member"("ws_id" "uuid", "uid" "uuid") FROM "anon";
+REVOKE ALL ON FUNCTION "public"."is_workspace_owner"("ws_id" "uuid", "uid" "uuid") FROM "anon";
+REVOKE ALL ON FUNCTION "public"."purge_deleted_records"("days_old" integer) FROM "anon";
+REVOKE ALL ON FUNCTION "public"."purge_deleted_records"("days_old" integer) FROM "authenticated";
+REVOKE ALL ON FUNCTION "public"."restore_board"("b_id" "uuid") FROM "anon";
+REVOKE ALL ON FUNCTION "public"."restore_item"("i_id" "uuid") FROM "anon";
+REVOKE ALL ON FUNCTION "public"."restore_item"("i_id" "uuid") FROM "authenticated";
+REVOKE ALL ON FUNCTION "public"."seed_test_data"("test_user_id" "uuid") FROM "anon";
+REVOKE ALL ON FUNCTION "public"."seed_test_data"("test_user_id" "uuid") FROM "authenticated";
+REVOKE ALL ON FUNCTION "public"."seed_workspace_tools"("ws_id" "uuid", "creator_id" "uuid") FROM "anon";
+REVOKE ALL ON FUNCTION "public"."seed_workspace_tools"("ws_id" "uuid", "creator_id" "uuid") FROM "authenticated";
+REVOKE ALL ON FUNCTION "public"."set_workspace_training_mode"("p_workspace_id" "uuid", "p_enabled" boolean) FROM "anon";
+REVOKE ALL ON FUNCTION "public"."soft_delete_board"("b_id" "uuid") FROM "anon";
+REVOKE ALL ON FUNCTION "public"."soft_delete_item"("i_id" "uuid") FROM "anon";
+REVOKE ALL ON FUNCTION "public"."soft_delete_item"("i_id" "uuid") FROM "authenticated";
+REVOKE ALL ON FUNCTION "public"."track_quicklink_click"("p_link_id" "uuid") FROM "anon";
+REVOKE ALL ON FUNCTION "public"."upsert_signal_cache"("p_workspace_id" "uuid", "p_integration_key" "text", "p_signal_key" "text", "p_value" integer, "p_payload" "jsonb", "p_href" "text", "p_label" "text", "p_severity" "text", "p_ttl_seconds" integer) FROM "anon";
+REVOKE ALL ON FUNCTION "public"."upsert_signal_cache"("p_workspace_id" "uuid", "p_integration_key" "text", "p_signal_key" "text", "p_value" integer, "p_payload" "jsonb", "p_href" "text", "p_label" "text", "p_severity" "text", "p_ttl_seconds" integer) FROM "authenticated";
+REVOKE ALL ON FUNCTION "public"."workspace_role"("ws_id" "uuid", "uid" "uuid") FROM "anon";
+REVOKE MAINTAIN ON TABLE "public"."assistant_messages" FROM "anon";
+REVOKE MAINTAIN ON TABLE "public"."assistant_threads" FROM "anon";
+REVOKE MAINTAIN ON TABLE "public"."board_favorites" FROM "anon";
+REVOKE MAINTAIN ON TABLE "public"."file_objects" FROM "anon";
+REVOKE MAINTAIN ON TABLE "public"."help_event_counts" FROM "anon";
+REVOKE MAINTAIN ON TABLE "public"."mail_account_secrets" FROM "anon";
+REVOKE MAINTAIN ON TABLE "public"."mail_account_secrets" FROM "authenticated";
+REVOKE MAINTAIN ON TABLE "public"."mail_accounts" FROM "anon";
+REVOKE MAINTAIN ON TABLE "public"."mail_idempotency" FROM "anon";
+REVOKE MAINTAIN ON TABLE "public"."mail_idempotency" FROM "authenticated";
+REVOKE MAINTAIN ON TABLE "public"."mail_jobs" FROM "anon";
+REVOKE MAINTAIN ON TABLE "public"."mail_jobs" FROM "authenticated";
+REVOKE MAINTAIN ON TABLE "public"."mail_links" FROM "anon";
+REVOKE MAINTAIN ON TABLE "public"."mail_messages" FROM "anon";
+REVOKE MAINTAIN ON TABLE "public"."transactional_email_ledger" FROM "anon";
+REVOKE MAINTAIN ON TABLE "public"."transactional_email_ledger" FROM "authenticated";
+REVOKE MAINTAIN ON TABLE "public"."user_help_state" FROM "anon";
+REVOKE MAINTAIN ON TABLE "public"."user_notification_prefs" FROM "anon";
+REVOKE MAINTAIN ON TABLE "public"."workspace_app_secrets" FROM "anon";
+REVOKE MAINTAIN ON TABLE "public"."workspace_app_secrets" FROM "authenticated";
+REVOKE MAINTAIN ON TABLE "public"."workspace_invitations" FROM "anon";
+REVOKE MAINTAIN ON TABLE "public"."help_event_counts" FROM "authenticated";
+GRANT SELECT("accepted_at") ON TABLE "public"."workspace_invitations" TO "authenticated";
+GRANT SELECT("accepted_user_id") ON TABLE "public"."workspace_invitations" TO "authenticated";
+GRANT SELECT("accounts_invite_id") ON TABLE "public"."workspace_invitations" TO "authenticated";
+GRANT SELECT("created_at") ON TABLE "public"."workspace_invitations" TO "authenticated";
+GRANT SELECT("email") ON TABLE "public"."workspace_invitations" TO "authenticated";
+GRANT SELECT("expires_at") ON TABLE "public"."workspace_invitations" TO "authenticated";
+GRANT SELECT("id") ON TABLE "public"."workspace_invitations" TO "authenticated";
+GRANT SELECT("invited_by") ON TABLE "public"."workspace_invitations" TO "authenticated";
+GRANT SELECT("role") ON TABLE "public"."workspace_invitations" TO "authenticated";
+GRANT SELECT("status") ON TABLE "public"."workspace_invitations" TO "authenticated";
+GRANT SELECT("workspace_id") ON TABLE "public"."workspace_invitations" TO "authenticated";
