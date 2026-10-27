@@ -68,3 +68,4 @@ dist-a2vps.zip
 # Supabase CLI local state (machine-specific, never committed)
 supabase/.temp/
 supabase/.branches/
+.claude/launch.json
