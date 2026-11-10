@@ -66,15 +66,18 @@ function StationMock() {
       </div>
       <div className={`${styles.window} ${styles.rise}`} aria-hidden="true">
         <div className={styles.windowBar}>
-          <div className={styles.dots}>
-            <span />
-            <span />
-            <span />
+          <div className={styles.barSide}>
+            <div className={styles.dots}>
+              <span />
+              <span />
+              <span />
+            </div>
+            <span className={styles.live}>
+              <i /> Live
+            </span>
           </div>
           <div className={styles.url}>orbit.aryx.pro/station</div>
-          <span className={styles.live}>
-            <i /> Live
-          </span>
+          <div className={styles.barSide} aria-hidden="true" />
         </div>
         <div className={styles.windowBody}>
           <div className={styles.side}>
@@ -117,6 +120,25 @@ function StationMock() {
               ))}
             </div>
           </div>
+          <aside className={styles.previewCol}>
+            <p className={styles.eyebrow}>Launch board</p>
+            <div className={styles.miniBoard}>
+              <div>
+                <p>To do</p>
+                <span>Scope SSO handoff</span>
+                <span>Map workspace roles</span>
+              </div>
+              <div>
+                <p>In progress</p>
+                <span>Station briefing</span>
+                <span>Automation rules</span>
+              </div>
+              <div>
+                <p>Done</p>
+                <span>Brand palettes</span>
+              </div>
+            </div>
+          </aside>
         </div>
       </div>
       <div className={`${styles.float} ${styles.floatC}`} aria-hidden="true">
