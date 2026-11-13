@@ -10,6 +10,7 @@ type OrbitMarkProps = {
   className?: string;
 };
 
+// Its edge is a little over 188 units; the bands set pathLength so their dashes close exactly.
 const TRIANGLE = "M32 1 63 56H1Z";
 const LEGS = "M32 4 60 54H50.6L32 20.6 13.4 54H4Z";
 const SLASH = "M18.6 54 46.6 30 50.2 36.5 28.6 54Z";
@@ -44,10 +45,10 @@ export function OrbitMark({ size = 40, spinning = true, busy = false, className 
           </clipPath>
         </defs>
         <g className="orbit-mark-aurora">
-          <path className="orbit-mark-band orbit-mark-ember" d={TRIANGLE} />
-          <path className="orbit-mark-band orbit-mark-gold" d={TRIANGLE} />
-          <path className="orbit-mark-band orbit-mark-teal" d={TRIANGLE} />
-          <path className="orbit-mark-band orbit-mark-violet" d={TRIANGLE} />
+          <path className="orbit-mark-band orbit-mark-ember" d={TRIANGLE} pathLength={188} />
+          <path className="orbit-mark-band orbit-mark-gold" d={TRIANGLE} pathLength={188} />
+          <path className="orbit-mark-band orbit-mark-teal" d={TRIANGLE} pathLength={188} />
+          <path className="orbit-mark-band orbit-mark-violet" d={TRIANGLE} pathLength={188} />
         </g>
         <path d={LEGS} fill={`url(#${fill})`} mask={`url(#${cut})`} />
         <path d={SLASH} fill={`url(#${fill})`} />
