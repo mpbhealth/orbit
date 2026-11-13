@@ -495,7 +495,7 @@ export function LandingPage() {
               <FeatureCard
                 icon={Sparkles}
                 title="AI Copilot"
-                body="The Orbit assistant can summarize a board or draft a briefing. Sending a message or mail waits until a person confirms."
+                body="ARYX Navigator can summarize a board or draft a briefing. Sending a message or mail waits until a person confirms."
               />
               <FeatureCard
                 icon={Zap}

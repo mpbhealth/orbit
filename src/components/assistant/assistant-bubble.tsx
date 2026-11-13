@@ -23,7 +23,7 @@ export function AssistantBubble() {
       ) : null}
       <button
         type="button"
-        aria-label="Open Orbit"
+        aria-label="Open ARYX Navigator"
         onClick={() => toggleAssistant("bubble")}
         className={cn(
           "pointer-events-auto ml-auto flex h-14 w-14 items-center justify-center rounded-full",

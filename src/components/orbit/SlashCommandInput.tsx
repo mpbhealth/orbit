@@ -48,7 +48,7 @@ export function SlashCommandInput({ onClose, onCommand }: SlashCommandInputProps
     { id: "message", command: "msg", label: "Send Message", description: "Send a message to a channel", icon: MessageSquare },
     { id: "inbox", command: "inbox", label: "Open Inbox", description: "View your mentions and notifications", icon: AtSign },
     { id: "automations", command: "auto", label: "Automations", description: "Create or manage automations", icon: Zap },
-    { id: "ai-copilot", command: "ai", label: "Orbit", description: "Ask Orbit about work", icon: Sparkles },
+    { id: "ai-copilot", command: "ai", label: "ARYX Navigator", description: "Ask ARYX Navigator about work", icon: Sparkles },
     { id: "search", command: "search", label: "Search", description: "Search across everything", icon: Search },
     { id: "focus", command: "focus", label: "Focus Mode", description: "View your focus tasks", icon: Focus },
     { id: "timer", command: "timer", label: "Start Timer", description: "Start a deep work timer", icon: Timer },

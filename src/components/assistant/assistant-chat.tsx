@@ -347,7 +347,7 @@ export function AssistantChat({ variant, onClose }: AssistantChatProps) {
           <textarea
             value={input}
             onChange={(event) => setInput(event.target.value)}
-            placeholder={workspaceId ? "Ask Orbit…" : "Select a workspace first"}
+            placeholder={workspaceId ? "Ask ARYX Navigator…" : "Select a workspace first"}
             disabled={!workspaceId}
             rows={2}
             className="flex-1 resize-none rounded-xl border border-white/10 bg-[#0B0B0D] px-2 py-1.5 text-sm text-[#F5F5F5] outline-none placeholder:text-[#A1A1AA]"
