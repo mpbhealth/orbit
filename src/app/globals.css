@@ -1014,14 +1014,93 @@ kbd.orbit-kbd {
   box-shadow: 0 0 0 1px rgba(255, 122, 0, 0.3), 0 20px 40px rgba(255, 122, 0, 0.08);
 }
 
-/* Orbit ring animation */
-@keyframes orbit-rotate {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+/* Orbit's mark. Light runs round the triangle and a flash crosses the A; both quicken while Orbit works. */
+.orbit-mark {
+  --orbit-mark-pace: 1;
 }
 
-.orbit-ring {
-  animation: orbit-rotate 20s linear infinite;
+.orbit-mark-busy {
+  --orbit-mark-pace: 0.32;
+}
+
+.orbit-mark-aurora {
+  animation: orbit-mark-breathe calc(3.6s * var(--orbit-mark-pace)) ease-in-out infinite;
+}
+
+.orbit-mark-band {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.orbit-mark-gold {
+  stroke: #FFC300;
+  stroke-width: 5;
+  stroke-dasharray: 44 144;
+  filter: blur(3.5px);
+  animation: orbit-mark-run calc(6s * var(--orbit-mark-pace)) linear infinite;
+}
+
+.orbit-mark-ember {
+  stroke: #FF5A1F;
+  stroke-width: 7;
+  stroke-dasharray: 62 126;
+  filter: blur(5px);
+  opacity: 0.85;
+  animation: orbit-mark-run calc(9s * var(--orbit-mark-pace)) linear infinite reverse;
+}
+
+.orbit-mark-teal {
+  stroke: #3DE0C4;
+  stroke-width: 4;
+  stroke-dasharray: 26 162;
+  filter: blur(4px);
+  opacity: 0.75;
+  animation: orbit-mark-run calc(7.5s * var(--orbit-mark-pace)) linear infinite;
+}
+
+.orbit-mark-violet {
+  stroke: #B46BFF;
+  stroke-width: 4;
+  stroke-dasharray: 20 168;
+  filter: blur(4.5px);
+  opacity: 0.6;
+  animation: orbit-mark-run calc(11s * var(--orbit-mark-pace)) linear infinite reverse;
+}
+
+.orbit-mark-flash {
+  opacity: 0;
+  animation: orbit-mark-cross calc(4.8s * var(--orbit-mark-pace)) ease-in-out infinite;
+}
+
+.orbit-mark-still .orbit-mark-aurora,
+.orbit-mark-still .orbit-mark-band,
+.orbit-mark-still .orbit-mark-flash {
+  animation: none;
+}
+
+/* The triangle's edge is 188 units round, so one cycle is one lap. */
+@keyframes orbit-mark-run {
+  to { stroke-dashoffset: -188; }
+}
+
+@keyframes orbit-mark-breathe {
+  0%, 100% { opacity: 0.75; }
+  50% { opacity: 1; }
+}
+
+@keyframes orbit-mark-cross {
+  0%, 62% { transform: translateX(-46px); opacity: 0; }
+  70% { opacity: 0.95; }
+  88%, 100% { transform: translateX(70px); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit-mark-aurora,
+  .orbit-mark-band,
+  .orbit-mark-flash {
+    animation: none !important;
+  }
 }
 
 /* Floating animation for widgets */

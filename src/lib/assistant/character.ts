@@ -1,5 +1,5 @@
 export const ORBIT_CHARACTER = {
-  name: "Orbit",
+  name: "ARYX Navigator",
   title: "Navigator",
   species: "orbital sentinel",
   tagline: "I read the boards. I don't guess.",

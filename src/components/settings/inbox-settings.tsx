@@ -104,7 +104,7 @@ export function InboxSettings({
       ) : null}
 
       <div className="flex flex-wrap gap-2">
-        <StatusPill ok={setup.assistantReady} label="Orbit chat" />
+        <StatusPill ok={setup.assistantReady} label="ARYX Navigator chat" />
         <StatusPill ok={setup.transactionalReady} label="Orbit email" />
         <StatusPill ok={setup.graphReady} label="Outlook" />
         <StatusPill ok={setup.gmailReady} label="Gmail send" />

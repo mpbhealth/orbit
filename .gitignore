@@ -61,3 +61,11 @@ dist-a2vps.zip
 *.tar.gz
 # next-agents-md
 .next-docs/
+
+# Claude Code local settings (per-developer, not shared)
+.claude/settings.local.json
+
+# Supabase CLI local state (machine-specific, never committed)
+supabase/.temp/
+supabase/.branches/
+.claude/launch.json

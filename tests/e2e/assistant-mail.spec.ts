@@ -19,7 +19,7 @@ test.describe("Assistant and Mail", () => {
       timeout: 20000,
     });
 
-    const assistant = page.getByRole("button", { name: "Open Orbit" });
+    const assistant = page.getByRole("button", { name: "Open ARYX Navigator" });
     const help = page.getByTestId("help-beacon");
     await expect(assistant).toBeVisible({ timeout: 15000 });
     await expect(help).toBeVisible({ timeout: 15000 });

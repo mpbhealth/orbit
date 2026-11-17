@@ -128,7 +128,7 @@ describe("Orbit work facts", () => {
   });
 
   it("names the character Orbit", () => {
-    expect(ORBIT_CHARACTER.name).toBe("Orbit");
+    expect(ORBIT_CHARACTER.name).toBe("ARYX Navigator");
     expect(ORBIT_CHARACTER.tagline).toContain("don't guess");
   });
 });
