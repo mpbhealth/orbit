@@ -400,7 +400,7 @@ sign-in never signs the browser out of an existing Orbit session.
    new auto-link resets the account's Orbit password and revokes its other
    sessions, so whoever registered the address first keeps nothing.)
 3. **Run the readiness query** below and link or warn the people it lists.
-4. **Apply migration `20261002120000_workspace_accounts_org_guard.sql`** to
+4. **Apply migration `20261117150000_workspace_accounts_org_guard.sql`** to
    Orbit's database (it only adds a trigger; re-runnable; rollback in its
    header). The app works with or without it; without it a workspace owner can
    still point `accounts_org_id` at any ARYX org through the REST API.
@@ -526,7 +526,7 @@ licences, or write Accounts invitations:
 - A workspace **owner** links the workspace (Settings → General) to the
   Accounts org they opened Orbit from **within the last hour**, as an owner or
   admin of that org. The write uses Orbit's service role after those checks;
-  migration `20261002120000` stops user sessions writing `accounts_org_id`
+  migration `20261117150000` stops user sessions writing `accounts_org_id`
   directly. Orbit access for that org is granted in ARYX Accounts.
 - An Orbit invite is an Orbit-only pending invitation. It becomes a membership
   when that person opens Orbit from ARYX Accounts with the same, verified email

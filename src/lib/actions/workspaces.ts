@@ -270,7 +270,7 @@ export async function setWorkspaceAccountsOrg(
   }
 
   // accounts_org_id is not writable with a user session (migration
-  // 20261002120000 guards the column), so the write uses Orbit's own service
+  // 20261117150000 guards the column), so the write uses Orbit's own service
   // role — only after the owner and org checks above.
   const admin = await createAdminClient();
   const { error } = await admin
