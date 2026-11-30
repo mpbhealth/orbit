@@ -4,7 +4,8 @@ import { useEffect } from "react";
 
 /**
  * Hub Open mints a ticket and lands here as `#ticket=…`.
- * Orbit redeems on `/auth/sso?ticket=` (server route, service role).
+ * Orbit redeems on `/auth/sso?ticket=` (server route, through Accounts' public
+ * redeem-sso-ticket function; Orbit holds no Accounts service key).
  */
 export default function SsoCallbackPage() {
   useEffect(() => {

@@ -31,6 +31,8 @@ export type AuditAction =
   | "super_admin.grant"
   | "super_admin.revoke"
   | "auth.login"
+  | "auth.sso_login"
+  | "auth.sso_refused"
   | "auth.logout"
   | "auth.password_reset";
 

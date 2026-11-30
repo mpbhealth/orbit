@@ -9,16 +9,16 @@ import { findAuthUserByEmail } from "@/lib/auth/find-user";
 import { requireWorkspaceMember, type TenantOk } from "@/lib/auth/tenant";
 import { getUserWorkspaces } from "@/lib/db/workspaces";
 import type { WorkspaceWithRole } from "@/types/app.types";
+import { accountsLoginUrl } from "@/lib/accounts/config";
+import { escapeLikePattern, normalizeEmail, sameEmail } from "@/lib/accounts/email";
 import {
-  createAccountsOrgInvitation,
-  grantOrbitLicense,
-  listSyncedAccountsOrgs,
-  revokeAccountsOrgInvitation,
-} from "@/lib/accounts/orgs";
-import { accountsConfigured, accountsInviteUrl } from "@/lib/accounts/config";
-import type { SyncedAccountsOrg } from "@/lib/accounts/orgs";
+  mayLinkWorkspaceToOrg,
+  orgChoiceFromSessionOrg,
+  sessionOrgFromAppMetadata,
+  workspaceLinkBlocker,
+  type AccountsOrgChoice,
+} from "@/lib/accounts/session-org";
 import {
-  accountsRoleFromOrbitRole,
   canChangeMemberRole,
   canRemoveWorkspaceMember,
   isWorkspaceRole,
@@ -49,6 +49,13 @@ export interface ActionResult<T = void> {
   error?: string;
   warning?: string;
   data?: T;
+}
+
+/** Orbit invitations stay open for 14 days, matching the table default. */
+const INVITE_TTL_MS = 14 * 24 * 60 * 60 * 1000;
+
+function inviteExpiry(now = Date.now()): string {
+  return new Date(now + INVITE_TTL_MS).toISOString();
 }
 
 export async function listMyWorkspacesAction(): Promise<WorkspaceWithRole[]> {
@@ -221,41 +228,59 @@ export async function deleteWorkspace(workspaceId: string): Promise<ActionResult
   return { success: true };
 }
 
+/**
+ * The ARYX Accounts org this workspace owner may link the workspace to: the
+ * org they opened Orbit from within the last hour, as an owner or admin of it
+ * (recorded in their app_metadata at sign-in). Orbit holds no Accounts service
+ * key, so it cannot list other orgs.
+ */
 export async function listWorkspaceAccountsOrgs(
   workspaceId: string
-): Promise<SyncedAccountsOrg[]> {
-  const access = await requireWorkspaceMember(workspaceId, { minRole: "admin" });
+): Promise<AccountsOrgChoice[]> {
+  const access = await requireWorkspaceMember(workspaceId, { minRole: "owner" });
   if (!access.ok) return [];
-  return listSyncedAccountsOrgs();
+  return orgChoiceFromSessionOrg(sessionOrgFromAppMetadata(access.user.app_metadata));
 }
+
+const WORKSPACE_LINK_ERRORS = {
+  no_accounts_org: "Open Orbit from ARYX Accounts with that organization first, then link it here.",
+  not_org_admin: "Only an owner or admin of the ARYX organization can link it to a workspace.",
+  stale: "Open Orbit from ARYX Accounts again (within the last hour), then link it here.",
+} as const;
 
 export async function setWorkspaceAccountsOrg(
   workspaceId: string,
   accountsOrgId: string | null
 ): Promise<ActionResult> {
-  const access = await requireWorkspaceMember(workspaceId, { minRole: "admin" });
+  // Owner only — the same people the workspaces UPDATE policy allows.
+  const access = await requireWorkspaceMember(workspaceId, { minRole: "owner" });
   if (!access.ok) {
     return { success: false, error: access.error };
   }
 
+  // Orbit access for the org is granted in ARYX Accounts. A recent Accounts
+  // sign-in into that org, as its owner or admin, is the proof of authority.
   if (accountsOrgId) {
-    const orgs = await listSyncedAccountsOrgs();
-    if (!orgs.some((org) => org.accounts_org_id === accountsOrgId)) {
-      return { success: false, error: "Choose an Accounts org that is synced from EnrollFlow" };
-    }
-    const licensed = await grantOrbitLicense(accountsOrgId);
-    if (!licensed.ok) {
-      return { success: false, error: licensed.error };
+    const sessionOrg = sessionOrgFromAppMetadata(access.user.app_metadata);
+    const blocker = workspaceLinkBlocker(sessionOrg);
+    if (blocker) return { success: false, error: WORKSPACE_LINK_ERRORS[blocker] };
+    if (!mayLinkWorkspaceToOrg(sessionOrg, accountsOrgId)) {
+      return { success: false, error: WORKSPACE_LINK_ERRORS.no_accounts_org };
     }
   }
 
-  const { error } = await access.supabase
+  // accounts_org_id is not writable with a user session (migration
+  // 20261117150000 guards the column), so the write uses Orbit's own service
+  // role — only after the owner and org checks above.
+  const admin = await createAdminClient();
+  const { error } = await admin
     .from("workspaces")
-    .update({ accounts_org_id: accountsOrgId })
+    .update({ accounts_org_id: accountsOrgId ? accountsOrgId.trim().toLowerCase() : null })
     .eq("id", workspaceId);
 
   if (error) {
-    return { success: false, error: error.message };
+    console.error("workspace accounts org update failed");
+    return { success: false, error: "Could not update the linked organization." };
   }
 
   await auditServerAction("workspace.update", access.user.id, {
@@ -420,7 +445,8 @@ export async function inviteMemberByEmail(input: {
     return { success: false, error: result.error.errors[0].message };
   }
 
-  const { workspaceId, email, role } = result.data;
+  const { workspaceId, role } = result.data;
+  const email = normalizeEmail(result.data.email);
   const access = await requireWorkspaceMember(workspaceId, { minRole: "admin" });
   if (!access.ok) {
     return { success: false, error: access.error };
@@ -435,12 +461,8 @@ export async function inviteMemberByEmail(input: {
   if (!workspace?.accounts_org_id) {
     return {
       success: false,
-      error: "Map this workspace to an ARYX Accounts org (from EnrollFlow) before inviting.",
+      error: "Link this workspace to your ARYX Accounts organization (General tab) before inviting.",
     };
-  }
-
-  if (!accountsConfigured()) {
-    return { success: false, error: "ARYX Accounts is not configured on this host." };
   }
 
   const found = await findAuthUserByEmail(email);
@@ -464,35 +486,31 @@ export async function inviteMemberByEmail(input: {
     }
   }
 
-  const { data: pendingInvite } = await access.supabase
+  // Exact match only: an unescaped ilike would treat `_` and `%` as wildcards.
+  const { data: pendingRows } = await access.supabase
     .from("workspace_invitations")
     .select("id, email")
     .eq("workspace_id", workspaceId)
     .eq("status", "pending")
-    .ilike("email", email)
-    .maybeSingle();
+    .ilike("email", escapeLikePattern(email))
+    .limit(20);
+  const pendingInvite = (pendingRows || []).find((row) => sameEmail(row.email, email)) ?? null;
 
   if (pendingInvite && !input.allowExisting) {
     return { success: false, error: "That email already has a pending invite" };
   }
 
-  const accountsInvite = await createAccountsOrgInvitation({
-    orgId: workspace.accounts_org_id,
-    email,
-    role: accountsRoleFromOrbitRole(role),
-  });
-  if ("error" in accountsInvite) {
-    return { success: false, error: accountsInvite.error };
-  }
-
+  // The invitation lives in Orbit only. It activates when the person opens
+  // Orbit from ARYX Accounts with this verified email and this workspace's
+  // Accounts org (see src/lib/accounts/activate.ts). Orbit no longer writes
+  // Accounts invitations: it holds no Accounts service key.
   const invitationPayload = {
     workspace_id: workspaceId,
     email,
     role,
     status: "pending" as const,
-    accounts_invite_id: accountsInvite.id,
     invited_by: access.user.id,
-    expires_at: accountsInvite.expires_at,
+    expires_at: inviteExpiry(),
   };
 
   const { data: invitation, error: inviteError } = pendingInvite
@@ -531,8 +549,8 @@ export async function inviteMemberByEmail(input: {
       to: email,
       role,
       pending: true,
-      entityId: accountsInvite.id,
-      actionUrl: accountsInviteUrl(accountsInvite.token),
+      entityId: invitation?.id ? `${invitation.id}:${invitationPayload.expires_at}` : email,
+      actionUrl: accountsLoginUrl(),
     });
     warning = warningIfEmailNotSent(emailed);
   }
@@ -565,13 +583,6 @@ export async function revokeWorkspaceInvitation(
     return { success: false, error: "Invitation not found" };
   }
 
-  if (invitation.accounts_invite_id) {
-    const revoked = await revokeAccountsOrgInvitation(invitation.accounts_invite_id);
-    if (revoked.error) {
-      return { success: false, error: revoked.error };
-    }
-  }
-
   const { error } = await access.supabase
     .from("workspace_invitations")
     .update({ status: "revoked" })
@@ -582,7 +593,14 @@ export async function revokeWorkspaceInvitation(
   }
 
   revalidatePath("/", "layout");
-  return { success: true };
+  // Revoking here stops the Orbit workspace access. An older invite also
+  // created an ARYX Accounts invitation, which Orbit can no longer revoke.
+  return {
+    success: true,
+    warning: invitation.accounts_invite_id
+      ? "This invite was also sent from ARYX Accounts. Revoke it there too."
+      : undefined,
+  };
 }
 
 export async function resendWorkspaceInvitation(
@@ -596,7 +614,7 @@ export async function resendWorkspaceInvitation(
 
   const { data: invitation } = await access.supabase
     .from("workspace_invitations")
-    .select("id, email, role, accounts_invite_id")
+    .select("id, email, role")
     .eq("id", invitationId)
     .eq("workspace_id", workspaceId)
     .eq("status", "pending")
@@ -613,28 +631,19 @@ export async function resendWorkspaceInvitation(
     .maybeSingle();
 
   if (!workspace?.accounts_org_id) {
-    return { success: false, error: "This workspace is not mapped to an Accounts org" };
+    return { success: false, error: "This workspace is not linked to an ARYX Accounts organization" };
   }
 
-  const accountsInvite = await createAccountsOrgInvitation({
-    orgId: workspace.accounts_org_id,
-    email: invitation.email,
-    role: accountsRoleFromOrbitRole(
-      invitation.role === "owner" ? "admin" : invitation.role
-    ),
-  });
-  if ("error" in accountsInvite) {
-    return { success: false, error: accountsInvite.error };
-  }
-
-  await access.supabase
+  const expiresAt = inviteExpiry();
+  const { error: renewError } = await access.supabase
     .from("workspace_invitations")
-    .update({
-      accounts_invite_id: accountsInvite.id,
-      expires_at: accountsInvite.expires_at,
-    })
+    .update({ expires_at: expiresAt })
     .eq("id", invitation.id);
+  if (renewError) {
+    return { success: false, error: renewError.message };
+  }
 
+  const acceptUrl = accountsLoginUrl();
   const { notifyInviteEmail, warningIfEmailNotSent } = await import(
     "@/lib/mail/transactional"
   );
@@ -645,14 +654,14 @@ export async function resendWorkspaceInvitation(
     to: invitation.email,
     role: invitation.role,
     pending: true,
-    entityId: `${accountsInvite.id}:resend`,
-    actionUrl: accountsInviteUrl(accountsInvite.token),
+    entityId: `${invitation.id}:${expiresAt}`,
+    actionUrl: acceptUrl,
   });
   revalidatePath("/", "layout");
   return {
     success: true,
     warning: warningIfEmailNotSent(emailed),
-    data: { acceptUrl: accountsInviteUrl(accountsInvite.token) },
+    data: { acceptUrl },
   };
 }
 

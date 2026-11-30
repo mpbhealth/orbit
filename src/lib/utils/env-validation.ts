@@ -4,6 +4,8 @@
  * Fails fast if critical variables are missing
  */
 
+import { isPublishableAccountsKey } from "@/lib/accounts/config";
+
 type EnvVarConfig = {
   name: string;
   required: boolean;
@@ -91,9 +93,23 @@ const ENV_VARS: EnvVarConfig[] = [
     validate: (v) => v.startsWith("https://") && v.includes("supabase"),
   },
   {
-    name: "ACCOUNTS_SERVICE_ROLE_KEY",
+    name: "ACCOUNTS_ANON_KEY",
     required: false,
-    description: "ARYX Accounts service role (server-only, never NEXT_PUBLIC_)",
+    description:
+      "ARYX Accounts publishable (anon) key for SSO ticket redemption. Never the service-role key.",
+    validate: (v) => isPublishableAccountsKey(v),
+  },
+];
+
+/**
+ * Retired variables. Orbit no longer reads them; their presence means a
+ * privileged credential is still deployed and should be deleted.
+ */
+const RETIRED_ENV_VARS: { name: string; reason: string }[] = [
+  {
+    name: "ACCOUNTS_SERVICE_ROLE_KEY",
+    reason:
+      "Orbit no longer uses the ARYX Accounts service-role key. Delete it from every environment.",
   },
 ];
 
@@ -149,6 +165,13 @@ export function validateEnvironment(): ValidationResult {
     }
 
     result.loaded[envVar.name] = true;
+  }
+
+  for (const retired of RETIRED_ENV_VARS) {
+    // Presence only; the value is never read.
+    if (Object.prototype.hasOwnProperty.call(process.env, retired.name)) {
+      result.warnings.push(`⚠️  ${retired.name} is set but retired. ${retired.reason}`);
+    }
   }
 
   return result;
@@ -211,7 +234,7 @@ export function getEnvSummary(): Record<string, string> {
     appUrl: process.env.NEXT_PUBLIC_APP_URL || "not set",
     hasAnonKey: !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ? "yes" : "no",
     hasServiceKey: !!process.env.SUPABASE_SERVICE_ROLE_KEY ? "yes" : "no",
-    hasAccountsServiceKey: !!process.env.ACCOUNTS_SERVICE_ROLE_KEY ? "yes" : "no",
+    hasAccountsAnonKey: !!process.env.ACCOUNTS_ANON_KEY ? "yes" : "no",
     hasGeminiKey: !!process.env.GOOGLE_GEMINI_API_KEY ? "yes" : "no",
     hasOpenAIKey: !!process.env.OPENAI_API_KEY ? "yes" : "no",
     nodeEnv: process.env.NODE_ENV || "development",

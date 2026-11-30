@@ -10,6 +10,7 @@ import { Loader2, Mail, Lock, User, ArrowRight, Sparkles, Eye, EyeOff } from "lu
 import Link from "next/link";
 import { login, signup, type AuthResult } from "@/lib/actions/auth";
 import { accountsLoginUrl } from "@/lib/accounts/config";
+import { loginErrorMessage } from "@/lib/auth/login-errors";
 
 interface AuthFormProps {
   mode: "login" | "signup";
@@ -246,6 +247,8 @@ export function AuthForm({ mode }: AuthFormProps) {
     setAccountsHref(accountsLoginUrl());
     const params = new URLSearchParams(window.location.search);
     setRedirectTo(params.get("redirect") || params.get("next") || "/home");
+    const signInError = loginErrorMessage(params.get("error"));
+    if (signInError) setError(signInError);
   }, []);
 
   const handleSubmit = async (formData: FormData) => {
