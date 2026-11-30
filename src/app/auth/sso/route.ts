@@ -3,9 +3,12 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { createAuthRedirectClient } from "@/lib/supabase/route-handler";
 import { activatePendingInvitesForEmail } from "@/lib/accounts/activate";
 import { redeemAccountsSsoTicket } from "@/lib/accounts/orgs";
+import { joinAccountsOrgWorkspace } from "@/lib/accounts/org-workspace";
+import { orgWorkspaceStore } from "@/lib/accounts/org-workspace-store";
 import { findAuthUserByEmail } from "@/lib/auth/find-user";
 import { safeInternalPath } from "@/lib/auth/safe-path";
 import { workspacePath } from "@/lib/nav";
+import { getAuditContext } from "@/lib/utils/audit-log";
 
 function isSsoTicket(ticket: string): boolean {
   return ticket.length >= 8 && ticket.length <= 2048 && !/\s/.test(ticket);
@@ -67,6 +70,27 @@ export async function GET(request: NextRequest) {
     userId,
     accountsOrgId: redeemed.org_id,
   });
+
+  // Orbit access in Accounts places the person in their organization's workspace,
+  // so an expired invitation no longer leaves them on the empty first-run page.
+  const joinedWorkspaceId = await joinAccountsOrgWorkspace(orgWorkspaceStore(admin), {
+    userId,
+    accountsOrgId: redeemed.org_id,
+  });
+  if (joinedWorkspaceId) {
+    // Written with the service role: this request's own session is only on the
+    // redirect response. A failed audit write must not fail the sign-in.
+    const { error: auditError } = await admin.from("audit_logs").insert({
+      action: "workspace.member.add",
+      user_id: userId,
+      workspace_id: joinedWorkspaceId,
+      entity_type: "workspace_membership",
+      entity_id: userId,
+      metadata: { via: "accounts_sso", role: "member", accounts_org_id: redeemed.org_id },
+      ...getAuditContext(request),
+    });
+    if (auditError) console.error("org workspace join audit", auditError.message);
+  }
 
   let dest = activated.workspaceIds[0]
     ? workspacePath(activated.workspaceIds[0], "station")
