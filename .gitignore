@@ -69,3 +69,7 @@ dist-a2vps.zip
 supabase/.temp/
 supabase/.branches/
 .claude/launch.json
+
+# Editor/agent debug logs (can contain production IDs)
+.cursor/*.log
+*.debug.log
